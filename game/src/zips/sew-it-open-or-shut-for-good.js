@@ -51,8 +51,8 @@ export function sewForGood(state, zipId, fate) {
 }
 
 /** Once its seam is sewn a Pull runs home by itself: to the far end, or back to the first tooth. Returns the zips
- *  whose Pulls are still on their way. */
-export function sewnPullsRunHome(coat, dt) {
+ *  whose Pulls are still on their way. One Pull may have to wait, until everybody is off its seam. */
+export function sewnPullsRunHome(coat, dt, waiting = null) {
   const running = [];
   for (const zip of ZIPS) {
     const fate = coat.sewn[zip.id];
@@ -60,7 +60,7 @@ export function sewnPullsRunHome(coat, dt) {
     const home = homeOf(zip.id, fate);
     const now = coat.openMetres[zip.id];
     if (now === home) continue;
-    const step = RUNS_HOME * dt;
+    const step = zip.id === waiting ? 0 : RUNS_HOME * dt;
     coat.openMetres[zip.id] = Math.abs(home - now) <= step ? home : now + Math.sign(home - now) * step;
     running.push(zip);
   }

@@ -27,7 +27,10 @@ async function sewAWholeCoat(fate) {
     await begin();
     const ids = await page.evaluate("import('./src/zips/12-zips.js').then((m) => m.ZIPS.map((z) => z.id))");
     let foretold = null;
+    const fell = [];
     for (const id of ids) {
+      // Each zip is a good way open already, so that she stands where the land is just about to part.
+      await page.evaluate(`greatcoat.game.state.coat.openMetres['${id}'] ||= 120`);
       await carryHerTo(page, id);
       await page.sleep(250);
       await tap('KeyF', 'f');
@@ -38,8 +41,12 @@ async function sewAWholeCoat(fate) {
       await tap(fate === 'open' ? 'Digit1' : 'Digit2', fate === 'open' ? '1' : '2');
       await page.sleep(250);
       const s = await look();
+      // The game is stepped on by hand until the Pull has run past her, and she must still be up on the land.
+      const stood = await page.evaluate(`(async () => { const { closedLandHeight } = await import('./src/coat/land-height-from-the-coat.js'); const { NO_WISH } = await import('./src/play/keys-and-mouse.js'); const { game } = greatcoat; const m = game.state.mender; const at = game.state.coat.openMetres['${id}']; let lowest = 0; for (let n = 0; n < 300; n += 1) { game.step({ ...NO_WISH, taps: [] }, 1 / 60); lowest = Math.min(lowest, m.y - closedLandHeight(m.x, m.z)); } return { lowest, ran: Math.abs(game.state.coat.openMetres['${id}'] - at) }; })()`);
+      if (stood.lowest < -2 || (fate === 'open' && stood.ran < 40)) fell.push(`${id} ${stood.lowest.toFixed(1)} m, the Pull ran ${Math.round(stood.ran)} m`);
       if (s.sewn[id] !== fate) said(`${id}: sewn ${fate}`, false, JSON.stringify(s.sewn));
     }
+    said('she is still up on the land after the Pull has run past', !fell.length, fell.join('; ') || 'at all twelve');
     let s = await look();
     said(`all twelve sewn ${fate} with F and a number`, Object.keys(s.sewn).length === ids.length && Object.values(s.sewn).every((f) => f === fate));
     await page.evaluate('(async () => { const { sewnPullsRunHome } = await import("./src/zips/sew-it-open-or-shut-for-good.js"); while (sewnPullsRunHome(greatcoat.game.state.coat, 1).length); const s = greatcoat.game.state; s.hour = 5.97; })()');

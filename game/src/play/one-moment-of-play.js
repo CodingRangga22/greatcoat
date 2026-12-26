@@ -25,6 +25,7 @@ import { NO_WISH } from './keys-and-mouse.js';
 import { standingHeight } from './solid-things.js';
 import { writeItDown } from './save-and-carry-on.js';
 import { whatIsInReach, zipToSew } from './what-is-in-reach.js';
+import { standClearOfTheSeam } from '../zips/stand-clear-of-the-seam.js';
 import { sewnPullsRunHome } from '../zips/sew-it-open-or-shut-for-good.js';
 import { townsLayPlanks } from '../zips/plank-bridges-where-roads-were-cut.js';
 import { TOWNS, townById } from '../towns/8-towns-one-in-each-region.js';
@@ -217,7 +218,7 @@ export class Game {
     this.stayOutOfTheSea();
     this.speed = Math.hypot(m.x - wasX, m.z - wasZ) / dt;
 
-    this.runningHome = sewnPullsRunHome(state.coat, dt);
+    this.runningHome = sewnPullsRunHome(state.coat, dt, standClearOfTheSeam(state, walker, reel, dt));
     this.hearTheNews(letTheHoursGoBy(state, dt));
     this.arrive();
     const look = this.look;
