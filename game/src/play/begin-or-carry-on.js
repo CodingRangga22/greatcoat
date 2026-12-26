@@ -7,7 +7,7 @@ export function openTheCover(opening, game, begin) {
   opening.classList.add('ready');
   opening.replaceChildren();
   write(label(opening, '', 'h1'), 'GREATCOAT');
-  write(label(opening, '', 'p'), 'The country is a coat. Unzip it to get through, but leave it open and he gets cold.');
+  write(label(opening, '', 'p'), 'The country is a coat, and somebody is wearing it. Unzip a road, then sew it open or shut for good.');
   const buttons = label(opening, 'buttons');
   let begun = false;
   const start = (state) => {

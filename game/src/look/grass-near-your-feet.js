@@ -66,6 +66,7 @@ function bladeMaterial(painting, feet, eyeAt, { reach, from }) {
         // habit: which way it is turned, how stiff it stands, whose colour its tips take, and a little luck.
         float away = distance(root.xz, eyeAt.xz);
         float grown = (1.0 - smoothstep(${(reach * 0.72).toFixed(1)}, ${reach.toFixed(1)}, away)) * ${from ? `smoothstep(${(from * 0.6).toFixed(1)}, ${from.toFixed(1)}, away)` : 'smoothstep(1.6, 4.0, distance(root.xyz, eyeAt))'};
+        grown *= step(0.001, root.w); // Folded away over an open zip.
         float trodden = smoothstep(0.5, 1.5, distance(root.xyz, feet));
         float tall = root.w * grown * (0.2 + 0.8 * trodden);
         float c = cos(habit.x); float s = sin(habit.x);
@@ -95,7 +96,7 @@ function bladeMaterial(painting, feet, eyeAt, { reach, from }) {
 }
 
 /** Sows one tile: evenly jittered, thinner between clumps, and in straight rows where corn has been cut. */
-const sowGrass = ({ apart, tall }) => (x0, z0, size, coat, put, nearZip) => {
+const sowGrass = ({ apart, tall }) => (x0, z0, size, put) => {
   const n = Math.round(size / apart);
   for (let a = 0; a < n; a += 1) {
     for (let b = 0; b < n; b += 1) {
@@ -105,7 +106,7 @@ const sowGrass = ({ apart, tall }) => (x0, z0, size, coat, put, nearZip) => {
       let z = z0 + (b + hashOf(i, j + 57)) * apart;
       const clumped = valueNoise(x / 1.9, z / 1.9);
       if (luck > 0.42 + clumped * 0.75) continue;
-      const g = whatGrowsAt(coat, x, z, nearZip);
+      const g = whatGrowsAt(x, z);
       if (!g || g.bare || luck > g.thick * 1.05) continue;
       if (g.rows) [x, z] = ontoTheRow(x, z, g.turn, g.rows);
       const long = g.tall * tall * (g.rows ? 0.85 + luck * 0.35 : (0.55 + clumped * 0.6 + luck * 0.3) * g.worn);
@@ -119,6 +120,7 @@ export class GrassNearYourFeet {
     this.feet = { value: new THREE.Vector3() };
     this.eyeAt = { value: new THREE.Vector3() };
     this.front = new THREE.Vector3();
+    this.turn = 0;
     const attributes = [['root', 4], ['habit', 4]];
     this.layers = [[NEAR, 0], [FAR, NEAR.reach * 0.8]].map(([how, from]) => new TilesThatFollowYou(scene, {
       ...how, attributes, most: Math.ceil((how.size / how.apart) ** 2), sow: sowGrass(how),
@@ -136,10 +138,14 @@ export class GrassNearYourFeet {
     const flat = Math.hypot(this.front.x, this.front.z) || 1;
     this.feet.value.set(mender.x, mender.y, mender.z);
     this.eyeAt.value.copy(lens.position);
-    for (const layer of this.layers) {
+    // One kind of thing is sown in a frame, each in its turn, so that no frame has to wait for four.
+    this.turn = (this.turn + 1) % this.layers.length;
+    let sown = false;
+    for (let n = 0; n < this.layers.length; n += 1) {
+      const layer = this.layers[(this.turn + n) % this.layers.length];
       const ahead = layer.reach * 0.45;
       const [x, z] = [lens.position.x + (this.front.x / flat) * ahead, lens.position.z + (this.front.z / flat) * ahead];
-      layer.follow(x, z, coat, { stirred, atOnce: frozen });
+      if (layer.follow(x, z, coat, { stirred, atOnce: frozen, wait: sown })) sown = true;
     }
   }
 }

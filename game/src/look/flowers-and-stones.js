@@ -67,14 +67,14 @@ function smallMaterial(eyeAt, reach, blows) {
   return material;
 }
 
-const scatter = (apart, choose) => (x0, z0, size, coat, put, nearZip) => {
+const scatter = (apart, choose) => (x0, z0, size, put) => {
   const n = Math.round(size / apart);
   for (let a = 0; a < n; a += 1) {
     for (let b = 0; b < n; b += 1) {
       const [i, j] = [Math.round(x0 / apart) + a, Math.round(z0 / apart) + b];
       const x = x0 + (a + hashOf(i + 7, j)) * apart;
       const z = z0 + (b + hashOf(i, j + 19)) * apart;
-      choose(x, z, hashOf(i, j + 400), hashOf(i + 400, j), (at) => whatGrowsAt(coat, ...at, nearZip), put);
+      choose(x, z, hashOf(i, j + 400), hashOf(i + 400, j), (at) => whatGrowsAt(...at), put);
     }
   }
 };

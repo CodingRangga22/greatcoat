@@ -1,5 +1,5 @@
-// Measures how long a frame really takes while the game is played: driving through the Skirts, gliding over
-// the hem, and beside an open zip at night. Two figures for each: what one whole frame costs when nothing
+// Measures how long a frame really takes while the game is played: driving through the Skirts, gliding over the hem,
+// beside an open zip at night, tearing one open, over a country all sewn open, and while he gets up. Two figures for each: what one whole frame costs when nothing
 // waits for the screen, and how steadily frames come round in ordinary play.
 // node tools/frame-rate.mjs [width] [height]
 import { openGame } from './drive-the-browser.mjs';
@@ -10,6 +10,9 @@ const PLAYS = {
   'driving through the Skirts': "goTo(game, -300, 842, 1.5); Object.assign(state.cart, { x: -300, z: 842, facing: 1.75 }); state.mender.mode = 'cart'; state.hour = 15; wish = { ahead: 1 };",
   'gliding over the hem': "goTo(game, 120, 1330, Math.PI); state.hour = 16; state.mender.y = 260; game.walker.grounded = false; openHandkerchief(state, game.walker, game.glider); wish = {};",
   'at night beside the Long Zip': "rideOpen(game, 'long', 1640); goTo(game, 95, 330, Math.PI); state.hour = 22; state.warmth = 58; wish = { ahead: 1 };",
+  'tearing the Long Zip open': "rideOpen(game, 'long', 900); state.hour = 15; climbOntoThePull(state, game.ride, ZIPS[0]); wish = { ahead: 1 };",
+  'over a country all sewn open': "for (const z of ZIPS) { state.coat.sewn[z.id] = 'open'; state.coat.openMetres[z.id] = furthestPull(z); } state.coat.bridged = ZIPS.map((z) => z.id); goTo(game, 120, 1330, Math.PI); state.hour = 18; state.mender.y = 420; game.walker.grounded = false; openHandkerchief(state, game.walker, game.glider); wish = {};",
+  'while he gets up': "goTo(game, 0, -1398, Math.PI); state.day = 5; state.hour = 19; state.ending = 'wake-him'; state.awakeFor = 0; wish = {};",
 };
 
 const page = await openGame({ query: '', width, height });
@@ -25,6 +28,9 @@ try {
       const { goTo, rideOpen } = await import('./src/shots/four-real-moments.js');
       const { openHandkerchief } = await import('./src/travel/glide-on-his-breath.js');
       const { showTheWorld } = await import('./src/play/show-the-world-as-it-is.js');
+      const { climbOntoThePull } = await import('./src/zips/ride-the-pull.js');
+      const { furthestPull } = await import('./src/zips/unzip-the-land-to-get-through.js');
+      const { ZIPS } = await import('./src/zips/12-zips.js');
       const { NO_WISH } = await import('./src/play/keys-and-mouse.js');
       const { state } = game;
       let wish = {};

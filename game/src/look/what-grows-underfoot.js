@@ -28,19 +28,19 @@ const FLOWERS = {
 const STONES = { chest: dyes('#cfc3aa', '#b3a78f'), skirts: dyes('#c9bda5', '#a89c86'), hip: dyes('#c4b698'), hem: dyes('#efe3c8', '#d8c7a0'), 'left-sleeve': dyes('#bdb29a'), 'right-sleeve': dyes('#9a968c', '#b7b2a6'), collar: dyes('#8f949c', '#dfe4ea'), belt: dyes('#a58b6c') };
 const CLODS = dyes('#6b4e36', '#7d5d42', '#5a4230');
 
-/** Everything about one place, or null where nothing can grow. `nearZip` is told when a zip could change it. */
-export function whatGrowsAt(coat, x, z, nearZip) {
+/** Is this place, so far along a zip and so far to one side of it, taken by the gap just now? */
+export const insideTheGap = (coat, zip, s, across) => across < 22 * howOpen(coat.openMetres[zip.id], s) + 2.4;
+/** Metres to each side of a seam within which opening it could ever make a difference. */
+export const BY_A_ZIP = 26;
+
+/** Everything about one place, or null where nothing can grow. It is what would grow there with every zip shut. */
+export function whatGrowsAt(x, z) {
   if (metresInsideTheCoat(x, z) < 15 || lakeAt(x, z)) return null;
   const region = regionOfTheCoatAt(x, z);
   if (region === 'collar' && closedLandHeight(x, z) > 48) return null;
   if (region === 'belt' && Math.abs(z - 80) < 48) return null;
   const road = roadUnder(x, z);
   if (road && road.away < (road.road.kind === 'tape' ? 5.7 : 2.9)) return null;
-  const zip = nearestZip(x, z);
-  if (zip && Math.abs(zip.across) < 26 && zip.s > 0 && zip.s < zip.zip.length) {
-    nearZip();
-    if (Math.abs(zip.across) < 22 * howOpen(coat.openMetres[zip.zip.id], zip.s) + 2.4) return null;
-  }
   const field = fieldAt(x, z, region);
   const worn = road ? Math.min(1, 0.6 + (road.away - 3) * 0.08) : 1;
   const flowers = FLOWERS[region];

@@ -68,7 +68,13 @@ export async function openGame({ query = '', width = 1280, height = 800, port = 
       if (!url.startsWith(`http://localhost:${port}/`) && !/^(data|blob|about):/.test(url)) outside.push(url);
     }
   };
+  // A browser that goes away answers nobody, so whoever still waits for it is told at once.
+  socket.onclose = () => {
+    for (const { fail } of waiting.values()) fail(new Error('the browser has closed'));
+    waiting.clear();
+  };
   const send = (method, params = {}) => new Promise((done, fail) => {
+    if (socket.readyState !== WebSocket.OPEN) { fail(new Error('the browser has closed')); return; }
     nextId += 1;
     waiting.set(nextId, { done, fail });
     socket.send(JSON.stringify({ id: nextId, method, params }));

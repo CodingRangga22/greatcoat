@@ -1,9 +1,13 @@
 // Small things on the ground, laid in square tiles round wherever you are looking. A tile is worked out once
-// when it comes within reach, drawn while it is in view, and handed on when you have left it behind.
+// when it comes within reach, drawn while it is in view, and handed on when you have left it behind. Where a zip runs
+// through it, whatever stands over the gap is folded away as the Pull goes by, and stood up again when it comes back.
 import * as THREE from 'three';
+import { nearestZip } from '../zips/12-zips.js';
+import { BY_A_ZIP, insideTheGap } from './what-grows-underfoot.js';
 
 export class TilesThatFollowYou {
-  /** `sow(x, z, size, coat, put)` calls put(numbers) for each thing on a tile; `long` is how many numbers. */
+  /** `sow(x, z, size, put)` calls put(numbers) for each thing on a tile. The first four are where it stands and how
+   *  tall it is. */
   constructor(scene, { geometry, material, size, reach, most, attributes, sow, tall = 1 }) {
     Object.assign(this, { size, reach, most, attributes, sow, tall });
     this.group = new THREE.Group();
@@ -26,7 +30,7 @@ export class TilesThatFollowYou {
       mesh.matrixAutoUpdate = false;
       mesh.visible = false;
       this.group.add(mesh);
-      this.free.push({ mesh, held, key: '' });
+      this.free.push({ mesh, held, byAZip: [] });
     }
     scene.add(this.group);
   }
@@ -36,14 +40,17 @@ export class TilesThatFollowYou {
     let n = 0;
     let low = Infinity;
     let high = -Infinity;
-    tile.byAZip = false;
-    this.sow(i * size, j * size, size, coat, (...rows) => {
+    tile.byAZip = [];
+    this.sow(i * size, j * size, size, (...rows) => {
       if (n >= this.most) return;
       rows.forEach((row, k) => held[k].array.set(row, n * held[k].itemSize));
+      const near = nearestZip(rows[0][0], rows[0][2]);
+      if (near && Math.abs(near.across) < BY_A_ZIP && near.s > 0 && near.s < near.zip.length) tile.byAZip.push({ n, zip: near.zip, s: near.s, across: Math.abs(near.across), tall: rows[0][3] });
       low = Math.min(low, rows[0][1]);
       high = Math.max(high, rows[0][1]);
       n += 1;
-    }, () => { tile.byAZip = true; });
+    });
+    this.foldAway(tile, coat);
     const g = tile.mesh.geometry;
     g.instanceCount = n;
     for (const a of held) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
@@ -54,8 +61,23 @@ export class TilesThatFollowYou {
     tile.mesh.visible = n > 0;
   }
 
-  /** Lays what is missing round a place: a tile or two at a time, or all at once after a leap. */
-  follow(x, z, coat, { stirred, atOnce }) {
+  /** Takes away what stands over an open gap, and puts back what stands over one that has shut. */
+  foldAway(tile, coat) {
+    const [root] = tile.held;
+    let changed = false;
+    for (const { n, zip, s, across, tall } of tile.byAZip) {
+      const at = n * root.itemSize + 3;
+      const now = insideTheGap(coat, zip, s, across) ? 0 : tall;
+      if (Math.abs(root.array[at] - now) < 1e-4) continue;
+      root.array[at] = now;
+      changed = true;
+    }
+    if (changed) root.needsUpdate = true;
+  }
+
+  /** Lays what is missing round a place: a tile at a time, or all at once after a leap. Told to wait, it lays none
+   *  this time unless there has been a leap. Says whether it laid any. */
+  follow(x, z, coat, { stirred, atOnce, wait }) {
     const { size, reach, laid } = this;
     const wanted = new Set();
     const missing = [];
@@ -68,17 +90,17 @@ export class TilesThatFollowYou {
         if (!laid.has(key)) missing.push({ key, i, j, away });
       }
     }
-    if (stirred) for (const [key, tile] of laid) if (tile.byAZip) missing.push({ key, i: tile.i, j: tile.j, away: 1, again: tile });
-    if (!missing.length) return;
+    if (stirred) for (const tile of laid.values()) if (tile.byAZip.length) this.foldAway(tile, coat);
+    if (!missing.length) return false;
     for (const [key, tile] of laid) if (!wanted.has(key)) { laid.delete(key); tile.mesh.visible = false; this.free.push(tile); }
     missing.sort((a, b) => a.away - b.away);
-    const now = atOnce || missing.length > wanted.size * 0.5 ? missing.length : stirred ? 3 : 1;
+    const now = atOnce || missing.length > wanted.size * 0.5 ? missing.length : wait ? 0 : 1;
     for (const m of missing.slice(0, now)) {
-      const tile = m.again ?? this.free.pop();
-      if (!tile) return;
-      Object.assign(tile, { i: m.i, j: m.j });
+      const tile = this.free.pop();
+      if (!tile) return false;
       this.fill(tile, m.i, m.j, coat);
       laid.set(m.key, tile);
     }
+    return now > 0;
   }
 }
