@@ -6,6 +6,7 @@ import { FINISHES, Workbench } from '../look/build-shapes.js';
 import { BUTTONS } from '../zips/buttons-bridge-the-gap.js';
 import { CROSSINGS, DECK, deckRise } from '../zips/plank-bridges-where-roads-were-cut.js';
 import { TOWNS } from './8-towns-one-in-each-region.js';
+import { largerFrom } from './carters-on-the-roads.js';
 
 const FLAG_COLOURS = ['#f5c22e', '#fff7e6', '#2f6fb5', '#3f9a5a', '#f08a3c'];
 const STRIPES = ['#2f6fb5', '#3f9a5a', '#f08a3c', '#f5c22e', '#7a5aa8'];
@@ -134,7 +135,17 @@ export class BuntingAndBridges {
     this.word = '';
   }
 
-  show(state) {
+  /** Like the carts, a green is drawn larger from far off, so that a joined town can be told from the air. */
+  show(state, eye) {
+    for (const { town, bare, gay } of this.greens) {
+      const [x, z] = town.green;
+      const size = Math.max(1, largerFrom(Math.hypot(x - eye.x, z - eye.z) - 350, 5));
+      if (size === gay.scale.x) continue;
+      for (const thing of [bare, gay]) {
+        thing.scale.setScalar(size);
+        thing.position.set(x * (1 - size), closedLandHeight(x, z) * (1 - size), z * (1 - size));
+      }
+    }
     const word = `${state.coat.bridged.join()}|${state.joined.join()}|${Object.values(state.coat.buttons).map(Number).join('')}`;
     if (word === this.word) return;
     this.word = word;

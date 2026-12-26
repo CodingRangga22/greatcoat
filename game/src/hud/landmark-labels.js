@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { HEAD } from '../landmarks/sleeping-face-on-the-horizon.js';
+import { TOWNS } from '../towns/8-towns-one-in-each-region.js';
 import { nothingInTheWay } from '../camera/nothing-in-the-way.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { label, show, write } from './label-maker.js';
@@ -103,12 +104,15 @@ export class LandmarkLabels {
     return null;
   }
 
-  /** Only the place you are bound for says how far off it is. */
+  /** Only the place you are bound for says how far off it is. From the air, a town says how it stands with the rest. */
   writeOut(one, state) {
     show(one.node, true);
     const bound = Boolean(state.goal) && Math.hypot(state.goal.x - one.l.stop[0], state.goal.z - one.l.stop[1]) < 30;
     write(one.away, bound ? `${Math.round(Math.hypot(state.goal.x - state.mender.x, state.goal.z - state.mender.z)).toLocaleString('en-GB')} m` : '');
-    show(one.away, bound);
+    const town = !bound && state.mender.mode === 'glide' && TOWNS.some((t) => t.id === one.l.id);
+    if (town) write(one.away, state.joined.includes(one.l.id) ? 'JOINED' : 'CUT OFF');
+    show(one.away, bound || town);
+    if (one.town !== town) { one.town = town; one.width = one.node.offsetWidth; one.height = one.node.offsetHeight; }
     if (one.bound !== bound) { one.bound = bound; one.node.classList.toggle('goal', bound); one.width = one.node.offsetWidth; one.height = one.node.offsetHeight; }
   }
 

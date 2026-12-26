@@ -12,7 +12,7 @@ const AT_MOST = 150;
 const TROT = 7.5;
 const FROM_CART_TO_CART = 210;
 /** He stops this far from the seam, when the Pull is this near to cutting his lane. */
-const PULLS_UP = 56;
+const PULLS_UP = 60;
 const SEES_IT_COMING = 330;
 const KEEPS_LEFT = 1.7;
 /** From further off a cart is drawn a little larger than it is, or nobody would ever see that the roads are used. */

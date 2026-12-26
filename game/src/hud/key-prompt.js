@@ -1,5 +1,6 @@
 // Bottom centre: the one thing that the use key will do here, beside it the choice that F opens at a Pull, or how to handle what you are riding for the
 // first few moments that you ride it.
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { label, show, write } from './label-maker.js';
 
 const HANDLING = {
@@ -32,6 +33,8 @@ export class KeyPrompt {
       this.taught[mode] = (this.taught[mode] ?? 0) + dt;
       if (this.taught[mode] < TAUGHT_FOR) says = HANDLING[mode];
     }
+    // High up, nobody lets go of a handkerchief on purpose.
+    if (mode === 'glide' && game.state.mender.y - closedLandHeight(game.state.mender.x, game.state.mender.z) > 90) says = null;
     // Nobody steps off at a gallop, and there is something better to look at.
     if (mode === 'pull' && Math.abs(game.ride.speed) > 9) says = null;
     if (mode === 'foot' && !game.walker.grounded && game.walker.airSeconds > 0.4) says = ['SPACE', 'open the handkerchief'];

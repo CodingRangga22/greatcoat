@@ -28,7 +28,7 @@ export class WhatThePullIsAboutToDo {
     let seen = Boolean(says);
     if (seen) {
       const at = pullStands(game.state, zipById(game.ride.zip));
-      spot.set(at.x, at.y + 12, at.z).project(lens);
+      spot.set(at.x, at.y + 6, at.z).project(lens);
       seen = spot.z < 1 && Math.abs(spot.x) < 0.8 && Math.abs(spot.y) < 0.9;
       if (seen) {
         const away = Math.hypot(at.x - lens.position.x, at.z - lens.position.z);
