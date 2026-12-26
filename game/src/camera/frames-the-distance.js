@@ -8,9 +8,9 @@ import { roofOver } from '../play/solid-things.js';
 
 const FRAMING = {
   foot: { back: 8.2, up: 3.2, look: 1.9, pitch: 0.13, aside: 2 },
-  cart: { back: 13.2, up: 4.6, look: 2.1, pitch: 0.15, aside: 2.6 },
+  cart: { back: 13.8, up: 4.6, look: 3.6, pitch: 0.15, aside: 2.6 },
   pull: { back: 25, up: 12, look: 6, pitch: 0.2, aside: 4 },
-  glide: { back: 12.5, up: 4.2, look: 0.6, pitch: 0.24, aside: 0, tip: 0.74 },
+  glide: { back: 10.5, up: 3.8, look: 0.6, pitch: 0.24, aside: 3.8, tip: 0.74 },
 };
 const FIELD_OF_VIEW = 58;
 const MAP_SHARE = 0.6;
@@ -109,7 +109,7 @@ export class DistanceCamera {
     if (howOpen(state.coat.openMetres[near.zip.id], near.s) < 0.6) return 0;
     const p = placeAlongZip(near.zip, near.s);
     const right = (p.x - m.x) * -Math.cos(this.heading) + (p.z - m.z) * Math.sin(this.heading) > 0;
-    return right ? frame.back * 0.44 : -frame.back * 0.44 - frame.aside * 2;
+    return right ? frame.back * 0.3 : -frame.back * 0.3 - frame.aside * 2;
   }
 
   resize(aspect) {

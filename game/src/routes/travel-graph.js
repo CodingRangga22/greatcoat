@@ -7,7 +7,7 @@ import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { SECTION, ZIPS, nearestZip, placeAlongZip } from '../zips/12-zips.js';
 import { howOpen, openZipBetween } from '../zips/unzip-the-land-to-get-through.js';
 import { ROADS, piecesOf } from './roads-cut-by-open-zips.js';
-import { DROP_IN_SECONDS, HOLE_SECONDS, SPEEDS, WINCH_OUT_SECONDS, secondsAlong } from './what-each-way-costs.js';
+import { DROP_IN_SECONDS, HOLE_SECONDS, WINCH_OUT_SECONDS, secondsAlong } from './what-each-way-costs.js';
 
 const ZIP_STOP = 100;
 
@@ -258,5 +258,4 @@ export function besideThePull(zip, openMetres) {
   return { x: p.x - p.tz * 6, z: p.z + p.tx * 6 };
 }
 
-export const speedOn = (surface, by) => SPEEDS[by][surface];
 export { nearestZip };

@@ -11,7 +11,5 @@ const DAWNS = {
 
 export const dawnNews = (day) => DAWNS[day] ?? ['ANOTHER MORNING.', 'The country is still here. So are you.'];
 
-export const daysLeft = (state) => Math.max(0, DAYS_TO_FIRST_FROST + 1 - state.day);
-
 /** On the last day, and after it, the Chin is where it is settled. */
 export const frostIsNear = (state) => state.day >= DAYS_TO_FIRST_FROST && !state.ending;

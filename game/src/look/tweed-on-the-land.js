@@ -34,12 +34,25 @@ vec3 meadowColour(vec2 p, float metres) {
   colour *= 0.93 + 0.14 * noise2(p / 23.0);
   return colour;
 }
+/** The Lining is cut in lengths of 24 m, each seam pressed flat and stitched on both sides. */
+float liningCloth(vec2 seam) {
+  float from = abs(fract(seam.y / 24.0) - 0.5) * 24.0;
+  float pressed = 1.0 - 0.55 * (1.0 - smoothstep(0.1, 0.45, from));
+  float stitches = (1.0 - smoothstep(0.05, 0.14, abs(from - 1.1))) * step(0.4, fract(seam.x / 1.5));
+  float twill = 0.95 + 0.05 * sin((seam.x + seam.y) * 9.0);
+  return pressed * twill * (1.0 + 0.9 * stitches) * mix(1.0, 0.5, nightAmount);
+}
 vec3 cutColour(float cut, vec2 seam) {
   float ragged = cut + 0.025 * (noise2(vec2(seam.y * 0.35, 1.0)) - 0.5);
+  float weave = 0.5 + 0.5 * sin(seam.y * 7.0) * sin(ragged * 230.0);
+  float dash = step(0.35, fract(seam.y / 2.6));
   vec3 colour = soilColour * (0.8 + 0.5 * noise2(seam * vec2(0.9, 1.6)));
-  colour = mix(colour, woolColour * (0.82 + 0.3 * noise2(seam * 1.8)), smoothstep(0.2, 0.23, ragged));
-  colour = mix(colour, canvasColour * (0.9 + 0.1 * sin(seam.y * 4.0)), smoothstep(0.43, 0.455, ragged));
-  colour = mix(colour, satinColour, smoothstep(0.6, 0.63, ragged));
+  colour = mix(colour, woolColour * (0.74 + 0.26 * noise2(seam * 1.8) + 0.12 * weave), smoothstep(0.2, 0.23, ragged));
+  colour = mix(colour, canvasColour * (0.78 + 0.26 * weave), smoothstep(0.43, 0.455, ragged));
+  // Two rows of thread hold the layers together, as they would in any good coat.
+  float thread = max(1.0 - smoothstep(0.006, 0.011, abs(ragged - 0.27)), 1.0 - smoothstep(0.006, 0.011, abs(ragged - 0.565)));
+  colour = mix(colour, satinColour * 0.8, thread * dash * step(0.24, ragged));
+  colour = mix(colour, satinColour * liningCloth(seam), smoothstep(0.6, 0.63, ragged));
   return colour;
 }`;
 
@@ -72,6 +85,10 @@ export function landMaterial(painting, { ribbon = false } = {}) {
         ${ribbon ? '' : 'if (abs(vSeam.x) < 29.2 && vSeam.y > 0.0) discard;'}
         vec3 ground = meadowColour(vPlace.xz, metres);
         float satin = 0.0;
+        if (vCut < -0.35) {
+          float dash = step(0.3, fract(vSeam.y / 1.7)) * (1.0 - smoothstep(0.55, 0.62, -vCut)) ;
+          ground = mix(vec3(0.045, 0.075, 0.16) * (0.85 + 0.3 * sin(vSeam.y * 11.0)), woolColour, dash * 0.8);
+        }
         if (vCut > 0.02) {
           ground = mix(ground, cutColour(vCut, vSeam), smoothstep(0.02, 0.07, vCut));
           satin = smoothstep(0.61, 0.64, vCut);
@@ -79,7 +96,7 @@ export function landMaterial(painting, { ribbon = false } = {}) {
         ground *= 1.0 - cloudShade * cloudShadow(vPlace.xz) * (1.0 - nightAmount);
         diffuseColor.rgb = ground;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.3, satin);`)
+        roughnessFactor = mix(roughnessFactor, mix(0.32, 0.5, nightAmount), satin);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (satin > 0.0) {
           float fold = cos(vSeam.y * 0.42 + sin(vSeam.x * 0.3) * 1.6 + 2.0 * noise2(vSeam * 0.09)) * 0.22;
@@ -87,7 +104,7 @@ export function landMaterial(painting, { ribbon = false } = {}) {
           normal = normalize(normal + satin * (viewMatrix * vec4(crease, 0.0, fold, 0.0)).xyz);
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += satin * satinColour * (0.12 + 0.2 * nightAmount) * (0.55 + 0.6 * noise2(vSeam * 0.08));`);
+        totalEmissiveRadiance += satin * satinColour * (0.12 + 0.05 * nightAmount) * liningCloth(vSeam) * (0.55 + 0.6 * noise2(vSeam * 0.08));`);
   };
   material.customProgramCacheKey = () => (ribbon ? 'ribbon' : 'land');
   return material;

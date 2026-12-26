@@ -1,4 +1,4 @@
-// The brass teeth: one every 5 m down both lips. Shut, they lock together over the seam. Open, they stand
+// The brass teeth: one every 4 m down both lips. Shut, they lock together over the seam. Open, they stand
 // along the two edges of the gorge.
 import * as THREE from 'three';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
@@ -6,10 +6,10 @@ import { brassSurface } from '../look/palette.js';
 import { ZIPS, placeAlongZip } from './12-zips.js';
 import { GORGE, dropIntoTheLining, howOpen, toothSpread } from './unzip-the-land-to-get-through.js';
 
-export const TOOTH_PITCH = 5;
+export const TOOTH_PITCH = 4;
 
 /** One tooth: a rooted block with a rounded head that reaches over the seam. */
-function toothGeometry() {
+function toothGeometry(fine) {
   const outline = new THREE.Shape();
   outline.moveTo(-2.6, -1.5);
   outline.lineTo(0.5, -1.1);
@@ -17,17 +17,18 @@ function toothGeometry() {
   outline.quadraticCurveTo(1.9, 1.15, 0.5, 1.1);
   outline.lineTo(-2.6, 1.5);
   outline.closePath();
-  const geometry = new THREE.ExtrudeGeometry(outline, { depth: 1.5, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.28, bevelSegments: 1, curveSegments: 1 });
+  const geometry = new THREE.ExtrudeGeometry(outline, { depth: fine ? 0.9 : 1.5, bevelEnabled: true, bevelThickness: fine ? 0.6 : 0.3, bevelSize: fine ? 0.34 : 0.28, bevelSegments: fine ? 2 : 1, curveSegments: fine ? 3 : 1 });
   geometry.rotateX(-Math.PI / 2);
   // Low and long, so that you can see over them into the Lining.
-  geometry.scale(0.86, 0.6, 0.86);
+  geometry.scale(0.66, 0.5, 0.66);
   geometry.translate(0, 0.1, 0);
   return geometry;
 }
 
 export function buildZipTeeth() {
   const group = new THREE.Group();
-  const geometry = toothGeometry();
+  const geometry = toothGeometry(true);
+  const fromAfar = toothGeometry(false);
   const material = brassSurface(0.42);
   const matrix = new THREE.Matrix4();
   const xAxis = new THREE.Vector3();
@@ -61,6 +62,8 @@ export function buildZipTeeth() {
 
   return {
     group,
+    /** Close by the teeth are rounded; from the air a plain block looks the same. */
+    cut(eye) { for (const { mesh } of rows) mesh.geometry = mesh.boundingSphere && mesh.boundingSphere.center.distanceTo(eye) < mesh.boundingSphere.radius + 60 && eye.y < 130 ? geometry : fromAfar; },
     show(coat) {
       for (const row of rows) {
         const openMetres = coat.openMetres[row.zip.id];

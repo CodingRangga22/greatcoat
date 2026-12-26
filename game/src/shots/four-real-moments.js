@@ -20,7 +20,7 @@ function run(game, seconds, wish = {}) {
   }
 }
 
-function goTo(game, x, z, facing = game.state.mender.facing) {
+export function goTo(game, x, z, facing = game.state.mender.facing) {
   const m = game.state.mender;
   Object.assign(m, { x, z, facing, mode: 'foot', y: standingHeight(game.state.coat, x, z, 1000) });
   Object.assign(game.walker, { vx: 0, vz: 0, vy: 0, grounded: true });
@@ -28,7 +28,7 @@ function goTo(game, x, z, facing = game.state.mender.facing) {
 }
 
 /** Does an errand from beginning to end, going to each place that it names. */
-function doErrand(game, id) {
+export function doErrand(game, id) {
   takeErrand(game.state, id);
   while (errandInHand(game.state)?.errand.id === id) {
     const { step } = errandInHand(game.state);
@@ -39,7 +39,7 @@ function doErrand(game, id) {
 }
 
 /** Rides a Pull until `metres` of its zip are open. */
-function rideOpen(game, id, metres) {
+export function rideOpen(game, id, metres) {
   const { state, ride } = game;
   const p = placeAlongZip(zipById(id), 0);
   goTo(game, p.x, p.z);
@@ -81,14 +81,15 @@ const MOMENTS = {
     Object.assign(reel, { y: 0, vx: Math.sin(state.cart.facing) * 8, vz: Math.cos(state.cart.facing) * 8 });
     state.mender.mode = 'cart';
     state.hour = 16.45;
-    state.breathClock = 27;
+    state.breathClock = 31;
+    state.chosenWay = 'through';
     run(game, 1.3, { ahead: 1 });
     run(game, 0.3, { ahead: 1, side: 1 });
     state.seconds = 90;
     clearTheNews(game);
     game.taughtAll = true;
-    game.camera.heading = state.cart.facing - 0.1;
-    game.camera.pitch = 0.27;
+    game.camera.heading = state.cart.facing - 0.17;
+    game.camera.pitch = 0.26;
     game.camera.settled = false;
   },
 
@@ -98,14 +99,15 @@ const MOMENTS = {
     for (const id of FIRST_DAYS_WORK.slice(0, 4)) doErrand(game, id);
     rideOpen(game, 'long', 760);
     const tower = landmarkById('tower');
-    goTo(game, tower.x + 0.8, tower.z + 20, 0.06);
+    goTo(game, tower.x + 0.8, tower.z + 4.4, 0.06);
     state.hour = 10.2;
-    state.pinned = 'market';
+    state.pinned = 'orchard';
     game.pages.open('map');
     run(game, 0.8);
     clearTheNews(game);
     game.camera.jumpBehind(0.06);
-    game.camera.pitch = 0.34;
+    game.camera.pitch = 0.24;
+    state.chosenWay = 'through';
   },
 
   /** High over the hem under the handkerchief, with the whole coat below. */
@@ -116,7 +118,7 @@ const MOMENTS = {
     noticeSomething(game, 'path');
     takeErrand(state, 'bite-lake');
     goTo(game, 40, 1500, Math.PI);
-    state.hour = 12.2;
+    state.hour = 8.3;
     state.mender.y = 600;
     walker.grounded = false;
     openHandkerchief(state, walker, glider);
@@ -149,8 +151,6 @@ const MOMENTS = {
     game.camera.pitch = 0.05;
   },
 };
-
-export const MOMENT_NAMES = Object.keys(MOMENTS);
 
 /** Plays to a moment, waits for the three ways, and leaves the clock stopped there. */
 export async function playToTheMoment(game, name) {

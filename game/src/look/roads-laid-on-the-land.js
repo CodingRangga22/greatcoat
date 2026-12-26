@@ -83,6 +83,24 @@ export function drape(points, halfWidth, lift, across = 3) {
   return geometry;
 }
 
+/** Many strips made into one, with the same attributes. */
+function joinPieces(pieces) {
+  const joined = new THREE.BufferGeometry();
+  for (const [name, { itemSize }] of Object.entries(pieces[0].attributes)) {
+    const all = new Float32Array(pieces.reduce((sum, g) => sum + g.attributes[name].array.length, 0));
+    let at = 0;
+    for (const g of pieces) { all.set(g.attributes[name].array, at); at += g.attributes[name].array.length; }
+    joined.setAttribute(name, new THREE.BufferAttribute(all, itemSize));
+  }
+  const index = [];
+  let first = 0;
+  for (const g of pieces) {
+    for (const i of g.index.array) index.push(i + first);
+    first += g.attributes.position.count;
+  }
+  return joined.setIndex(index);
+}
+
 export function layTheRoads() {
   const group = new THREE.Group();
   const offset = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
@@ -99,6 +117,13 @@ export function layTheRoads() {
       diffuseColor.rgb *= 0.9 + 0.12 * worn - 0.2 * rut;`);
   };
   const crossings = [];
+  const lasting = new Map([[tape, []], [chalk, []]]);
+  const lay = (geometry, material) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
   for (const road of ROADS) {
     const points = evenSteps(road.walk);
     const halfWidth = road.kind === 'tape' ? 5.2 : 3.4;
@@ -115,14 +140,15 @@ export function layTheRoads() {
       if (part.length > 1) {
         const geometry = drape(part, halfWidth, road.kind === 'tape' ? 0.16 : 0.1);
         if (road.kind !== 'tape') geometry.setAttribute('uv1', geometry.attributes.uv);
-        const mesh = new THREE.Mesh(geometry, road.kind === 'tape' ? tape : chalk);
-        mesh.receiveShadow = true;
-        group.add(mesh);
-        if (zipAt(part[0])) crossings.push({ mesh, places: part.filter((_, i) => i % 2 === 0) });
+        const material = road.kind === 'tape' ? tape : chalk;
+        if (zipAt(part[0])) crossings.push({ mesh: lay(geometry, material), places: part.filter((_, i) => i % 2 === 0) });
+        else lasting.get(material).push(geometry);
       }
       from = n;
     }
   }
+  // The stretches that no zip can take away are laid as one piece.
+  for (const [material, pieces] of lasting) lay(joinPieces(pieces), material);
   return {
     group,
     /** Hides the crossings that an open zip has swallowed. */

@@ -10,7 +10,7 @@ import { BUTTONS } from './buttons-bridge-the-gap.js';
 import { furthestPull } from './unzip-the-land-to-get-through.js';
 import { TOOTH_PITCH } from './zip-teeth.js';
 
-const LEAN = 8.5;
+const LEAN = 20;
 const REACH = 17;
 
 export const newRide = () => ({ zip: null, speed: 0, teethPassed: 0, blocked: false, startedAt: 0 });

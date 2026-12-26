@@ -119,10 +119,10 @@ export class MothsDrawnToTheLining {
       // They keep in front of you, where the lantern is going.
       const here = placeAlongZip(zip, best);
       const ahead = here.tx * Math.sin(m.facing) + here.tz * Math.cos(m.facing) < 0 ? -1 : 1;
-      const at = placeAlongZip(zip, clamp(best + ahead * (18 + n * 11) + Math.sin(turn * 0.7) * 9, 0, state.coat.openMetres[zip.id]));
+      const at = placeAlongZip(zip, clamp(best + ahead * (24 + n * 13) + Math.sin(turn * 0.7) * 9, 0, state.coat.openMetres[zip.id]));
       const x = at.x + Math.cos(turn) * reach;
       const z = at.z + Math.sin(turn) * reach;
-      const y = closedLandHeight(at.x, at.z) - 9 + n * 3.4 + Math.sin(turn * 2.3) * 3 + (1 - moth.there) * 30;
+      const y = closedLandHeight(at.x, at.z) - 14 + n * 3.2 + Math.sin(turn * 2.3) * 3 + (1 - moth.there) * 30;
       this.place(moth, x, y, z, Math.atan2(-Math.sin(turn), Math.cos(turn)), clock);
     });
   }

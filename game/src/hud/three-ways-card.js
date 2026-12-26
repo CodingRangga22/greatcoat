@@ -4,7 +4,7 @@ import { clockTime } from '../routes/what-each-way-costs.js';
 import { WAYS } from '../routes/three-ways-with-real-times.js';
 import { label, show, write } from './label-maker.js';
 
-export const warmthWord = (warmth) => (Math.abs(warmth) < 0.5 ? 'STAYS WARM' : `${warmth > 0 ? '+' : '−'}${Math.max(1, Math.round(Math.abs(warmth)))} WARMTH`);
+export const warmthWord = (warmth) => (Math.abs(warmth) < 0.5 ? 'NO COLD' : `${warmth > 0 ? '+' : '−'}${Math.max(1, Math.round(Math.abs(warmth)))} WARM`);
 
 export class ThreeWaysCard {
   constructor(hud, choose) {

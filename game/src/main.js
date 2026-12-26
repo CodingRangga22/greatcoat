@@ -40,18 +40,16 @@ const hud = document.getElementById('hud');
 const progressLine = document.getElementById('progress');
 
 const progress = async (line) => {
-  (window.__lines ??= []).push([line, Math.round(performance.now())]);
+
   progressLine.textContent = line;
   await new Promise((done) => { setTimeout(done, 0); });
 };
 
-window.__first = Math.round(performance.now());
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const finish = finishThePicture(renderer);
 
-window.__second = Math.round(performance.now());
 const sound = new SoundsMadeByHand();
 const news = new BannerAndNews(hud);
 const pages = new PagesThatOpen(hud);

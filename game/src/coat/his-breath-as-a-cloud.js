@@ -40,7 +40,7 @@ export function breatheOutACloud() {
         float lit = clamp(0.56 + 0.55 * (vAt.y * 0.75 + vAt.x * sign(sunDirection.x) * 0.6), 0.0, 1.0);
         vec3 c = mix(vec3(0.6, 0.64, 0.79), vec3(1.1, 1.02, 0.9) * (0.35 + 0.72 * sunColour), lit);
         float body = 1.0 - smoothstep(0.35, 1.0, r);
-        gl_FragColor = vec4(c, body * 0.5 * smoothstep(0.0, 0.1, vAge) * (1.0 - smoothstep(0.45, 1.0, vAge)));
+        gl_FragColor = vec4(c, body * 0.42 * smoothstep(0.0, 0.1, vAge) * (1.0 - smoothstep(0.45, 1.0, vAge)));
       }`,
   });
   const cloud = new THREE.Mesh(g, material);

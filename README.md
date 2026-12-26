@@ -1,0 +1,90 @@
+# GREATCOAT
+
+[![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/CodingRangga22/greatcoat/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/CodingRangga22/greatcoat/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+
+**The country is a coat, and somebody is wearing it.** Unzip it to get through, but leave it open and he gets cold.
+
+![Dorrie drives the Reel along the open Long Zip towards the Sleeper](screenshots/1-cover.jpg)
+
+You are Dorrie Darn, who mends things. Six square kilometres of fields, pockets, seams and sleeves lie over a sleeping giant, and it is five days to First Frost. Twelve zips run through the land. Ride a brass Pull and the ground folds open behind you: there is a warm red way straight through the Lining, and every road that crossed it is cut. Ride it back and the land closes.
+
+## Run it
+
+```
+node serve.ts
+```
+
+Then open http://localhost:8080. Any static file server pointed at `game/` works too. There is nothing to install and nothing is fetched from anywhere else.
+
+## The one rule
+
+Every journey has three ways, planned live for the coat as it stands, with real times:
+
+| | Way | What it does |
+|---|---|---|
+| 1 | **Over** | By road, over the buttons you have fastened. Cuts nothing. |
+| 2 | **Through** | Open a zip and go down through the Lining. Often far quicker. Shuts the lanes it cuts, and lets the cold in. |
+| 3 | **Round** | Another road, for another reason: something odd to look at, or a hole to mend. |
+
+Each metre left open after dark costs him warmth. Below 60 he shivers and a road shuts until dawn. Below 30 he turns over. Red light from an open zip brings the moths, and moths eat roads. So at night the game asks you: go back and close it, or leave it and pay by morning?
+
+No choice can strand you. `node tools/prove-crossings.mjs` checks every ordered pair of landmarks with every zip shut, the Long Zip open and every zip open: 828 crossings.
+
+## What is in it
+
+- 24 landmarks, 8 regions, 12 zips, 9 buttons, 36 errands of 6 kinds, 72 things to notice, 6 upgrades and 3 endings
+- Four ways to travel: on foot, the Reel (a cotton-reel cart with weight on slopes), a Pull, and a Handkerchief that glides on his breath
+- He breathes every 40 seconds. Jump on the out-breath and open the Handkerchief, and it throws you into the air
+- A paper pattern map printed from the same data as the land, so the map cannot disagree with the country
+- Sound made in the browser: teeth clicking by, wind through wool, breathing, and a small tune for each region
+
+`node tools/count-content.mjs` counts all of this from the data.
+
+## Keys
+
+| | |
+|---|---|
+| W A S D or arrows | walk, drive, ride, lean |
+| Shift | hurry |
+| Space | jump, and again in the air for the Handkerchief; slide the Reel |
+| E or click | whatever is in reach |
+| 1 2 3 | choose a way |
+| M, J, R | map, errands, whistle for the Reel |
+| Drag, or comma and full stop | look around |
+| H, P, N | help, rest, sound |
+
+The whole game can be played with the keyboard alone. It saves in your browser as you go.
+
+## How it is made
+
+Plain JavaScript modules and three.js, with no build step. Everything you see and hear is made in code: there are no image, model or sound files. `game/src/main.js` lists the files in the order they are best read.
+
+| Folder | Holds |
+|---|---|
+| `coat/` | the coat as a distance field, the height of the land, warmth, shivering, breathing |
+| `zips/` | the twelve zips, the gorge they open, teeth, Pulls, buttons |
+| `routes/` | roads, what each way costs, and the planner that runs on its own thread |
+| `notice/` | 72 odd things, and the paths, winds and pins that they open |
+| `travel/`, `camera/`, `mender/` | weight, the camera that frames the distance, Dorrie |
+| `landmarks/`, `errands/`, `night/`, `story/` | places, people, moths, the week |
+| `map/`, `hud/`, `sound/`, `look/` | the pattern, the paper labels, sound, light and paint |
+
+## Checks
+
+```
+node tools/count-content.mjs     counts the content from its data
+node tools/prove-crossings.mjs   proves 828 crossings
+node tools/play-check.mjs        plays it with real keys and a real mouse
+node tools/week-check.mjs        finishes every errand, sits out cold nights, reaches every ending
+node tools/capture.mjs           takes and measures the four screenshots
+```
+
+The browser tools use an installed Edge or Chrome.
+
+## Credits
+
+Code is under the [MIT licence](LICENSE). [three.js](https://threejs.org) is MIT. The typefaces Young Serif and Bricolage Grotesque are under the SIL Open Font License; their licences are in `game/vendor/fonts/`.
+
+Built by an AI agent. Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000).

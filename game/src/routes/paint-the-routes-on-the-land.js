@@ -1,18 +1,29 @@
 // The three ways, painted on the country in the colours that the map and the route card use: chalk, lining
 // red and tape yellow. Each carries a pin with its number, stuck in where the ways first part.
 import * as THREE from 'three';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { settle } from '../coat/smooth-maths.js';
 import { BOLD } from '../look/painted-signs.js';
-import { groundHeight } from '../zips/unzip-the-land-to-get-through.js';
+import { nearestZip, placeAlongZip } from '../zips/12-zips.js';
+import { GORGE, groundHeight, howOpen } from '../zips/unzip-the-land-to-get-through.js';
 
 const LANE_APART = 2.5;
 const LONGEST = 1500;
 
 /** The legs of a way as one walk of evenly spaced points, set a little to one side of the others. */
-function walkTheLegs(way, step) {
+function walkTheLegs(way, step, coat) {
   const points = [];
   let gone = 0;
   const lane = (way.number - 2) * LANE_APART;
+  /** On the grass beside an open zip the paint keeps to the lip, as any sensible person would. */
+  const keepToTheLip = (p) => {
+    const near = nearestZip(p.x, p.z);
+    const edge = near ? GORGE.halfWidth * howOpen(coat.openMetres[near.zip.id], near.s) + 5 : 0;
+    if (!near || edge < 6 || Math.abs(near.across) > edge) return p;
+    const out = (near.across < 0 ? -edge : edge) - near.across;
+    const at = placeAlongZip(near.zip, near.s);
+    return { ...p, x: p.x - at.tz * out, z: p.z + at.tx * out };
+  };
   for (const leg of way.legs) {
     const length = Math.hypot(leg.bx - leg.ax, leg.bz - leg.az);
     if (length < 0.5) continue;
@@ -21,7 +32,8 @@ function walkTheLegs(way, step) {
     const nz = (leg.bx - leg.ax) / length;
     for (let k = 0; k < n; k += 1) {
       const t = k / n;
-      points.push({ x: leg.ax + (leg.bx - leg.ax) * t + nx * lane, z: leg.az + (leg.bz - leg.az) * t + nz * lane, gone: gone + length * t, down: leg.kind === 'lining' });
+      const point = { x: leg.ax + (leg.bx - leg.ax) * t + nx * lane, z: leg.az + (leg.bz - leg.az) * t + nz * lane, gone: gone + length * t, down: leg.kind === 'lining' };
+      points.push(leg.kind === 'grass' ? keepToTheLip(point) : point);
     }
     gone += length;
     if (gone > LONGEST) break;
@@ -115,7 +127,7 @@ export class RoutesPaintedOnTheLand {
 
   /** Repaints all three. */
   paint(ways, coat) {
-    const walks = ways.map((w) => walkTheLegs(w, 6));
+    const walks = ways.map((w) => walkTheLegs(w, 6, coat));
     ways.forEach((way, n) => {
       let one = this.painted.get(way.way);
       if (!one) {
@@ -127,11 +139,11 @@ export class RoutesPaintedOnTheLand {
         this.group.add(one.mesh, one.pin);
       }
       one.mesh.geometry.dispose();
-      one.mesh.geometry = layPaint(walks[n], coat, 1.15);
+      one.mesh.geometry = layPaint(walks[n], coat, 1.35);
       // The pin goes where this way first stands clear of the other two.
       const others = walks.filter((_, k) => k !== n);
       const clear = walks[n].find((p) => p.gone > 46 && others.every((o) => o.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 11))) ?? walks[n][Math.min(walks[n].length - 1, 12)];
-      if (clear) one.pin.position.set(clear.x, groundHeight(coat, clear.x, clear.z, clear.down ? -30 : Infinity) + 0.3, clear.z);
+      if (clear) one.pin.position.set(clear.x, closedLandHeight(clear.x, clear.z) + 0.3, clear.z);
       one.there = Boolean(clear);
     });
     for (const [name, one] of this.painted) {

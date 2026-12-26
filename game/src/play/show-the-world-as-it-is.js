@@ -71,14 +71,16 @@ export function showTheWorld(game, dt) {
   world.sky.setHour(state.hour, look);
   const eye = camera.lens.position;
   const high = Math.max(0, eye.y - Math.max(0, closedLandHeight(eye.x, eye.z)) - 30);
-  world.thicken(look.haze, HAZE_ON_THE_GROUND / (1 + high / 90));
+  world.thicken(look.haze, HAZE_ON_THE_GROUND / (1 + high / 60));
   lightTheWindows(look.night);
   world.sky.dome.position.copy(eye);
   // From high up the sheep are smaller than a stitch, and so are the shadows of the teeth.
   world.sheep.mesh.visible = high < 220;
   world.grass.mesh.visible = high < 90;
   world.signs.group.visible = high < 220;
+  world.teeth.cut(eye);
   world.woods.thin(eye, high > 220);
+  world.reelModel.cart.visible = high < 220;
   for (const layer of [world.teeth.group, world.ribbons.group]) for (const mesh of layer.children) mesh.castShadow = high < 220;
 
   // He breathes: the country is the fixed thing here, so it is the sea and his head that rise and fall.

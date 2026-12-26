@@ -4,14 +4,15 @@ import { slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
 import { roadsNewlyCut } from './roads-cut-by-open-zips.js';
 import { warmthLostByDawn } from '../coat/leave-it-open-and-he-gets-cold.js';
 
-/** Metres each second at full pelt. The Lining is 1.7 times as fast as a lane. */
+/** Metres each second at full pelt. The Lining is over twice as fast as a lane,
+ * which is why anybody would ever unzip anything. */
 export const SPEEDS = {
-  cart: { tape: 17, lane: 14, grass: 9.5, lining: 23.8, path: 13 },
+  cart: { tape: 14, lane: 11, grass: 8.5, lining: 24, path: 11 },
   foot: { tape: 8.4, lane: 7.8, grass: 6.8, lining: 13.2, path: 7.6 },
 };
-export const PULL_SPEED = 30;
+export const PULL_SPEED = 50;
 export const DROP_IN_SECONDS = 6;
-export const WINCH_OUT_SECONDS = 30;
+export const WINCH_OUT_SECONDS = 14;
 export const STEP_ONTO_PULL_SECONDS = 3;
 export const HOLE_SECONDS = 9;
 

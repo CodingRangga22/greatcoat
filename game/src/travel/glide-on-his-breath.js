@@ -32,13 +32,16 @@ export function canOpenHandkerchief(state, walker) {
   if (walker.grounded) return false;
   const m = state.mender;
   const high = m.y - standingHeight(state.coat, m.x, m.z, m.y);
-  return high > 3.2 || (walker.airSeconds > 0.18 && risingAir(state, m.x, m.y, m.z) > 1.5);
+  return high > 3.2 || (walker.airSeconds > 0.18 && risingAir(state, m.x, m.y, m.z) > 2.6);
 }
 
 export function openHandkerchief(state, walker, glider) {
   state.mender.mode = 'glide';
   glider.speed = Math.max(9, Math.hypot(walker.vx, walker.vz));
-  glider.vy = Math.max(walker.vy * 0.5, 0);
+  // The air is already moving when the cloth fills, so it takes your weight at once.
+  const m = state.mender;
+  glider.lift = risingAir(state, m.x, m.y, m.z);
+  glider.vy = Math.max(walker.vy * 0.5, glider.lift * 1.5 - SINK, 0);
   glider.open = 0;
 }
 

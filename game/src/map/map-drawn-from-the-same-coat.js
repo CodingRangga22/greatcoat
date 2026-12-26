@@ -74,7 +74,7 @@ export function drawTheMap(b, pattern, state, ways, view) {
 
   for (const road of ROADS) {
     const shut = state.shutRoads.includes(road.id);
-    if (road.kind === 'tape') { line(road.walk, '#5a4230', 4.4 * bold); line(road.walk, '#f5c22e', 2.8 * bold); } else line(road.walk, shut ? '#8a7a68' : '#fffaf0', 2.2 * bold, shut ? [3, 4] : []);
+    if (road.kind === 'tape') { line(road.walk, '#7a6448', 3.4 * bold); line(road.walk, '#cdb58a', 2 * bold); } else line(road.walk, shut ? '#8a7a68' : '#efe3c6', 1.5 * bold, shut ? [3, 4] : []);
   }
   for (const { thing, landmark } of openedPaths(state)) line([[thing.x, thing.z], landmark.stop], '#fffaf0', 1.6 * bold, [2 * bold, 3 * bold]);
 
@@ -113,7 +113,7 @@ export function drawTheMap(b, pattern, state, ways, view) {
 
   for (const way of [...ways].sort((p, q) => (p.way === state.chosenWay ? 1 : 0) - (q.way === state.chosenWay ? 1 : 0))) {
     const walk = [];
-    const shift = ((way.number - 2) * 3.4 * bold) / scale;
+    const shift = ((way.number - 2) * 5.2 * bold) / scale;
     for (const l of way.legs) { walk.push([l.ax + shift, l.az + shift * 0.4]); walk.push([l.bx + shift, l.bz + shift * 0.4]); }
     line(walk, '#2c211a', (way.way === state.chosenWay ? 7 : 5.4) * bold);
     line(walk, way.colour, (way.way === state.chosenWay ? 4.6 : 3.2) * bold);

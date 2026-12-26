@@ -62,7 +62,6 @@ export function regionOfTheCoatAt(x, z) {
   return 'hem';
 }
 
-export const regionName = (id) => REGIONS.find((r) => r.id === id).name;
 
 /** The size of the coat, counted rather than claimed. */
 export function squareKilometresOfCoat(step = 20) {

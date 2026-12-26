@@ -67,7 +67,10 @@ class ZipRibbon {
         position[at * 3] = x;
         position[at * 3 + 1] = closedLandHeight(x, z) - drop - tuck;
         position[at * 3 + 2] = z;
-        cut[at] = open < 0.02 || drop <= 0 ? 0 : Math.min(1, drop / (GORGE.depth * open));
+        // Below nought is the cloth tape that the teeth are sewn to, just outside each lip.
+        const fromLip = Math.abs(across) - GORGE.halfWidth * open;
+        const tape = fromLip > 0.9 && fromLip < 2.4 ? -1 : 0;
+        cut[at] = open < 0.02 || drop <= 0 ? tape : Math.min(1, drop / (GORGE.depth * open));
         seam[at * 2] = across;
         seam[at * 2 + 1] = s;
       }
