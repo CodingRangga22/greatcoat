@@ -1,11 +1,18 @@
-// A small paper flag on a dressmaker's pin: the number of a way, how long it takes, and what it costs him. It is
+// A small paper flag on a dressmaker's pin: the number of a way, how long it takes, and what it does to people. It is
 // a thing in the world, but it is drawn at the same size on the screen however far off it stands.
 import * as THREE from 'three';
-import { clockTime, warmthWord } from './what-each-way-costs.js';
+import { clockTime } from './what-each-way-costs.js';
 import { BOLD } from '../look/painted-signs.js';
 
 /** In points of an 800-point-high picture. */
-const FLAG = { tall: 54, pin: 28, edge: 3 };
+const FLAG = { tall: 49, pin: 26, edge: 3 };
+
+/** What a way does, in two short lines of nearly the same length, so that the flag stays narrow enough to see past. */
+export function inTwoLines(words) {
+  const all = words.split(' ');
+  const cuts = all.slice(1).map((_, n) => [all.slice(0, n + 1).join(' '), all.slice(n + 1).join(' ')]);
+  return cuts.sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length))[0] ?? [words];
+}
 const SHARP = 2;
 /** How much larger the flag of the way that you have chosen is. */
 export const CHOSEN = 1.1;
@@ -39,19 +46,18 @@ export class FlagOnAPin {
 
   write(way) {
     this.time = clockTime(way.seconds);
-    // What it costs him takes two short lines, so that the flag stays narrow enough to see past.
-    this.price = warmthWord(way.warmth).replace(/^(STAYS|WARMS|COSTS \d+) /, '$1\n').split('\n');
+    this.does = inTwoLines(way.effect);
     this.draw();
   }
 
   draw() {
-    const words = `${this.time} ${this.price.join(' ')} ${this.pin} ${this.flies}`;
+    const words = `${this.time} ${this.does.join(' ')} ${this.pin} ${this.flies}`;
     if (words === this.words) return;
     this.words = words;
     const b = this.canvas.getContext('2d');
-    b.font = BOLD(21);
-    this.wide = Math.ceil(Math.max(...this.price.map((line) => b.measureText(line).width + 53), 122));
-    this.cloth = FLAG.tall + (this.price.length - 1) * 19;
+    b.font = BOLD(20);
+    this.wide = Math.ceil(Math.max(...this.does.map((line) => b.measureText(line).width + 47), 110));
+    this.cloth = FLAG.tall + (this.does.length - 1) * 18;
     const tall = this.cloth + this.pin + 12;
     if (this.canvas.width !== this.wide * SHARP || this.canvas.height !== tall * SHARP) {
       this.canvas.width = this.wide * SHARP;
@@ -83,19 +89,19 @@ export class FlagOnAPin {
     b.strokeStyle = '#2c211a';
     b.stroke();
     b.fillStyle = this.colour;
-    b.fillRect(x + 1.5, y + 1.5, 34, h - 3);
+    b.fillRect(x + 1.5, y + 1.5, 29, h - 3);
     b.fillStyle = this.number === 2 ? '#fff7e6' : '#2c211a';
     b.textAlign = 'center';
     b.textBaseline = 'middle';
-    b.font = BOLD(36);
-    b.fillText(String(this.number), x + 18, y + h / 2 + 2);
+    b.font = BOLD(33);
+    b.fillText(String(this.number), x + 15.5, y + h / 2 + 2);
     b.textAlign = 'left';
     b.fillStyle = '#2c211a';
-    b.font = BOLD(32);
-    b.fillText(this.time, x + 41, y + 16);
+    b.font = BOLD(30);
+    b.fillText(this.time, x + 35, y + 14.5);
     b.fillStyle = '#2b56b5';
-    b.font = BOLD(21);
-    this.price.forEach((line, n) => b.fillText(line, x + 41, y + 39 + n * 19));
+    b.font = BOLD(20);
+    this.does.forEach((line, n) => b.fillText(line, x + 35, y + 35.5 + n * 18));
     b.fillStyle = '#2c211a';
     b.beginPath();
     b.arc(pinAt, 7, 7, 0, 7);

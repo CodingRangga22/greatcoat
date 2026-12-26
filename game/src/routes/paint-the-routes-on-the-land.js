@@ -1,5 +1,5 @@
 // The three ways, chalked on the country in the colours that the map uses: white, lining red and tape yellow.
-// Each carries a flag on a dressmaker's pin, with its number, its time and its price, where the ways part.
+// Each carries a flag on a dressmaker's pin, with its number, its time and what it does to people, where the ways part, and never in front of his face.
 import * as THREE from 'three';
 import { ZIPS, nearestZip, placeAlongZip } from '../zips/12-zips.js';
 import { GORGE, groundHeight, howOpen } from '../zips/unzip-the-land-to-get-through.js';
@@ -24,6 +24,9 @@ const STEEPEST = 4;
 const spot = new THREE.Vector3();
 /** Flags stand between these distances along their way, and at least so far from the other ways. */
 const FLAG = { nearest: 18, furthest: 150, apart: 3.5 };
+/** Points of clear air between one flag and the next, and how far apart, across half the picture, is far enough. */
+const ROOM = 34;
+const WIDEST_USE = 0.6;
 /** How much of the height of the picture a flag takes, pin and all, where 2 is the whole of it. */
 const FLAG_AND_PIN = 0.24;
 /** Seen from further off than this, all three would stand on one spot. */
@@ -276,13 +279,13 @@ export class RoutesPaintedOnTheLand {
       const pin = a.across * 400 * lens.aspect;
       const top = a.up * -400 - flags[n].tall * size;
       const wide = flags[n].wide * size;
-const left = a.flies > 0 ? pin - 7 * size : pin + 7 * size - wide;
+      const left = a.flies > 0 ? pin - 7 * size : pin + 7 * size - wide;
       return { left, right: left + wide, top, bottom: top + flags[n].cloth * size + 8 };
     };
     const meet = (a, b, room) => a.left < b.right + room && b.left < a.right + room && a.top < b.bottom + room && b.top < a.bottom + room;
     choices.forEach((list, n) => { for (const c of list) { c.cloth = clothOf(c, n); c.hidesAPull = pulls.some((p) => meet(c.cloth, p, 4)); c.hidesALandmark = sights.some((p) => meet(c.cloth, p, 0)); } });
     for (const list of choices) {
-      for (const c of list) c.worth = (c.seen ? 10 : 0) - c.gone * 0.012 - (c.onHisFace ? 3 : 0) - (c.overTheGoal && !c.foot ? 9 : 0) - (c.hidesAPull ? 12 : 0) - (c.hidesALandmark ? 3 : 0) - c.short * 0.05 - (c.flies < 0 ? 0.4 : 0);
+      for (const c of list) c.worth = (c.seen ? 10 : 0) - c.gone * 0.012 - (c.onHisFace ? 30 : 0) - (c.overTheGoal && !c.foot ? 9 : 0) - (c.hidesAPull ? 12 : 0) - (c.hidesALandmark ? 3 : 0) - c.short * 0.05 - (c.flies < 0 ? 0.4 : 0);
       list.sort((a, b) => b.worth - a.worth);
     }
     const chosen = [];
@@ -299,7 +302,7 @@ const left = a.flies > 0 ? pin - 7 * size : pin + 7 * size - wide;
         let gap = closest;
         for (const o of chosen) {
           gap = Math.min(gap, Math.abs(o.across - c.across));
-          if (meet(o.cloth, c.cloth, 4)) next -= 12;
+          if (meet(o.cloth, c.cloth, ROOM)) next -= 12;
         }
         if (best && next + gap * 20 + mostToCome[n + 1] <= best.score) continue;
         chosen.push(c);
@@ -308,7 +311,7 @@ const left = a.flies > 0 ? pin - 7 * size : pin + 7 * size - wide;
       }
     };
     const mostToCome = choices.map((_, n) => choices.slice(n).reduce((sum, list) => sum + (list[0]?.worth ?? 0), 0)).concat(0);
-    if (choices.length) pick(0, 0.42);
+    if (choices.length) pick(0, WIDEST_USE);
     ways.forEach((way, n) => { this.painted.get(way.way).place = best?.chosen[n] ?? null; });
   }
 

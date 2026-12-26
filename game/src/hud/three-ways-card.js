@@ -1,5 +1,5 @@
-// Right middle: the three ways with their times, what each costs him, and the one plain thing that each will
-// do. When their flags can all be seen on the land, the cards fold away. After dark, with a zip left open, the same place asks the night's question instead.
+// Right middle: the three ways with their times, the strongest thing that each does to people, and what it costs
+// him. When their flags can all be seen on the land, the cards fold away. After dark, with a zip left open, the same place asks the night's question instead.
 import { WAYS } from '../routes/three-ways-with-real-times.js';
 import { clockTime, warmthWord } from '../routes/what-each-way-costs.js';
 import { label, show, write } from './label-maker.js';
@@ -61,8 +61,8 @@ export class ThreeWaysCard {
       if (!way) continue;
       row.classList.toggle('chosen', id === chosenWay);
       write(time, clockTime(way.seconds));
-      write(cost, warmthWord(way.warmth));
-      write(what, way.consequence);
+      write(cost, way.effect);
+      write(what, way.warmth ? `${warmthWord(way.warmth).toLowerCase()}, ${way.consequence}` : way.consequence);
     }
   }
 }
