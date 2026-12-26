@@ -35,6 +35,8 @@ export function newGame(seed = 1) {
     leftOpenOn: 0,
     bodkin: null,
     ending: null,
+    /** Seconds since the Sleeper woke, if she has told him to. */
+    awakeFor: 0,
     // On the loose end of the tape, beside the open foot of the Long Zip, with the whole length of him ahead.
     mender: { x: -44, y: 0, z: 1343, facing: 3.02, mode: 'foot', breath: 1 },
     cart: { x: -61, z: 1326, facing: 3.02, speed: 0 },

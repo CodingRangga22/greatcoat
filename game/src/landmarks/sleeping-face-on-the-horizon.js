@@ -218,6 +218,63 @@ function oneEyeHalfOpen() {
   return eye;
 }
 
+/** Both of his eyes, wide open, looking down at whoever is standing under his chin. `userData.open` lifts the lids. */
+export function bothEyesOpen() {
+  const eyes = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.3, fog: false });
+  white.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb;'); };
+  const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
+  const lids = [];
+  for (const ex of EYES) {
+    const ball = { at: [ex, 0.205, 0.64], size: [0.188, 0.134, 0.176] };
+    // Down and out, and a little inwards, as eyes go when they look at something small and near.
+    const look = new THREE.Vector3(-Math.sign(ex) * 0.16, -0.42, 0.9).normalize();
+    const parts = [];
+    const put = (r, flat, colour, far, dx = 0, dy = 0) => {
+      const g = new THREE.SphereGeometry(1, 30, 18).scale(r, r, flat);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), look));
+      g.translate(ball.at[0] + look.x * ball.size[0] * far + dx, ball.at[1] + look.y * ball.size[1] * far + dy, ball.at[2] + look.z * ball.size[2] * far);
+      g.deleteAttribute('uv');
+      parts.push(tint(g, colour));
+    };
+    const g = new THREE.SphereGeometry(1, 40, 24).scale(...ball.size).translate(...ball.at);
+    g.deleteAttribute('uv');
+    parts.push(tint(g, '#fbf4e6'));
+    put(0.082, 0.03, '#2f7f9e', 0.93);
+    put(0.062, 0.03, '#56b3c9', 0.955);
+    put(0.041, 0.03, '#17110e', 0.985);
+    put(0.015, 0.012, '#ffffff', 1.14, -0.026, 0.03);
+    eyes.add(new THREE.Mesh(mergeParts(parts), white));
+    const lid = new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.204, 0.15, 0.196);
+    const lash = new THREE.TorusGeometry(1, 0.05, 8, 40, Math.PI).rotateX(Math.PI / 2).scale(0.203, 0.12, 0.196);
+    for (const part of [lid, lash]) part.deleteAttribute('uv');
+    const mesh = new THREE.Mesh(mergeParts([tint(lid, 'skin'), tint(lash, '#4a2a24')]), skin);
+    mesh.position.set(ball.at[0], ball.at[1], ball.at[2]);
+    lids.push(mesh);
+    eyes.add(mesh);
+  }
+  // Shut, a lid hangs forward over the whole of the eye; open, it is drawn up under the brow.
+  eyes.userData.open = (much) => { for (const lid of lids) lid.rotation.x = 1.25 - much * 1.62; };
+  return eyes;
+}
+
+/** A knitted muffler, which nobody sees until he stands up. */
+export function mufflerRoundHisNeck() {
+  const rolls = ['#2b56b5', '#f1e8d6', '#2b56b5', '#d9a94e', '#2b56b5', '#f1e8d6'].map((colour, n) => {
+    const roll = new THREE.TorusGeometry(0.6 + n * 0.035, 0.13, 12, 90).rotateX(Math.PI / 2);
+    const p = roll.attributes.position;
+    for (let i = 0; i < p.count; i += 1) {
+      const a = Math.atan2(p.getZ(i), p.getX(i));
+      const rib = 1 + 0.02 * Math.cos(a * 60 + p.getY(i) * 18);
+      p.setXYZ(i, p.getX(i) * rib, p.getY(i) - 0.86 - n * 0.17, p.getZ(i) * rib * 0.86);
+    }
+    roll.computeVertexNormals();
+    roll.deleteAttribute('uv');
+    return tint(roll, colour);
+  });
+  return new THREE.Mesh(mergeParts(rolls), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+}
+
 export function sculptTheSleeper() {
   const face = sculptTheFace();
   const all = mergeParts([face, ...combTheMoustache(), ...combTheBrows(), ...knitTheHat()]);

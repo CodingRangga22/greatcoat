@@ -2,6 +2,8 @@
 import { squareKilometresOfCoat } from '../coat/the-country-is-a-coat.js';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { groundHeight } from '../zips/unzip-the-land-to-get-through.js';
+import { headlineOfTheScene, heIsGettingUp } from '../story/he-gets-up.js';
+import { TOWNS } from '../towns/8-towns-one-in-each-region.js';
 import { label, show, write } from './label-maker.js';
 
 export const LEARNING_SECONDS = 150;
@@ -42,7 +44,11 @@ export class BannerAndNews {
   /** What is true all the time, when there is no news. */
   standing(state, plan) {
     const m = state.mender;
-    if (m.mode === 'glide' && plan.crossable === LANDMARKS.length && m.y - groundHeight(state.coat, m.x, m.z) > HIGH_ENOUGH_TO_SEE) return { line: `${wholeCoat} KM², ALL OF IT CROSSABLE`, more: '', kind: 'wide' };
+    const aloft = m.mode === 'glide' && m.y - groundHeight(state.coat, m.x, m.z) > HIGH_ENOUGH_TO_SEE;
+    // From up there she can see what she has made of it.
+    const sewn = Object.keys(state.coat.sewn).length;
+    if (aloft && sewn) return { line: `${sewn} ZIP${sewn > 1 ? 'S' : ''} SEWN, ${state.joined.length} OF ${TOWNS.length} TOWNS JOINED`, more: '', kind: 'wide' };
+    if (aloft && plan.crossable === LANDMARKS.length) return { line: `${wholeCoat} KM², ALL OF IT CROSSABLE`, more: '', kind: 'wide' };
     // Half of the rule is enough for somebody who is in the middle of doing the other half.
     if (state.seconds < LEARNING_SECONDS && m.mode === 'pull') return { line: 'THE COUNTRY IS A COAT.', more: '', kind: 'rule' };
     if (state.seconds < LEARNING_SECONDS) return { line: 'THE COUNTRY IS A COAT.\nUNZIP IT TO GET THROUGH.', more: '', kind: 'rule' };
@@ -52,7 +58,7 @@ export class BannerAndNews {
   update(state, plan, dt) {
     if (this.now && (this.now.seconds -= dt) <= 0) this.now = null;
     if (!this.now && this.queue.length) this.now = this.queue.shift();
-    const says = this.now ?? this.standing(state, plan);
+    const says = heIsGettingUp(state) ? headlineOfTheScene() : this.now ?? this.standing(state, plan);
     show(this.box, Boolean(says));
     if (says) {
       write(this.big, says.line);

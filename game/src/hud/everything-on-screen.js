@@ -9,6 +9,7 @@ import { ThreeWaysCard } from './three-ways-card.js';
 import { WhatThePullIsFor } from './what-the-pull-is-for.js';
 import { WhatThePullIsAboutToDo } from './what-the-pull-is-about-to-do.js';
 import { WarmthAsAZip } from './warmth-as-a-zip.js';
+import { heIsGettingUp } from '../story/he-gets-up.js';
 
 export class EverythingOnScreen {
   constructor(hud, news, pattern, press) {
@@ -40,6 +41,8 @@ export class EverythingOnScreen {
     this.riding.update(game, camera.lens);
     this.names.update(state, camera.lens, Boolean(pages.current), Boolean(game.dilemma), dt);
     this.hud.classList.toggle('map-open', pages.current === 'map');
+    this.hud.classList.toggle('waking', heIsGettingUp(state) && !pages.current);
+    this.hud.classList.toggle('aloft', state.mender.mode === 'glide');
     pages.update(dt);
   }
 }

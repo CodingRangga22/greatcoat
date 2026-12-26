@@ -7,6 +7,7 @@ import { poseTheReel } from '../travel/the-reel-model.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { clamp, settle } from '../coat/smooth-maths.js';
 import { air } from '../look/haze-between-planes.js';
+import { heIsAwake, heIsGettingUp } from '../story/he-gets-up.js';
 import { lightTheWindows } from '../look/build-shapes.js';
 
 const HAZE_ON_THE_GROUND = 0.00036;
@@ -38,6 +39,7 @@ function poseTheMender(game, dt, clock) {
     d.rotation.set(glider.pitch * 0.3, m.facing, -glider.bank * 0.75, 'YXZ');
   } else if (game.busy) doing = game.busy.doing;
   else if (game.pages.current === 'map') doing = 'map';
+  else if (heIsGettingUp(state)) doing = 'cheer';
   else if (walker.climbing) doing = 'climb';
   else if (!walker.grounded) doing = 'jump';
   else if (walker.speed > 0.4) doing = 'stride';
@@ -68,8 +70,6 @@ export function showTheWorld(game, dt) {
   const moved = world.ribbons.show(state.coat);
   world.teeth.show(state.coat);
   world.straps.show(state.coat, dt || 1);
-  world.stitches.show(state.coat);
-  world.towns.show(state);
   world.tearing.show(state, game.ride, game.runningHome, camera.lens.position);
   world.pulls.show(state, game.ride, dt || 1, clock);
   if (moved || !game.roadsShown) world.roads.show(state.coat);
@@ -79,6 +79,8 @@ export function showTheWorld(game, dt) {
   world.sky.setHour(state.hour, look);
   const eye = camera.lens.position;
   const high = Math.max(0, eye.y - Math.max(0, closedLandHeight(eye.x, eye.z)) - 30);
+  world.stitches.show(state.coat, high, eye);
+  world.towns.show(state, eye);
   world.thicken(look.haze, HAZE_ON_THE_GROUND / (1 + high / 60));
   lightTheWindows(look.night);
   world.sky.dome.position.copy(eye);
@@ -107,8 +109,10 @@ export function showTheWorld(game, dt) {
   world.sleeper.position.y = world.sleeper.userData.rest ??= world.sleeper.position.y;
   world.sleeper.position.y -= rise * 1.6;
   world.breath.show(state.breathClock);
+  world.breath.cloud.visible = !heIsAwake(state);
+  world.waking.show(game, clock);
   air.frost.value = settle(air.frost.value, state.warmth < SHIVER_BELOW ? 0.9 * look.night : 0, 0.6, dt || 9);
-  world.sleeper.userData.eye.visible = look.night > 0.3 && state.warmth < SHIVER_BELOW;
+  world.sleeper.userData.eye.visible = !heIsAwake(state) && look.night > 0.3 && state.warmth < SHIVER_BELOW;
 
   poseTheReel(world.reelModel, state.cart, reel);
   world.reelModel.cart.updateMatrixWorld(true);
@@ -127,7 +131,7 @@ export function showTheWorld(game, dt) {
   world.moths.update(state, look.night, clock, dt || 4);
   world.nightLight.update(state, look.night, dt || 0.4);
   world.dust.update(dt, air.sunColour.value, look.night);
-  world.routes.update(state.chosenWay, camera.lens, dt || 1, Boolean(game.dilemma) || camera.opening > 0.05 || camera.mapOpen > 0.5);
+  world.routes.update(state.chosenWay, camera.lens, dt || 1, Boolean(game.dilemma) || camera.opening > 0.05 || camera.mapOpen > 0.5 || heIsGettingUp(state));
   world.grass.follow(state.coat, camera.lens, m, { stirred: moved, hidden: high > 90, frozen: !dt });
   game.finish.uniforms.cold.value = settle(game.finish.uniforms.cold.value, look.night * 0.5 + (state.warmth < 60 ? 0.35 : 0), 2, dt || 1);
   game.finish.uniforms.exposure.value = 1.3 + look.night * 0.12;

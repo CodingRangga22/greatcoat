@@ -11,7 +11,7 @@ import { openGround } from './woods-orchards-and-hedges.js';
 import { FINISHES, Workbench } from './build-shapes.js';
 
 const TILE = 160;
-const SEEN_FROM = 330;
+const SEEN_FROM = 230;
 /** Metres along a row and from row to row, and how far the row runs before it turns. */
 const ROWS = { cabbage: { along: 4.2, apart: 6.4 }, sheaf: { along: 9.5, apart: 13 } };
 const TURNS_EVERY = 26;

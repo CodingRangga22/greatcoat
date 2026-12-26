@@ -1,4 +1,5 @@
 // The Sleeper's Chin: a plank lookout under the moustache, with a brass telescope and a letterbox.
+import { Workbench } from '../look/build-shapes.js';
 import { setOnTheLand } from './set-on-the-land.js';
 
 export const buildTheChinLookout = () => setOnTheLand('chin', {}, (b, solid) => {
@@ -17,10 +18,15 @@ export const buildTheChinLookout = () => setOnTheLand('chin', {}, (b, solid) => 
   b.post(0.85, 0.85, 2.5, 'cobalt', { at: [6, 7.2, -3.6], sides: 20 });
   b.ball(0.9, 'cobalt', { at: [6, 8.4, -3.6], size: [1, 0.5, 1] });
   b.box(0.9, 0.14, 0.1, 'ink', { at: [6, 7.9, -2.74] });
-  // One long hair of the moustache has come down this far.
-  b.rope([[-26, 44, -40], [-19, 26, -26], [-15, 13, -14], [-17, 6, -9]], 0.8, 'moustache', { sides: 9 });
-  b.rope([[28, 40, -44], [21, 24, -28], [16, 13, -13], [18, 7, -8]], 0.7, '#e6dcc6', { sides: 9 });
   solid.block(0, 0, 11, 6.6, 4.6, 6.1);
   for (let n = 0; n < 9; n += 1) solid.block(0, 7.2 + n * 1.5, 2.5, 0.8, -8, 5.95 - n * 0.66);
   solid.post(6, -3.6, 0.9, 6, 8.8);
 });
+
+/** Two long hairs of the moustache have come down this far. */
+export function hairsHangingDown() {
+  const b = new Workbench();
+  b.rope([[-26, 44, -40], [-19, 26, -26], [-15, 13, -14], [-17, 6, -9]], 0.8, 'moustache', { sides: 9 });
+  b.rope([[28, 40, -44], [21, 24, -28], [16, 13, -13], [18, 7, -8]], 0.7, '#e6dcc6', { sides: 9 });
+  return b.finish({ name: 'two long hairs' });
+}

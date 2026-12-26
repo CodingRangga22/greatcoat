@@ -9,16 +9,17 @@ import { largerFrom } from './carters-on-the-roads.js';
 import { TOWNS } from './8-towns-one-in-each-region.js';
 
 const CAME_DOWN = 14;
-const LOOKS = [
+export const LOOKS = [
   { coat: '#d9b45a', hat: 'flat', hatColour: '#6b4a33', wide: 1.1 },
   { coat: '#3f7f86', hat: 'bun', hatColour: '#8a5a3a', wide: 1.15 },
   { coat: '#7a5aa8', hat: 'tall', hatColour: '#33454c' },
   { coat: '#4f8a4a', hat: 'sou', hatColour: '#f5c22e', wide: 1.05 },
 ];
 
-function shapeOf(look, waving) {
+/** One person as a single shape: standing, waving one arm, or with both of them in the air. */
+export function shapeOf(look, waving) {
   const person = makePerson(look);
-  if (waving) person.userData.arms.forEach((arm, n) => { arm.rotation.z = n ? 2.6 : -0.4; });
+  if (waving) person.userData.arms.forEach((arm, n) => { arm.rotation.z = n ? 2.6 : waving === 'both' ? -2.6 : -0.4; });
   person.updateMatrixWorld(true);
   const parts = [];
   person.traverse((o) => { if (o.isMesh) parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld)); });

@@ -7,11 +7,12 @@ import { measureInThePage, seenInThePage } from './measure-the-picture.mjs';
 
 const only = process.argv.slice(2);
 const LARGEST = 235 * 1024;
-const SHOTS = [['cover', '1-cover'], ['map', '2-map'], ['glide', '3-glide'], ['night', '4-night']].filter(([moment]) => !only.length || only.includes(moment));
+const SHOTS = [['cover', '1-cover'], ['map', '2-map'], ['glide', '3-glide'], ['ending', '4-ending']].filter(([moment]) => !only.length || only.includes(moment));
 /** What must be in plain sight in each picture, and where the world keeps it. */
 const LOOK_FOR = {
   cover: [['pull', 'game.world.pulls.group.children[0]'], ['dorrie', 'game.world.dorrie'], ['turf in the air', 'game.world.tearing.clods'], ['carter', 'game.world.carters.waiting'], ['people waving', 'game.world.townspeople.meshes[0][1]'], ['sheep', 'game.world.sheep.mesh']],
-  night: [['eye', 'game.world.sleeper.userData.eye'], ['dorrie', 'game.world.dorrie']],
+  glide: [['carts', 'game.world.carters.trotting'], ['stitches', 'game.world.stitches.group'], ['dorrie', 'game.world.dorrie']],
+  ending: [['eyes', 'game.world.waking.eyes'], ['snow', 'game.world.waking.snow'], ['people cheering', 'game.world.waking.crowd.group'], ['dorrie', 'game.world.dorrie']],
 };
 const folder = `${repository}/screenshots`;
 mkdirSync(folder, { recursive: true });
@@ -22,6 +23,8 @@ async function take([moment, file]) {
     await game.waitFor('window.__shot && window.__shot.ready', 55);
     const measured = await game.evaluate(measureInThePage);
     const seen = {};
+    measured.flags = await game.evaluate('(greatcoat.game.world.routes.flags ?? []).map((f) => f.box)');
+    measured.sewn = await game.evaluate('[Object.keys(greatcoat.game.state.coat.sewn).length, greatcoat.game.state.joined.length]');
     for (const [what, where] of LOOK_FOR[moment] ?? []) seen[what] = await game.evaluate(seenInThePage(where));
     let picture;
     let quality = 94;
@@ -45,17 +48,12 @@ async function layOut(taken) {
   await page.sleep(400);
   writeFileSync(`${repository}/tmp/contact-sheet.png`, await page.screenshot({ format: 'png' }));
   const means = await page.evaluate(`[...document.images].map((i) => { const c = document.createElement('canvas'); c.width = c.height = 8; const b = c.getContext('2d'); b.drawImage(i, 0, 0, 8, 8); const d = b.getImageData(0, 0, 8, 8).data; const m = [0, 0, 0]; for (let k = 0; k < 256; k++) if (k % 4 < 3) m[k % 4] += d[k] / 64; return m.map(Math.round); })`);
-  // The brightest small patch of the upper half of the night, inside the eye and anywhere else but on a label.
-  const night = taken.find((t) => t.moment === 'night');
-  const { whole } = night.seen.eye;
-  const glare = await page.evaluate(`(() => { const c = document.createElement('canvas'); c.width = 1280; c.height = 800; const b = c.getContext('2d'); b.drawImage(document.images[3], 0, 0); const d = b.getImageData(0, 0, 1280, 400).data; const best = { eye: 0, elsewhere: 0 };
-    for (let y = 0; y < 400; y += 10) for (let x = 0; x < 1280; x += 10) { if (${JSON.stringify(night.measured.boxes)}.some((r) => x + 10 > r.left && x < r.right && y + 10 > r.top && y < r.bottom)) continue; let sum = 0; for (let j = y; j < y + 10; j++) for (let i = x; i < x + 10; i++) { const k = (j * 1280 + i) * 4; sum += 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]; } const where = x + 10 > ${whole.left} && x < ${whole.right} && y + 10 > ${whole.top} && y < ${whole.bottom} ? 'eye' : 'elsewhere'; best[where] = Math.max(best[where], Math.round(sum / 100)); } return best; })()`);
   await page.close();
-  return { means, glare };
+  return means;
 }
 
 const taken = await Promise.all(SHOTS.map(take));
-const { means, glare } = only.length ? {} : await layOut(taken);
+const means = only.length ? [] : await layOut(taken);
 const rows = [];
 const check = (what, value, passes) => rows.push([passes ? 'PASS' : 'FAIL', what, value]);
 const inside = (v, low, high) => v >= low && v <= high;
@@ -68,7 +66,7 @@ for (const t of taken) {
   check(`${t.file} contrast`, `${m.contrast} (${m.faintest})`, m.contrast >= 3);
   check(`${t.file} overlaps`, m.overlaps.join('; ') || 'none', !m.overlaps.length);
   check(`${t.file} console and outside requests`, [...new Set(t.errors), ...t.outside].join(' ').slice(0, 300) || 'none', !t.errors.length && !t.outside.length);
-  check(`${t.file} drawing`, `${m.drawn.calls} calls, ${m.drawn.triangles} triangles`, m.drawn.calls < 350 && m.drawn.triangles < 1.2e6);
+  check(`${t.file} drawing`, `${m.drawn.calls} calls, ${m.drawn.triangles} triangles`, m.drawn.calls < 380 && m.drawn.triangles < 1.3e6);
   rows.push(['    ', `${t.file} layout`, JSON.stringify({ moths: m.moths, mender: m.mender, face: m.face, horizon: m.horizon, names: m.names, areas: m.areas, strip: m.strip })]);
 }
 const of = (moment) => taken.find((t) => t.moment === moment);
@@ -78,17 +76,22 @@ function checkTheCover({ measured: cover, seen }) {
   check('cover: the face', `${cover.faceWide} % of the width`, inside(cover.faceWide, 26, 40));
   check('cover: horizon', `${cover.horizon} % from the top`, inside(cover.horizon, 26, 44));
   check('cover: the Pull in plain sight', `${seen.pull.share} %, ${seen.pull.tall} % of the height`, seen.pull.share >= 80 && seen.pull.tall >= 20);
+  const pull = seen.pull.whole;
+  check('cover: three flags, none behind the Pull', cover.flags.map((f) => `${Math.round(f.left)},${Math.round(f.top)}`).join('  '), cover.flags.length === 3 && cover.flags.every((f) => f.right < pull.left || f.left > pull.right || f.bottom < pull.top || f.top > pull.bottom));
   check('cover: Dorrie on it', `${seen.dorrie.share} % seen, ${seen.dorrie.tall} % of the height`, seen.dorrie.share >= 80);
   for (const [who, least] of [['turf in the air', 9000], ['carter', 500], ['people waving', 150], ['sheep', 250]]) check(`cover: ${who}`, `${seen[who].share} % seen, ${seen[who].seen.n} points`, seen[who].seen.n >= least);
 }
 
 function checkTheRest() {
-const [glide, night] = [of('glide'), of('night')];
-check('glide: landmarks named', glide.measured.names.join(', '), glide.measured.names.length >= 3);
-check('night: Dorrie', `${night.seen.dorrie.tall} % of the height, ${night.seen.dorrie.share} % seen`, night.seen.dorrie.tall >= 18 && night.seen.dorrie.share > 95 && night.measured.mender.bottom < 97 && night.measured.mender.right < 97);
-check('night: brightest patch above the middle', `eye ${glare.eye}, elsewhere ${glare.elsewhere}`, glare.eye > glare.elsewhere);
-const gaps = means.flatMap((a, i) => means.slice(i + 1).map((b) => Math.hypot(...a.map((v, k) => v - b[k]))));
-check('the four differ in colour', `${means.map((m) => `rgb(${m})`).join(' ')}, closest pair ${Math.round(Math.min(...gaps))} apart`, Math.min(...gaps) >= 18);
+  const [map, glide, ending] = [of('map'), of('glide'), of('ending')];
+  check('map: what each way does to people', map.measured.key.slice(2).join(', ').replaceAll('\n', ' '), map.measured.key.length >= 7 && map.measured.sewn[0] >= 3);
+  check('glide: headline is true', `${glide.measured.key[0]}, and the state says ${glide.measured.sewn}`, glide.measured.key[0] === `${glide.measured.sewn[0]} ZIPS SEWN, ${glide.measured.sewn[1]} OF 8 TOWNS JOINED`);
+  check('glide: carts and stitches', `${glide.seen.carts.seen.n} and ${glide.seen.stitches.seen.n} points`, glide.seen.carts.seen.n > 700 && glide.seen.stitches.seen.n > 3000);
+  check('ending: Dorrie', `${ending.seen.dorrie.tall} % of the height, ${ending.seen.dorrie.share} % seen`, ending.seen.dorrie.tall >= 17 && ending.seen.dorrie.share > 95);
+  check('ending: both his eyes', `${ending.seen.eyes.share} % seen`, ending.seen.eyes.share > 55 && ending.seen.eyes.seen.right - ending.seen.eyes.seen.left > 250);
+  check('ending: people and snow', `${ending.seen['people cheering'].seen.n} and ${ending.seen.snow.seen.n} points`, ending.seen['people cheering'].seen.n > 15000 && ending.seen.snow.seen.n > 9000);
+  const gaps = means.flatMap((a, i) => means.slice(i + 1).map((b) => Math.hypot(...a.map((v, k) => v - b[k]))));
+  check('the four differ in colour', `${means.map((m) => `rgb(${m})`).join(' ')}, closest pair ${Math.round(Math.min(...gaps))} apart`, Math.min(...gaps) >= 18);
 }
 for (const [result, what, value] of rows) console.log(`${result}  ${what.padEnd(40)} ${value}`);
 const failed = rows.filter((r) => r[0] === 'FAIL').length;

@@ -57,6 +57,15 @@ async function play([id, digit], [width, height]) {
     if (!ended.kept) bad.push('the ending was not saved');
     await tap('Enter');
     if (await page.evaluate('greatcoat.game.pages.current')) bad.push('cannot walk on afterwards');
+    if (id === 'wake-him') {
+      // He gets up in front of her, and any key lets her walk on; he stays up, with both eyes open.
+      await page.waitFor('greatcoat.game.state.awakeFor > 2.2', 12).catch(() => bad.push('he does not get up'));
+      const scene = await page.evaluate("({ line: document.querySelector('.banner').textContent, rising: Boolean(greatcoat.game.camera.tripod), hour: greatcoat.game.state.hour })");
+      if (!/HE GETS UP.*ENDING 2 OF 3/.test(scene.line) || !scene.rising || scene.hour > 8) bad.push(`the scene is wrong: ${JSON.stringify(scene)}`);
+      await tap('KeyE');
+      const after = await page.evaluate('({ camera: greatcoat.game.camera.tripod, eyes: greatcoat.game.world.waking.eyes.visible, up: Math.round(greatcoat.game.world.sleeper.position.y) })');
+      if (after.camera || !after.eyes || after.up < 400) bad.push(`he is not up afterwards: ${JSON.stringify(after)}`);
+    }
     more = `day ${earned.day}, ${earned.errands} errands, ${earned.noticed} noticed, ${earned.buttons} buttons: ${ended.title}`;
     const errors = [...new Set(page.errors)].filter((e) => !e.includes('X4122'));
     bad.push(...errors.map((e) => `console: ${e.slice(0, 300)}`), ...page.outside);

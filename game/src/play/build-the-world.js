@@ -1,6 +1,7 @@
 // Puts the country together, one layer at a time, and says which layer it is on. Everything here is made from
 // the same few data files; nothing is loaded.
 import * as THREE from 'three';
+import { HeGetsUp } from '../story/he-gets-up.js';
 import { Bodkin } from '../story/bodkin-opens-zips.js';
 import { DustAndTracks } from '../travel/dust-and-tracks.js';
 import { buildTheHandkerchief } from '../travel/handkerchief-model.js';
@@ -81,6 +82,7 @@ export async function buildTheWorld(renderer, finish, camera, say) {
   w.sleeper = sculptTheSleeper();
   w.breath = breatheOutACloud();
   scene.add(w.sleeper, w.breath.cloud);
+  w.waking = new HeGetsUp(scene, w.sleeper);
 
   await progress('Raising 24 landmarks');
   w.landmarks = raiseAll24();

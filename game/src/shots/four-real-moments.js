@@ -1,13 +1,18 @@
-// The four pictures, each a real moment. The director plays the game to get there: it takes errands, does
-// them, rides Pulls, drives and glides through the same functions that the keys call, then stops the clock.
+// The four pictures, each a real moment. The director plays the game to get there: it takes errands, does them, rides
+// Pulls, sews zips and glides through the same functions that the keys call, then stops the clock.
 import { placeAlongZip, zipById } from '../zips/12-zips.js';
 import { THINGS_TO_NOTICE } from '../notice/72-things-to-notice.js';
 import { crossingsOf } from '../zips/plank-bridges-where-roads-were-cut.js';
+import { besideThePull } from '../routes/travel-graph.js';
 import { climbOntoThePull, pullStands } from '../zips/ride-the-pull.js';
 import { openHandkerchief } from '../travel/glide-on-his-breath.js';
 import { errandInHand, takeErrand } from '../errands/doing-an-errand.js';
 import { NO_WISH } from '../play/keys-and-mouse.js';
-import { doTheDeed } from '../play/doing-the-deed.js';
+import { doTheDeed, sewIt } from '../play/doing-the-deed.js';
+import { zipToSew } from '../play/what-is-in-reach.js';
+import { DAYS_TO_FIRST_FROST } from '../play/state-of-the-game.js';
+import { landmarkById } from '../landmarks/24-landmarks.js';
+import { ENDINGS, endTheWeek } from '../story/three-endings.js';
 import { air } from '../look/haze-between-planes.js';
 import { standingHeight } from '../play/solid-things.js';
 
@@ -69,14 +74,28 @@ function noticeSomething(game, what) {
 /** She sets off this far short of the lane, so as to be going fast when it is two seconds away. */
 const RUN_UP = 150;
 /** Behind the Pull, above and to the west of the torn edge, looking up the seam that is still shut to his whole face. */
-const COVER_TRIPOD = (p) => ({ at: [p.x - 18, p.y + 28, p.z + 63], to: [p.x + 145, -235, -1960], fov: 58 });
+const COVER_TRIPOD = (p) => ({ at: [p.x - 27, p.y + 27, p.z + 60], to: [p.x + 185, -235, -1960], fov: 58 });
 
 const MAP_TRIPOD = (m) => ({ at: [m.x + 1.1, m.y + 2.3, m.z + 4.3], to: [m.x - 7.4, m.y + 1.6, m.z - 36], fov: 54 });
-/** Just far enough out to sea for the coat to fill the frame from cuff to cuff, with Dorrie and the whole of her
- *  handkerchief in the empty sky at the left. */
-const GLIDE_TRIPOD = (m) => ({ at: [m.x + 6.25, m.y + 3.07, m.z + 11.60], to: [m.x + 6.25, m.y - 264.13, m.z - 952.00], fov: 60 });
-/** In line with the Great Buckle, so that the whole of his face stands inside the gate, and over the lip of the open zip. */
-const NIGHT_TRIPOD = (m) => ({ at: [4, m.y + 4.6, 262], to: [262, m.y + 44, -840], fov: 54 });
+/** High enough for the whole of the coat's front, from the hem to his hat, with Dorrie and her handkerchief at the left. */
+const GLIDE_TRIPOD = (m) => ({ at: [m.x + 6.25, m.y + 3.07, m.z + 11.60], to: [m.x + 6.25, m.y - 318, m.z - 952.00], fov: 60 });
+
+/** The fourth day's coat: roads for ever up the front, along the hip, the hem and the left sleeve, and three seams shut. */
+const THE_COAT_SHE_MADE = [['long', 'open'], ['hip', 'open'], ['hem', 'open'], ['left', 'open'], ['lining', 'shut'], ['hand', 'shut'], ['breast', 'shut']];
+
+const SEWN_BY_THE_THIRD_DAY = [['cuff', 'open'], ['left', 'open'], ['lining', 'shut'], ['breast', 'shut']];
+
+/** Walks up to a Pull and sews its zip, then waits for the Pull to run home. */
+function sewAt(game, id, fate) {
+  const zip = zipById(id);
+  const { x, z } = besideThePull(zip, game.state.coat.openMetres[id]);
+  goTo(game, x, z);
+  run(game, 0.1);
+  if (zipToSew(game.state)?.id !== id) throw new Error(`no Pull to sew at on ${id}`);
+  sewIt(game, id, fate);
+  run(game, 1);
+  while (game.runningHome.length) run(game, 0.5);
+}
 
 const MOMENTS = {
   /** Late afternoon, on the Pull of the Long Zip, with a sack of his own wool for the mill. In two seconds it will cut
@@ -102,10 +121,13 @@ const MOMENTS = {
     game.camera.settled = false;
   },
 
-  /** The paper pattern unfolded at the hem, and three ways to the far shoulder that hardly meet. */
+  /** The third afternoon: the paper pattern unfolded at the hem, with what she has sewn so far, and three ways to the
+   *  far shoulder that hardly meet. */
   map(game) {
     const { state } = game;
     for (const id of FIRST_DAYS_WORK.slice(0, 4)) doErrand(game, id);
+    for (const [zip, fate] of SEWN_BY_THE_THIRD_DAY) sewAt(game, zip, fate);
+    while (state.day < 3) { state.hour = 5.95; run(game, 3); }
     goTo(game, 300, 1148, 2.75);
     state.hour = 16.6;
     state.pinned = 'pincushion';
@@ -117,49 +139,46 @@ const MOMENTS = {
     game.camera.tripod = MAP_TRIPOD(state.mender);
   },
 
-  /** High over the hem under the handkerchief in the last gold of the day, with the whole coat below. */
+  /** The fourth afternoon, high over the skirts under the handkerchief, with the country as she has sewn it below. */
   glide(game) {
     const { state, walker, glider } = game;
     for (const id of FIRST_DAYS_WORK.slice(0, 5)) doErrand(game, id);
-    rideOpen(game, 'long', 1240);
-    noticeSomething(game, 'path');
-    takeErrand(state, 'bite-lake');
+    for (const [zip, fate] of THE_COAT_SHE_MADE) sewAt(game, zip, fate);
     goTo(game, 40, 1500, Math.PI);
-    state.hour = 17.4;
+    while (state.day < 4) { state.hour = 5.95; run(game, 3); }
+    state.hour = 17;
+    takeErrand(state, 'bite-lake');
+    state.hour = 18.3;
     state.mender.y = 600;
     walker.grounded = false;
     openHandkerchief(state, walker, glider);
-    Object.assign(state.mender, { x: -20, z: 2545, y: 765 });
+    Object.assign(state.mender, { x: -20, z: 2000, y: 640 });
     state.breathClock = 14;
     run(game, 0.9, { side: -0.35 });
-    const noticed = game.news.noticeFor;
     clearTheNews(game);
-    game.news.noticeFor = Math.max(noticed, 1);
     game.taughtAll = true;
     state.seconds = Math.max(state.seconds, 200);
-    Object.assign(state.mender, { x: -38.3, y: 741.9, z: 2418.4, facing: Math.PI - 0.9 });
+    Object.assign(state.mender, { x: -40, y: 420, z: 1590, facing: Math.PI - 0.9 });
     game.camera.tripod = GLIDE_TRIPOD(state.mender);
   },
 
-  /** After dark on the lip of the Long Zip, with the Great Buckle over it and one of his eyes half open. */
-  night(game) {
+  /** The sixth dawn, on the planks under his chin, ten seconds after she has told him about the kettle. */
+  ending(game) {
     const { state } = game;
     for (const id of FIRST_DAYS_WORK) doErrand(game, id);
-    noticeSomething(game, 'path');
-    noticeSomething(game, 'lift');
-    rideOpen(game, 'long', 1640);
-    state.hour = 21;
-    state.day = 3;
-    takeErrand(state, 'collar-stud');
-    goTo(game, 11.6, 256.6, Math.PI - 0.1);
-    state.warmth = 60.4;
-    state.seconds = Math.max(state.seconds, 200);
+    for (const [zip, fate] of THE_COAT_SHE_MADE) sewAt(game, zip, fate);
+    const things = [...THINGS_TO_NOTICE];
+    const wake = ENDINGS.find((e) => e.id === 'wake-him');
+    while (!wake.ready(state)) { const t = things.shift(); goTo(game, t.x, t.z + 7, Math.PI); run(game, 4); }
+    goTo(game, ...landmarkById('chin').stop, Math.PI);
+    state.day = DAYS_TO_FIRST_FROST;
+    state.hour = 19;
+    endTheWeek(state, 'wake-him');
     clearTheNews(game);
-    let left = 60 * 60;
-    while (state.warmth >= 60 && (left -= 1) > 0) game.step(NO_WISH, TICK);
-    run(game, 1.2, { ahead: 1 });
-    game.camera.tripod = NIGHT_TRIPOD(state.mender);
+    game.taughtAll = true;
+    run(game, 10.4);
   },
+
 };
 
 /** Plays to a moment, waits for the three ways, and leaves the clock stopped there. */

@@ -12,6 +12,8 @@ import { ERRANDS } from '../game/src/errands/36-errands.js';
 import { ERRAND_KINDS, stepsOf } from '../game/src/errands/errand-kinds.js';
 import { UPGRADES } from '../game/src/errands/rewards-and-upgrades.js';
 import { THINGS_TO_NOTICE } from '../game/src/notice/72-things-to-notice.js';
+import { TOWNS } from '../game/src/towns/8-towns-one-in-each-region.js';
+import { COATS_THAT_CAN_BE_MADE } from '../game/src/zips/sew-it-open-or-shut-for-good.js';
 import { ROADS, piecesOf } from '../game/src/routes/roads-cut-by-open-zips.js';
 
 const problems = [];
@@ -31,13 +33,16 @@ for (const t of THINGS_TO_NOTICE) {
 }
 for (const e of ERRANDS) for (const s of stepsOf(e)) standsWell(`${e.id}, ${s.deed}`, s.x, s.z);
 for (const road of ROADS) for (const p of piecesOf({ line: road.walk }, 12)) standsWell(`${road.name} at ${Math.round(p.ax)}, ${Math.round(p.az)}`, p.ax, p.az, 2);
+for (const t of TOWNS) for (const [what, [x, z]] of [['green', t.green], ['edge', t.edge]]) standsWell(`the ${what} of ${t.name}`, x, z, 2);
+for (const region of REGIONS) expect(TOWNS.filter((t) => t.region === region.id).length === 1, `${region.name} does not have one town`);
 for (const region of REGIONS) expect(THINGS_TO_NOTICE.filter((t) => t.region === region.id).length === 9, `${region.name} does not have 9 things to notice`);
 for (const [kind, { count }] of Object.entries(ERRAND_KINDS)) expect(ERRANDS.filter((e) => e.kind === kind).length === count, `${kind} errands are not ${count}`);
 
 export const counts = {
   regions: REGIONS.length, landmarks: LANDMARKS.length, zips: ZIPS.length, buttons: BUTTONS.length, errands: ERRANDS.length,
   notice: THINGS_TO_NOTICE.length, upgrades: UPGRADES.length, roads: ROADS.length,
-  crossings: ((LANDMARKS.length * (LANDMARKS.length - 1)) / 2) * 3,
+  crossings: ((LANDMARKS.length * (LANDMARKS.length - 1)) / 2) * 5,
+  towns: TOWNS.length, coats: COATS_THAT_CAN_BE_MADE,
 };
 console.log(counts, `${squareKilometresOfCoat().toFixed(2)} km2 of coat, ${(metresOfZip / 1000).toFixed(1)} km of zip`);
 
@@ -54,8 +59,8 @@ for (const name of ['README.md', 'SUBMIT.md']) {
   const path = join(repository, name);
   if (!existsSync(path)) continue;
   const text = readFileSync(path, 'utf8');
-  for (const [words, n] of [['landmarks', counts.landmarks], ['zips', counts.zips], ['buttons', counts.buttons], ['errands', counts.errands], ['things to notice', counts.notice], ['proven crossings', counts.crossings]]) {
-    for (const [, said] of text.matchAll(new RegExp(`(\\d+) ${words}`, 'g'))) expect(Number(said) === n, `${name} says ${said} ${words}, the data says ${n}`);
+  for (const [words, n] of [['landmarks', counts.landmarks], ['zips', counts.zips], ['buttons', counts.buttons], ['errands', counts.errands], ['things to notice', counts.notice], ['proven crossings', counts.crossings], ['towns', counts.towns], ['different coats', counts.coats]]) {
+    for (const [, said] of text.matchAll(new RegExp(`([\\d,]+) ${words}`, 'g'))) expect(Number(said.replaceAll(',', '')) === n, `${name} says ${said} ${words}, the data says ${n}`);
   }
 }
 for (const p of problems) console.log('FAIL', p);

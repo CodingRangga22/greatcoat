@@ -7,6 +7,7 @@ import { openMetresOfCoat } from '../zips/unzip-the-land-to-get-through.js';
 import { newRide, rideThePull } from '../zips/ride-the-pull.js';
 import { roadById } from '../routes/roads-cut-by-open-zips.js';
 import { PlanWhileYouTravel } from '../routes/plan-while-you-travel.js';
+import { heIsGettingUp, letHimGetUp } from '../story/he-gets-up.js';
 import { bodkinGetsBored } from '../story/bodkin-opens-zips.js';
 import { dawnNews } from '../story/five-days-to-first-frost.js';
 import { letTheHoursGoBy } from './hours-go-by.js';
@@ -177,10 +178,12 @@ export class Game {
   step(wish, dt) {
     const { state, walker, reel, glider, ride } = this;
     const m = state.mender;
-    const steering = this.pages.current || this.busy ? { ...NO_WISH, taps: [] } : wish;
+    letHimGetUp(this, wish, dt);
+    const watching = heIsGettingUp(state);
+    const steering = this.pages.current || this.busy || watching ? { ...NO_WISH, taps: [] } : wish;
     this.pointing = Math.max(0, this.pointing - dt);
     if (this.busy && (this.busy.seconds -= dt) <= 0) this.busy = null;
-    if (!this.pages.current) this.takeKeys(wish);
+    if (!this.pages.current && !watching) this.takeKeys(wish);
 
     const wasX = m.x;
     const wasZ = m.z;
