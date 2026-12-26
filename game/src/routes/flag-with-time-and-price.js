@@ -16,6 +16,12 @@ export class FlagOnAPin {
     this.map.colorSpace = THREE.SRGBColorSpace;
     this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.map, fog: false, transparent: true, alphaTest: 0.3 }));
     this.sprite.renderOrder = 6;
+    // A flag stands a little in front of whatever it is planted beside, so that a Pull cannot hide its number.
+    this.sprite.material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
+        vec4 nearer = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 14.0 / max(28.0, -mvPosition.z)), 1.0);
+        gl_Position.z = nearer.z / nearer.w * gl_Position.w;`);
+    };
     this.way = way.way;
     this.number = way.number;
     this.colour = way.colour;
@@ -28,18 +34,20 @@ export class FlagOnAPin {
 
   write(way) {
     this.time = clockTime(way.seconds);
-    this.price = warmthWord(way.warmth).replace(' WARMTH', '');
+    // What it costs him takes two short lines, so that the flag stays narrow enough to see past.
+    this.price = warmthWord(way.warmth).replace(/^(STAYS|WARMS|COSTS \d+) /, '$1\n').split('\n');
     this.draw();
   }
 
   draw() {
-    const words = `${this.time} ${this.price} ${this.pin}`;
+    const words = `${this.time} ${this.price.join(' ')} ${this.pin}`;
     if (words === this.words) return;
     this.words = words;
     const b = this.canvas.getContext('2d');
     b.font = BOLD(21);
-    this.wide = Math.ceil(Math.max(b.measureText(this.price).width + 58, 134));
-    const tall = FLAG.tall + this.pin + 12;
+    this.wide = Math.ceil(Math.max(...this.price.map((line) => b.measureText(line).width + 60), 134));
+    this.cloth = FLAG.tall + (this.price.length - 1) * 19;
+    const tall = this.cloth + this.pin + 12;
     if (this.canvas.width !== this.wide * SHARP || this.canvas.height !== tall * SHARP) {
       this.canvas.width = this.wide * SHARP;
       this.canvas.height = tall * SHARP;
@@ -53,7 +61,7 @@ export class FlagOnAPin {
     b.fillRect(4, 8, 6, tall - 8);
     b.fillStyle = '#e9ecee';
     b.fillRect(5.6, 8, 2.6, tall - 9);
-    const [x, y, w, h] = [7, 12, this.wide - 9, FLAG.tall - 4];
+    const [x, y, w, h] = [7, 12, this.wide - 9, this.cloth - 4];
     b.beginPath();
     b.moveTo(x, y);
     b.lineTo(x + w, y);
@@ -79,7 +87,7 @@ export class FlagOnAPin {
     b.fillText(this.time, x + 41, y + 16);
     b.fillStyle = '#2b56b5';
     b.font = BOLD(21);
-    b.fillText(this.price, x + 41, y + 39);
+    this.price.forEach((line, n) => b.fillText(line, x + 41, y + 39 + n * 19));
     b.fillStyle = '#2c211a';
     b.beginPath();
     b.arc(7, 7, 7, 0, 7);
@@ -105,7 +113,7 @@ export class FlagOnAPin {
     const left = (spot.x * 0.5 + 0.5) * innerWidth - 7 * point * this.size;
     const foot = (0.5 - spot.y * 0.5) * innerHeight;
     const top = foot - this.tall * point * this.size;
-    this.box = { left, right: left + this.wide * point * this.size, top, bottom: top + (FLAG.tall + 9) * point * this.size };
+    this.box = { left, right: left + this.wide * point * this.size, top, bottom: top + (this.cloth + 9) * point * this.size };
     this.onScreen = ahead && this.box.left > 0 && this.box.right < innerWidth && this.box.top > 0 && foot < innerHeight;
   }
 
@@ -115,8 +123,8 @@ export class FlagOnAPin {
     const point = (innerHeight / 800) * this.size;
     const foot = this.box.top + this.tall * point;
     for (let n = 0; n < 3; n += 1) {
-      const top = foot - (FLAG.tall + pin + 12) * point;
-      const bottom = top + (FLAG.tall + 12) * point;
+      const top = foot - (this.cloth + pin + 12) * point;
+      const bottom = top + (this.cloth + 12) * point;
       const met = others.find((o) => o.box.left < this.box.right + 4 && o.box.right > this.box.left - 4 && o.box.top < bottom + 2 && o.box.bottom > top - 2);
       if (!met) break;
       pin = Math.ceil((foot - met.box.top) / point) + 6;

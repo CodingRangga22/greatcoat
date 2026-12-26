@@ -76,7 +76,7 @@ export class Game {
     const { state, news, sound } = this;
     for (const e of events) {
       if (e.kind === 'shivered' || e.kind === 'turned') {
-        const road = e.road ? `${e.road.name.toUpperCase()} IS SHUT.` : '';
+        const road = e.road ? `${e.road.name.toUpperCase()} IS SHUT.`.replaceAll(' ', '\u00a0') : '';
         news.say(`${e.kind === 'turned' ? 'HE TURNED OVER.' : 'HE SHIVERED.'} ${road}`, e.kind === 'turned' ? `${e.jammed} zips are jammed until dawn` : 'stones on the road until dawn', 'cold', 14);
         this.camera.shake = 1.1;
         sound.play('shiver');

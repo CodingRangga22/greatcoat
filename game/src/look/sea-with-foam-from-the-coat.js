@@ -9,6 +9,8 @@ import { paint } from './palette.js';
 
 const FIELD = 512;
 const REACH = 160;
+/** The water goes on getting deeper for this far. */
+const SHELF = 640;
 
 function coastTexture() {
   const data = new Uint8Array(FIELD * FIELD * 4);
@@ -16,7 +18,9 @@ function coastTexture() {
     for (let i = 0; i < FIELD; i += 1) {
       const x = EDGES.minX + ((i + 0.5) / FIELD) * (EDGES.maxX - EDGES.minX);
       const z = EDGES.minZ + ((j + 0.5) / FIELD) * (EDGES.maxZ - EDGES.minZ);
-      data[(j * FIELD + i) * 4] = clamp(((40 - metresInsideTheCoat(x, z)) / (REACH + 40)) * 255, 0, 255);
+      const inside = metresInsideTheCoat(x, z);
+      data[(j * FIELD + i) * 4] = clamp(((40 - inside) / (REACH + 40)) * 255, 0, 255);
+      data[(j * FIELD + i) * 4 + 1] = clamp((-inside / SHELF) * 255, 0, 255);
       data[(j * FIELD + i) * 4 + 3] = 255;
     }
   }
@@ -49,15 +53,17 @@ varying float vFar;
 ${HAZE_GLSL}
 ${NOISE_GLSL}
 void main() {
-  float offshore;
-  if (lakeRadius > 0.0) offshore = max(0.0, lakeRadius - distance(vPlace.xz, lakeCentre)) * 1.6;
+  float offshore, shelf;
+  if (lakeRadius > 0.0) shelf = offshore = max(0.0, lakeRadius - distance(vPlace.xz, lakeCentre)) * 1.6;
   else {
     vec2 uv = (vPlace.xz - countryEdges.xy) / (countryEdges.zw - countryEdges.xy);
     vec2 held = clamp(uv, 0.0, 1.0);
     offshore = texture2D(coast, held).r * ${(REACH + 40).toFixed(1)} - 40.0;
     // An open zip runs below the level of the sea, so there is no sea under the coat.
     if (offshore < -14.0) discard;
-    offshore = max(0.0, offshore) + length((uv - held) * (countryEdges.zw - countryEdges.xy));
+    float beyond = length((uv - held) * (countryEdges.zw - countryEdges.xy));
+    offshore = max(0.0, offshore) + beyond;
+    shelf = texture2D(coast, held).g * ${SHELF.toFixed(1)} + beyond;
   }
   float calm = lakeRadius > 0.0 ? 0.45 : 1.0;
   vec2 p = vPlace.xz;
@@ -69,17 +75,18 @@ void main() {
   vec3 up = normalize(vec3((ripple - rx) * still * 1.5, 1.0, (ripple - rz) * still * 1.5));
   vec3 way = normalize(cameraPosition - vPlace);
   float glance = pow(clamp(1.0 - dot(up, way), 0.0, 1.0), 4.0);
-  vec3 colour = mix(shallow, deep, smoothstep(6.0, 150.0, offshore));
-  colour *= (0.55 + 0.45 * max(dot(up, sunDirection), 0.0)) * mix(vec3(1.0), sunColour, 0.45) * mix(1.0, 0.35, nightAmount);
+  vec3 colour = mix(shallow, deep, smoothstep(20.0, 1500.0, max(shelf, offshore * 0.6)));
+  colour *= (0.74 + 0.3 * max(dot(up, sunDirection), 0.0)) * mix(vec3(1.0), sunColour, 0.18) * mix(1.0, 0.35, nightAmount);
   vec3 bounced = reflect(-way, up);
-  colour = mix(colour, mix(skyEdge, skyTop, clamp(bounced.y * 1.6, 0.0, 1.0)), 0.08 + 0.3 * glance);
+  colour = mix(colour, mix(skyEdge, skyTop, clamp(0.35 + bounced.y * 2.4, 0.0, 1.0)), 0.05 + 0.24 * glance);
   colour += sunColour * pow(max(dot(bounced, sunDirection), 0.0), 220.0) * 2.2;
   float lapping = 5.0 + 3.0 * sin(airTime * 0.5 + p.x * 0.02 + p.y * 0.017);
   float foam = smoothstep(lapping + 2.5, lapping, offshore + 5.0 * (noise2(p / 6.0) - 0.5));
   float rollers = smoothstep(0.93, 1.0, sin(offshore * 0.21 + airTime * 0.55 + 2.0 * noise2(p / 40.0))) * smoothstep(75.0, 18.0, offshore) * 0.55 * calm;
   colour = mix(colour, vec3(0.96, 0.95, 0.9) * mix(1.0, 0.45, nightAmount), clamp(max(foam * calm * 0.9, rollers * noise2(p / 14.0)), 0.0, 1.0));
   // The sea has no far edge: long before it ends it has become the air above it.
-  colour = mix(throughTheHaze(colour, vFar * 0.5), hazeColour, smoothstep(3200.0, 8600.0, distance(vPlace.xz, cameraPosition.xz)));
+  float farOff = distance(vPlace.xz, cameraPosition.xz);
+  colour = mix(throughTheHaze(colour, vFar * 0.12), furthestWater(way.y, nightAmount), smoothstep(4200.0, 8800.0, farOff));
   gl_FragColor = vec4(colour, 1.0);
 }`;
 
@@ -87,7 +94,7 @@ export function fillTheSea(sky) {
   const shared = {
     coast: { value: coastTexture() },
     countryEdges: { value: new THREE.Vector4(EDGES.minX, EDGES.minZ, EDGES.maxX, EDGES.maxZ) },
-    shallow: { value: paint('#52e0d0') }, deep: { value: paint('#0f9cc0') },
+    shallow: { value: paint('#52e0d0') }, deep: { value: paint('#1c9ccb') },
     skyTop: sky.dome.material.uniforms.skyTop, skyEdge: sky.dome.material.uniforms.skyEdge,
     sunDirection: air.sunDirection, sunColour: air.sunColour, airTime: air.time, nightAmount: air.night,
     hazeColour: air.hazeColour, hazePerMetre: air.hazePerMetre,

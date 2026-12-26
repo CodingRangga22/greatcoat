@@ -12,7 +12,7 @@ void main() {
 
 const fragment = /* glsl */ `
 uniform vec3 skyTop, skyMiddle, skyEdge, sunDirection, sunColour;
-uniform float airTime, nightAmount;
+uniform float airTime, nightAmount, roseAmount;
 varying vec3 vWay;
 ${HAZE_GLSL}
 ${NOISE_GLSL}
@@ -21,6 +21,7 @@ void main() {
   float up = max(way.y, 0.0);
   // Three washes laid wet into one another: the glow along the edge, the pale middle and the deep top.
   vec3 colour = mix(mix(skyEdge, skyMiddle, smoothstep(0.0, 0.1, up)), skyTop, smoothstep(0.05, 0.52, up));
+  colour = mix(colour, vec3(0.98, 0.42, 0.42), roseAmount * smoothstep(0.012, 0.055, up) * smoothstep(0.14, 0.06, up));
   float toSun = max(dot(way, sunDirection), 0.0);
   colour += sunColour * (0.28 * pow(toSun, 6.0) + 0.5 * pow(toSun, 90.0)) * (1.0 - 0.8 * nightAmount);
   colour += sunColour * smoothstep(0.9994, 0.9997, toSun) * 5.0;
@@ -47,14 +48,14 @@ void main() {
     float star = step(0.985, hash21(floor(grid))) * smoothstep(0.35, 0.0, length(fract(grid) - 0.5));
     colour += star * nightAmount * vec3(0.8, 0.86, 1.0) * smoothstep(0.05, 0.3, way.y);
   }
-  colour = mix(hazeColour, colour, smoothstep(-0.012, 0.045, way.y));
+  colour = mix(furthestWater(-way.y, nightAmount), colour, smoothstep(-0.012, 0.03, way.y));
   gl_FragColor = vec4(colour, 1.0);
 }`;
 
 export function paintTheSky(scene, renderer) {
   const uniforms = {
     skyTop: { value: new THREE.Color() }, skyMiddle: { value: new THREE.Color() }, skyEdge: { value: new THREE.Color() },
-    sunDirection: air.sunDirection, sunColour: air.sunColour, airTime: air.time, nightAmount: air.night,
+    sunDirection: air.sunDirection, sunColour: air.sunColour, airTime: air.time, nightAmount: air.night, roseAmount: { value: 0 },
     hazeColour: air.hazeColour, hazePerMetre: air.hazePerMetre,
   };
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment, side: THREE.BackSide, depthWrite: false });
@@ -79,6 +80,7 @@ export function paintTheSky(scene, renderer) {
       uniforms.skyTop.value.copy(look.top);
       uniforms.skyMiddle.value.copy(look.middle);
       uniforms.skyEdge.value.copy(look.edge);
+      uniforms.roseAmount.value = look.rose;
       if (Math.abs(hour - reflectedHour) < 0.3) return;
       reflectedHour = hour;
       floor.material.color.copy(look.below);

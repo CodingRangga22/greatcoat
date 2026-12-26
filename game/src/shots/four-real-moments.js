@@ -68,12 +68,14 @@ function noticeSomething(game, what) {
 }
 
 /** Behind her and a little to the right, so that the road, the fields and the red gorge share the frame. */
-const COVER_TRIPOD = ({ cart }) => ({ at: [cart.x + 3.6, closedLandHeight(cart.x, cart.z) + 7, cart.z + 16.4], to: [cart.x + 100, -92, -1960], fov: 57.5 });
+const COVER_TRIPOD = ({ cart }) => ({ at: [cart.x + 3.6, closedLandHeight(cart.x, cart.z) + 7.5, cart.z + 17], to: [cart.x + 120, -100, -1960], fov: 61.5 });
 
 const MAP_TRIPOD = (m) => ({ at: [m.x + 1.1, m.y + 2.3, m.z + 4.3], to: [m.x - 7.4, m.y + 1.6, m.z - 36], fov: 54 });
-/** Far enough out to sea that both cuffs, the collar and the hem are in it, with Dorrie up against the sky. */
-const GLIDE_TRIPOD = (m) => ({ at: [m.x - 8.3, m.y + 1.0, m.z + 15.5], to: [m.x - 8.3, m.y - 560, m.z - 2069], fov: 60 });
-const NIGHT_TRIPOD = (m) => ({ at: [m.x - 0.6, m.y + 4.4, m.z + 10.5], to: [m.x + 215, 70, -900], fov: 63 });
+/** Just far enough out to sea for the coat to fill the frame from cuff to cuff, with Dorrie and the whole of her
+ *  handkerchief in the empty sky at the left. */
+const GLIDE_TRIPOD = (m) => ({ at: [m.x + 6.25, m.y + 3.07, m.z + 11.60], to: [m.x + 6.25, m.y - 264.13, m.z - 952.00], fov: 60 });
+/** In line with the Great Buckle, so that the whole of his face stands inside the gate, and over the lip of the open zip. */
+const NIGHT_TRIPOD = (m) => ({ at: [4, m.y + 6.4, 262], to: [296, m.y + 44, -840], fov: 60 });
 
 const MOMENTS = {
   /** Late afternoon at a good speed along the lip of the Long Zip, with a sack of his own wool for
@@ -125,7 +127,7 @@ const MOMENTS = {
     noticeSomething(game, 'path');
     takeErrand(state, 'bite-lake');
     goTo(game, 40, 1500, Math.PI);
-    state.hour = 16.7;
+    state.hour = 17.4;
     state.mender.y = 600;
     walker.grounded = false;
     openHandkerchief(state, walker, glider);
@@ -137,6 +139,7 @@ const MOMENTS = {
     game.news.noticeFor = Math.max(noticed, 1);
     game.taughtAll = true;
     state.seconds = Math.max(state.seconds, 200);
+    Object.assign(state.mender, { x: -38.3, y: 741.9, z: 2418.4, facing: Math.PI - 0.9 });
     game.camera.tripod = GLIDE_TRIPOD(state.mender);
   },
 
@@ -150,8 +153,7 @@ const MOMENTS = {
     state.hour = 21;
     state.day = 3;
     takeErrand(state, 'collar-stud');
-    const near = placeAlongZip(zipById('long'), 1139);
-    goTo(game, near.x + near.tz * 24, near.z - near.tx * 24, Math.PI - 0.1);
+    goTo(game, 13.8, 254, Math.PI - 0.1);
     state.warmth = 60.4;
     state.seconds = Math.max(state.seconds, 200);
     clearTheNews(game);

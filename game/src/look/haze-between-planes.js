@@ -24,6 +24,10 @@ THREE.ShaderChunk.fog_fragment = `
 export const HAZE_GLSL = /* glsl */ `
 uniform vec3 hazeColour;
 uniform float hazePerMetre;
+/** The furthest water, looking this far below the horizon: blue near to, and the colour of the air where they meet. */
+vec3 furthestWater(float below, float night) {
+  return mix(hazeColour, vec3(0.07, 0.36, 0.55) * mix(1.0, 0.16, night), smoothstep(0.0, 0.12, below));
+}
 vec3 throughTheHaze(vec3 colour, float metres) {
   return mix(colour, hazeColour, min(0.8, 1.0 - exp(-hazePerMetre * max(0.0, metres - 40.0))));
 }`;

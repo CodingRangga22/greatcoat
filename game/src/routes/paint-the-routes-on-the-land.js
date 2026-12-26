@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { nearestZip, placeAlongZip } from '../zips/12-zips.js';
 import { GORGE, groundHeight, howOpen } from '../zips/unzip-the-land-to-get-through.js';
 import { nothingInTheWay } from '../camera/nothing-in-the-way.js';
+import { metresInsideTheCoat } from '../coat/the-country-is-a-coat.js';
 import { HEAD } from '../landmarks/sleeping-face-on-the-horizon.js';
 import { settle } from '../coat/smooth-maths.js';
 import { FlagOnAPin } from './flag-with-time-and-price.js';
@@ -11,69 +12,100 @@ import { FlagOnAPin } from './flag-with-time-and-price.js';
 const LANE_APART = 3.6;
 const BESIDE_THE_TAPE = 6.7;
 const STEP = 4;
+const BESIDE_THE_PULL = 8;
 const LONGEST = 1500;
+/** Far enough to see whether two ways are going to cross. */
+const LOOK_AHEAD = 260;
+/** The one point that they all leave from is this far ahead of her, and by the second distance they have fanned out. */
+const SETS_OUT = 12;
+const FANNED = 36;
 const STEEPEST = 4;
 const spot = new THREE.Vector3();
 /** Flags stand between these distances along their way, and at least so far from the other ways. */
-const FLAG = { nearest: 26, furthest: 150, apart: 10 };
+const FLAG = { nearest: 18, furthest: 150, apart: 6 };
 /** How much of the height of the picture a flag takes, pin and all, where 2 is the whole of it. */
 const FLAG_AND_PIN = 0.24;
 /** Seen from further off than this, all three would stand on one spot. */
 const TOO_FAR = 420;
 
-/** Where a way has got to after so many metres. */
-function placeAfter(way, metres) {
-  let left = metres;
-  for (const l of way.legs) {
-    const length = Math.hypot(l.bx - l.ax, l.bz - l.az);
-    if (left <= length) return [l.ax + ((l.bx - l.ax) * left) / (length || 1), l.az + ((l.bz - l.az) * left) / (length || 1)];
-    left -= length;
+/** Every order in which three ways can lie side by side, from left to right. */
+const ORDERS = [[-1, 0, 1], [-1, 1, 0], [0, -1, 1], [0, 1, -1], [1, -1, 0], [1, 0, -1]];
+
+/** Where the lines of two walks cross, the nearer the worse, as one number. */
+function crossingsBetween(a, b) {
+  let bad = 0;
+  for (let i = 1; i < a.length; i += 1) {
+    const [p, q] = [a[i - 1], a[i]];
+    if (p.gone < 1 || q.riding) continue;
+    for (let j = 1; j < b.length; j += 1) {
+      const [r, t] = [b[j - 1], b[j]];
+      if (r.gone < 1 || t.riding || Math.abs(r.x - p.x) > 12 || Math.abs(r.z - p.z) > 12) continue;
+      const side = (u, v, w) => (v.x - u.x) * (w.z - u.z) - (v.z - u.z) * (w.x - u.x);
+      if (side(p, q, r) * side(p, q, t) < 0 && side(r, t, p) * side(r, t, q) < 0) bad += 1 / (1 + p.gone / 60);
+    }
   }
-  const last = way.legs.at(-1);
-  return [last.bx, last.bz];
+  return bad;
 }
 
-/** Side by side, with THROUGH on whichever side it is going to leave by, so that no two need to cross. */
-function chooseLanes(ways) {
-  const over = ways.find((w) => w.way === 'over');
-  const through = ways.find((w) => w.way === 'through');
-  if (!over || !through) return { over: -0.5, through: 0.5, round: 0.5 };
-  const [x, z] = placeAfter(over, 0);
-  const [ox, oz] = placeAfter(over, 60);
-  const [tx, tz] = placeAfter(through, 60);
-  const side = -(oz - z) * (tx - x) + (ox - x) * (tz - z) >= 0 ? 1 : -1;
-  return { over: -side, round: 0, through: side };
+/** Side by side in whichever order keeps them from crossing for longest. */
+function chooseLanes(ways, coat, from) {
+  let best = null;
+  for (const order of ORDERS) {
+    const walks = ways.map((w, n) => walkTheLegs(w, coat, order[n], from, LOOK_AHEAD));
+    let bad = 0;
+    walks.forEach((a, n) => walks.slice(n + 1).forEach((b) => { bad += crossingsBetween(a, b); }));
+    if (!best || bad < best.bad - 1e-6) best = { order, bad };
+    if (!bad) break;
+  }
+  return best.order;
 }
 
-/** The legs of a way as one walk of evenly spaced points, set a little to one side of the others. */
-function walkTheLegs(way, coat, laneNumber) {
-  const points = [];
+/** The legs of a way as one walk of evenly spaced points, set a little to one side of the others. All the walks
+ *  set out from one point just ahead of her, and fan out from there. */
+function walkTheLegs(way, coat, laneNumber, from, longest = LONGEST) {
+  let points = [];
   let gone = 0;
   const lane = laneNumber * LANE_APART;
-  /** On the grass beside an open zip the chalk keeps to the lip, as any sensible person would. */
-  const keepToTheLip = (p) => {
+  const rides = way.legs.findIndex((l) => l.kind === 'ride');
+  const first = nearestZip(from.x, from.z);
+  /** Beside an open zip the chalk keeps to the lip, as any sensible person would, and on her own side of it. */
+  const keepToTheLip = (p, onHerSide) => {
     const near = nearestZip(p.x, p.z);
-    const edge = near ? GORGE.halfWidth * howOpen(coat.openMetres[near.zip.id], near.s) + 5 : 0;
-    if (!near || edge < 6 || Math.abs(near.across) > edge) return p;
-    const out = (near.across < 0 ? -edge : edge) - near.across;
+    if (!near) return p;
+    const lip = GORGE.halfWidth * howOpen(coat.openMetres[near.zip.id], near.s) + 5;
+    // The foot of a Pull is beside its shoe, not under it.
+    const edge = onHerSide ? Math.max(BESIDE_THE_PULL, lip) : lip;
+    const side = onHerSide && first?.zip === near.zip ? Math.sign(first.across) || 1 : Math.sign(near.across) || 1;
+    if ((edge < 6 && !onHerSide) || near.across * side > edge) return p;
+    const out = side * edge - near.across;
     const at = placeAlongZip(near.zip, near.s);
     return { ...p, x: p.x - at.tz * out, z: p.z + at.tx * out };
   };
-  for (const leg of way.legs) {
+  way.legs.forEach((leg, which) => {
     const length = Math.hypot(leg.bx - leg.ax, leg.bz - leg.az);
-    if (length < 0.5) continue;
+    if (length < 0.5 || gone > longest) return;
     const n = Math.max(1, Math.round(length / STEP));
     const nx = -(leg.bz - leg.az) / length;
     const nz = (leg.bx - leg.ax) / length;
-    // Beside the Tape Measure Road, never on it, so that the numbers can still be read.
-    const beside = leg.kind === 'tape' ? (Math.sign(lane) || 1) * BESIDE_THE_TAPE + lane * 0.25 : lane;
+    const boarding = which < rides;
+    // Beside the Tape Measure Road, never on it, so that the numbers can still be read. Along a zip, on its seam.
+    const beside = leg.kind === 'ride' ? 0 : leg.kind === 'tape' ? (Math.sign(lane) || 1) * BESIDE_THE_TAPE + lane * 0.25 : lane;
     for (let k = 0; k < n; k += 1) {
       const t = k / n;
-      const point = { x: leg.ax + (leg.bx - leg.ax) * t + nx * beside, z: leg.az + (leg.bz - leg.az) * t + nz * beside, gone: gone + length * t, down: leg.kind === 'lining' };
-      points.push(leg.kind === 'grass' ? keepToTheLip(point) : point);
+      const point = { x: leg.ax + (leg.bx - leg.ax) * t + nx * beside, z: leg.az + (leg.bz - leg.az) * t + nz * beside, gone: gone + length * t, down: leg.kind === 'lining', riding: leg.kind === 'ride' };
+      points.push(leg.kind === 'grass' ? keepToTheLip(point, boarding) : point);
     }
     gone += length;
-    if (gone > LONGEST) break;
+    if (which === rides - 1) points.at(-1).foot = true;
+  });
+  const turned = [from.x + Math.sin(from.facing) * SETS_OUT, from.z + Math.cos(from.facing) * SETS_OUT];
+  const kept = points.findIndex((p) => p.gone > FANNED);
+  if (kept > 0) {
+    const to = points[kept];
+    const ahead = (to.x - from.x) * Math.sin(from.facing) + (to.z - from.z) * Math.cos(from.facing) > 4;
+    const [ox, oz] = ahead ? turned : [from.x, from.z];
+    const n = Math.max(2, Math.round(Math.hypot(to.x - ox, to.z - oz) / STEP));
+    points = [...Array.from({ length: n }, (_, k) => ({ x: ox + ((to.x - ox) * k) / n, z: oz + ((to.z - oz) * k) / n })), ...points.slice(kept)];
   }
   for (let pass = 0; pass < 9; pass += 1) {
     for (let i = 1; i < points.length - 1; i += 1) {
@@ -81,6 +113,7 @@ function walkTheLegs(way, coat, laneNumber) {
       points[i].z = (points[i - 1].z + points[i].z * 2 + points[i + 1].z) / 4;
     }
   }
+  points.forEach((p, i) => { p.gone = i ? points[i - 1].gone + Math.hypot(p.x - points[i - 1].x, p.z - points[i - 1].z) : 0; });
   return points;
 }
 
@@ -105,8 +138,9 @@ function layChalk(points, coat) {
       sideways.push(sx * side, tilt * side, sz * side);
       along.push(p.gone, side);
     }
-    // No chalk on a cliff: where the way drops over a lip, the line stops and begins again below.
-    if (n && Math.abs(y - points[n - 1].y) < STEEPEST) index.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2);
+    // No chalk on a cliff: where the way drops over a lip, the line stops and begins again below. Nor is there any
+    // along a zip that you are to ride: it leads to the foot of the Pull, and goes on from where you will step off.
+    if (n && !p.riding && metresInsideTheCoat(p.x, p.z) > 0 && Math.abs(y - points[n - 1].y) < STEEPEST) index.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2);
   });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
@@ -125,16 +159,19 @@ function tailorsChalk(colour, layer) {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 sideways; attribute vec2 along; varying vec2 vAlong; varying vec2 vRub;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float halfWidth = clamp(distance(cameraPosition, position) * 0.0135, 0.18, 2.1);
+        // Where it runs across the view the ground is seen almost edge on, and the line must be broader to be seen at all.
+        vec2 look = normalize(cameraPosition.xz - position.xz);
+        halfWidth *= 1.0 + 1.6 * pow(abs(dot(normalize(sideways.xz), look)), 2.0) * smoothstep(30.0, 80.0, distance(cameraPosition, position));
         transformed += sideways * halfWidth;
         vAlong = along; vRub = transformed.xz;`)
       // Blades of grass bend away from chalk, rather than hiding it.
-      .replace('#include <project_vertex>', '#include <project_vertex>\n vec4 nearer = projectionMatrix * (mvPosition * (1.0 - 1.2 / max(5.0, -mvPosition.z)));\n gl_Position.z = nearer.z / nearer.w * gl_Position.w;');
+      .replace('#include <project_vertex>', '#include <project_vertex>\n vec4 nearer = projectionMatrix * vec4(mvPosition.xyz * (1.0 - clamp(-mvPosition.z * 0.14 - 1.6, 1.0, 15.0) / max(5.0, -mvPosition.z)), 1.0);\n gl_Position.z = nearer.z / nearer.w * gl_Position.w;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAlong; varying vec2 vRub;').replace('#include <map_fragment>', `
       float each = vAlong.x / 9.0;
       float blurred = clamp(fwidth(each) * 2.2, 0.0, 1.0);
       float dash = smoothstep(0.0, 0.04, fract(each)) * (1.0 - smoothstep(0.7, 0.74, fract(each)));
       float grain = fract(sin(dot(floor(vRub * 9.0), vec2(12.9898, 78.233))) * 43758.5453);
-      diffuseColor.a *= mix(dash, 0.72, blurred) * (1.0 - smoothstep(0.72, 1.0, abs(vAlong.y) + grain * 0.16)) * (0.86 + 0.14 * grain) * smoothstep(9.0, 13.0, vAlong.x);
+      diffuseColor.a *= mix(dash, 0.72, blurred) * (1.0 - smoothstep(0.72, 1.0, abs(vAlong.y) + grain * 0.16)) * (0.86 + 0.14 * grain) * smoothstep(0.0, 1.5, vAlong.x) * smoothstep(7.0, 15.0, length(vViewPosition));
       if (diffuseColor.a < 0.02) discard;`);
   };
   return material;
@@ -151,9 +188,9 @@ export class RoutesPaintedOnTheLand {
   }
 
   /** Chalks all three, and plants their flags where they can best be told apart from where you are. */
-  paint(ways, coat, lens) {
-    const lanes = chooseLanes(ways);
-    const walks = ways.map((w) => walkTheLegs(w, coat, lanes[w.way]));
+  paint(ways, coat, lens, from) {
+    const lanes = ways.length ? chooseLanes(ways, coat, from) : [];
+    const walks = ways.map((w, n) => walkTheLegs(w, coat, lanes[n], from));
     this.coat = coat;
     ways.forEach((way, n) => {
       let one = this.painted.get(way.way);
@@ -184,23 +221,36 @@ export class RoutesPaintedOnTheLand {
     // Nobody wants a flag up his nose: keep them to either side of his face.
     const face = new THREE.Vector3(HEAD.x, HEAD.y, HEAD.z).project(lens);
     const cheek = face.z < 1 ? (HEAD.scale * 1.05) / (Math.hypot(HEAD.x - lens.position.x, HEAD.z - lens.position.z) * Math.tan((lens.fov * Math.PI) / 360) * lens.aspect) : 0;
-    const chin = face.y - cheek * lens.aspect * 0.92;
+    const chin = face.y - cheek * lens.aspect * 0.32;
+    // Nor may a flag stand in front of the place that it leads to.
+    const end = ways[0]?.legs.at(-1);
+    const goal = end ? new THREE.Vector3(end.bx, groundHeight(this.coat, end.bx, end.bz) + 12, end.bz).project(lens) : null;
     const choices = walks.map((walk, n) => {
       const others = walks.filter((_, k) => k !== n).map((w) => w.filter((q) => q.gone < FLAG.furthest * 1.6));
-      const clear = walk.filter((p, k) => k % 3 === 0 && p.gone > FLAG.nearest && p.gone < FLAG.furthest && !p.down && others.every((o) => o.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > FLAG.apart)));
-      const list = clear.length ? clear : [walk[Math.min(walk.length - 1, 14)]].filter(Boolean);
+      const clear = walk.filter((p, k) => k % 2 === 0 && p.gone > FLAG.nearest && p.gone < FLAG.furthest && !p.down && others.every((o) => o.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > FLAG.apart)));
+      // A way through is a way up on to a Pull: its flag stands at the foot of that, if it is anywhere near.
+      const foot = walk.find((p) => p.foot && p.gone > FLAG.nearest && p.gone < FLAG.furthest);
+      const list = foot ? [foot] : clear.length ? clear : [walk[Math.min(walk.length - 1, 14)]].filter(Boolean);
       return list.map((p) => {
         spot.set(p.x, p.y, p.z).project(lens);
         const seen = spot.z < 1 && Math.abs(spot.x) < 0.84 && Math.abs(spot.y) < 0.9;
-        return { ...p, across: spot.z < 1 ? spot.x : 9, onHisFace: spot.y + FLAG_AND_PIN > chin && Math.abs(spot.x + 0.06 - face.x) < cheek + 0.07, seen: seen && nothingInTheWay(this.coat, lens.position, p.x, p.y + 4, p.z) };
+        return { ...p, across: spot.z < 1 ? spot.x : 9, up: spot.y, overTheGoal: Boolean(goal) && goal.z < 1 && Math.abs(spot.x + 0.13 - goal.x) < 0.2 && goal.y > spot.y && goal.y < spot.y + FLAG_AND_PIN + 0.05, onHisFace: spot.y + FLAG_AND_PIN > chin && Math.abs(spot.x + 0.06 - face.x) < cheek + 0.07, seen: seen && nothingInTheWay(this.coat, lens.position, p.x, p.y + 4, p.z) };
       });
     });
     let best = null;
+    const flags = ways.map((w) => this.painted.get(w.way).flag);
+    /** True when the cloth of two flags would share a part of the screen, in points of an 800-point-high picture. */
+    const wouldTouch = (a, b, n, k) => {
+      const [ax, bx] = [a.across * 400 * lens.aspect, b.across * 400 * lens.aspect];
+      const [ay, by] = [a.up * -400 - flags[n].tall, b.up * -400 - flags[k].tall];
+      return ax < bx + flags[k].wide + 8 && bx < ax + flags[n].wide + 8 && ay < by + flags[k].cloth + 14 && by < ay + flags[n].cloth + 14;
+    };
     const pick = (chosen) => {
       if (chosen.length < choices.length) { for (const c of choices[chosen.length]) pick([...chosen, c]); return; }
       const across = chosen.map((c) => c.across).sort((a, b) => a - b);
       const gap = Math.min(0.42, ...across.slice(1).map((a, k) => a - across[k]));
-      const score = chosen.filter((c) => c.seen).length * 10 + gap * 20 - chosen.reduce((sum, c) => sum + c.gone * 0.012 + (c.onHisFace ? 6 : 0), 0);
+      let score = chosen.filter((c) => c.seen).length * 10 + gap * 20 - chosen.reduce((sum, c) => sum + c.gone * 0.012 + (c.onHisFace ? 6 : 0) + (c.overTheGoal && !c.foot ? 9 : 0), 0);
+      chosen.forEach((a, n) => chosen.forEach((b, k) => { if (k > n && wouldTouch(a, b, n, k)) score -= 7; }));
       if (!best || score > best.score) best = { score, chosen };
     };
     if (choices.length) pick([]);

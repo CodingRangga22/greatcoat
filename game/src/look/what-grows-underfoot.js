@@ -35,14 +35,14 @@ export function whatGrowsAt(coat, x, z, nearZip) {
   if (region === 'collar' && closedLandHeight(x, z) > 48) return null;
   if (region === 'belt' && Math.abs(z - 80) < 48) return null;
   const road = roadUnder(x, z);
-  if (road && road.away < (road.road.kind === 'tape' ? 5.7 : 3.1)) return null;
+  if (road && road.away < (road.road.kind === 'tape' ? 5.7 : 2.9)) return null;
   const zip = nearestZip(x, z);
   if (zip && Math.abs(zip.across) < 26 && zip.s > 0 && zip.s < zip.zip.length) {
     nearZip();
     if (Math.abs(zip.across) < 22 * howOpen(coat.openMetres[zip.zip.id], zip.s) + 2.4) return null;
   }
   const field = fieldAt(x, z, region);
-  const worn = road ? Math.min(1, 0.35 + (road.away - 3) * 0.11) : 1;
+  const worn = road ? Math.min(1, 0.6 + (road.away - 3) * 0.08) : 1;
   const flowers = FLOWERS[region];
   if (field?.crop === 'plough') return { region, bare: true, turn: furrowTurn(field.furrows), stones: CLODS };
   if (field) return { region, ...GRASSES[field.crop], worn, turn: furrowTurn(field.furrows), flowers, stones: STONES[region], hedge: field.toEdge };

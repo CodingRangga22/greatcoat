@@ -6,7 +6,7 @@ import { air } from './haze-between-planes.js';
 export const SUNRISE = 6;
 export const SUNSET = 20;
 
-// hour, sun colour, sun strength, sky at the top, sky at the edge, haze, fill from above, fill from below, fill strength, night, sky half way up
+// hour, sun colour, sun strength, sky at the top, sky at the edge, haze, fill from above, fill from below, fill strength, night, sky half way up, and how much rose lies over the gold along the edge
 const HOURS = [
   [0, '#a9bfff', 1.9, '#0b1534', '#27406f', '#24375f', '#5c78c4', '#1d2340', 1.15, 1, '#152450'],
   [5.2, '#a9bfff', 1.6, '#101d44', '#4a5d8c', '#3a4c78', '#5c78c4', '#2a2c44', 1.1, 0.9, '#28396a'],
@@ -14,12 +14,13 @@ const HOURS = [
   [9, '#ffe3b8', 3.5, '#3577c8', '#f2ead6', '#dfe0d8', '#9dbfe8', '#8a7a52', 1.05, 0, '#8fbfe4'],
   [13, '#fff0d6', 3.9, '#2f74c8', '#e2eef2', '#d6e2e6', '#a6c6ee', '#90825a', 1.1, 0, '#86b8e2'],
   [16.6, '#ffd08c', 4.7, '#2c74cf', '#ffd6a0', '#f0d0b8', '#8fb3e0', '#94794c', 1.02, 0, '#86bdea'],
-  [18.6, '#ffb469', 4.0, '#3f69b8', '#ffb562', '#f1b48c', '#94aedd', '#7c5a44', 0.95, 0.04, '#b3a6cf'],
+  [17.4, '#ffc67c', 4.5, '#2867c4', '#ffc25e', '#f6bf92', '#92b2e4', '#8c6d4a', 1.02, 0, '#8dbcec', 0.85],
+  [18.6, '#ffb469', 4.0, '#3f69b8', '#ffb562', '#f1b48c', '#94aedd', '#7c5a44', 0.95, 0.04, '#b3a6cf', 0.6],
   [20, '#d99a94', 1.6, '#2c4078', '#ea9c84', '#b98a8c', '#7484c0', '#4b3c48', 0.95, 0.4, '#8a5f8f'],
   [21.2, '#a9bfff', 1.9, '#0d183b', '#30487c', '#2a3d68', '#5c78c4', '#1f2544', 1.12, 1, '#1a2a58'],
   [24, '#a9bfff', 1.9, '#0b1534', '#27406f', '#24375f', '#5c78c4', '#1d2340', 1.15, 1, '#152450'],
-].map(([hour, sun, strength, top, edge, haze, above, below, fill, night, middle]) => ({
-  hour, sun: new THREE.Color(sun), strength, top: new THREE.Color(top), edge: new THREE.Color(edge), haze: new THREE.Color(haze),
+].map(([hour, sun, strength, top, edge, haze, above, below, fill, night, middle, rose = 0]) => ({
+  rose, hour, sun: new THREE.Color(sun), strength, top: new THREE.Color(top), edge: new THREE.Color(edge), haze: new THREE.Color(haze),
   middle: new THREE.Color(middle), above: new THREE.Color(above), below: new THREE.Color(below), fill, night,
 }));
 
@@ -33,7 +34,7 @@ export function lookOfTheHour(hour) {
   const b = HOURS[n + 1];
   const t = clamp((hour - a.hour) / (b.hour - a.hour), 0, 1);
   for (const k of ['sun', 'top', 'middle', 'edge', 'haze', 'above', 'below']) mixed[k].lerpColors(a[k], b[k], t);
-  for (const k of ['strength', 'fill', 'night']) mixed[k] = lerp(a[k], b[k], t);
+  for (const k of ['strength', 'fill', 'night', 'rose']) mixed[k] = lerp(a[k], b[k], t);
   return mixed;
 }
 

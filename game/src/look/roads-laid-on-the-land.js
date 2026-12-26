@@ -9,6 +9,22 @@ import { PAINT, paint } from './palette.js';
 
 const TAPE_REPEAT = 100;
 const STEP = 5;
+/** Half the width of a lane, in metres. */
+const LANE_HALF = 3.4;
+/** Flat stones of many sizes, fitted together. Gives how far inside a stone this is, its shade, and its number. */
+const STONES_GLSL = /* glsl */ `
+vec3 wornStones(vec2 p) {
+  p = p / vec2(0.74, 0.56);
+  vec2 cell = floor(p);
+  float first = 9.0; float second = 9.0; float which = 0.0;
+  for (int j = -1; j <= 1; j += 1) for (int i = -1; i <= 1; i += 1) {
+    vec2 c = cell + vec2(float(i), float(j));
+    vec2 heart = c + 0.5 + 0.7 * (vec2(hash21(c), hash21(c + 37.7)) - 0.5);
+    float d = distance(p, heart);
+    if (d < first) { second = first; first = d; which = hash21(c + 5.1); } else if (d < second) second = d;
+  }
+  return vec3(smoothstep(0.03, 0.17, second - first), which, first);
+}`;
 
 /** A strip of tape 100 m long: a mark every metre, a longer one every five, a number every ten. */
 function printTheTape() {
@@ -116,21 +132,44 @@ export function layTheRoads() {
       if (side > 0.955 + ragged * 0.08) discard;
       diffuseColor.rgb *= 0.9 + 0.16 * noise2(vGround * 1.7) - 0.26 * smoothstep(0.5, 1.0, side) * ragged;`);
   };
-  // Lanes wear thin at the edges: a broken chalk line rather than a painted one.
+  // Lanes are old stone, worn smooth, with two wheel ruts pressed into them and turf creeping in from the edges.
   chalk.onBeforeCompile = (shader) => {
-    shader.uniforms.earth = { value: paint('#b79a6a') };
+    Object.assign(shader.uniforms, { earth: { value: paint('#8d7048') }, stone: { value: paint('#d6cbb2') }, turf: { value: paint('#86a040') } });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLane; varying vec2 vGround; attribute vec2 uv1;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLane = uv1; vGround = position.xz;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 earth; varying vec2 vLane; varying vec2 vGround;\n${NOISE_GLSL}`).replace('#include <map_fragment>', `
-      float side = abs(vLane.y - 0.5) * 2.0;
-      float ragged = noise2(vGround * 0.55) * 0.5 + noise2(vGround * 2.3) * 0.32 + noise2(vGround * 7.0) * 0.18;
-      if (side > 0.62 + ragged * 0.5) discard;
-      // Two wheel ruts, a mane of trodden grass between them, pebbles, and earth showing at the edge.
-      float rut = smoothstep(0.2, 0.02, abs(side - 0.44 - 0.08 * (ragged - 0.5)));
-      float mane = smoothstep(0.17, 0.02, side) * smoothstep(0.42, 0.6, noise2(vGround * 1.6));
-      float pebble = smoothstep(0.8, 0.9, noise2(vGround * 6.5));
-      diffuseColor.rgb *= 0.84 + 0.22 * noise2(vGround * 3.1) - 0.17 * rut + 0.14 * pebble;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.42, 0.13), mane * 0.55);
-      diffuseColor.rgb = mix(diffuseColor.rgb, earth, 0.6 * smoothstep(-0.2, 0.02, side - 0.62 - ragged * 0.5));`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 earth, stone, turf; varying vec2 vLane; varying vec2 vGround;\n${NOISE_GLSL}\n${STONES_GLSL}\nfloat laneRelief = 0.0;`).replace('#include <map_fragment>', `
+      float metres = length(vViewPosition);
+      // Metres from the middle of the lane, and metres along it. The ruts wander a little, as carts do.
+      float over = (vLane.y - 0.5) * ${(LANE_HALF * 2).toFixed(1)};
+      float along = vLane.x * ${TAPE_REPEAT.toFixed(1)};
+      over += 0.34 * (noise2(vec2(along / 9.0, 3.0)) - 0.5);
+      float wide = abs(over);
+      float drift = noise2(vGround * 0.5);
+      float fine = noise2(vGround * 5.5) * 0.6 + noise2(vGround * 13.0) * 0.4;
+      float tuft = noise2(vGround * 1.7) * 0.5 + noise2(vGround * 6.0) * 0.5;
+      // The edge is made of tufts, not of a line.
+      float grassy = wide - (2.3 + 0.9 * (drift - 0.5)) + 1.1 * (tuft - 0.5);
+      if (grassy > 0.75) discard;
+      float seen = 1.0 - smoothstep(38.0, 95.0, metres);
+      vec3 slab = seen > 0.0 ? wornStones(vec2(over, along)) : vec3(0.5, 0.5, 1.0);
+      float rut = smoothstep(0.42, 0.14, abs(wide - 1.12 - 0.12 * (drift - 0.5)));
+      float laid = smoothstep(0.26, 0.44, drift + 0.25 * (slab.y - 0.5));
+      vec3 packed = mix(earth, stone, 0.42) * (0.78 + 0.4 * fine);
+      vec3 paved = mix(earth * 0.78, stone * (0.74 + 0.42 * slab.y) * (0.9 + 0.2 * fine), mix(0.8, slab.x, seen));
+      vec3 lane = mix(packed, paved, laid);
+      float streak = noise2(vec2(over * 9.0, along * 0.6));
+      lane = mix(lane, earth * (0.62 + 0.34 * streak), rut * 0.74);
+      float mane = smoothstep(0.52, 0.2, wide + 0.5 * (tuft - 0.5)) * smoothstep(0.34, 0.5, noise2(vGround * 0.8 + 11.0));
+      float creeping = max(mane * 0.85, smoothstep(-0.35, 0.25, grassy));
+      lane = mix(lane, turf * (0.6 + 0.75 * tuft), creeping);
+      laneRelief = seen * (laid * slab.x * (1.0 - rut) * 0.05 - rut * 0.12 + creeping * tuft * 0.12);
+      diffuseColor.rgb = lane;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (seen > 0.0) {
+        vec3 alongX = dFdx(-vViewPosition); vec3 alongY = dFdy(-vViewPosition);
+        vec3 r1 = cross(alongY, normal); vec3 r2 = cross(normal, alongX);
+        float det = dot(alongX, r1);
+        normal = normalize(abs(det) * normal - sign(det) * (dFdx(laneRelief) * r1 + dFdy(laneRelief) * r2));
+      }`);
   };
   const crossings = [];
   const lasting = new Map([[tape, []], [chalk, []]]);
@@ -142,7 +181,7 @@ export function layTheRoads() {
   };
   for (const road of ROADS) {
     const points = evenSteps(road.walk);
-    const halfWidth = road.kind === 'tape' ? 5.2 : 3.4;
+    const halfWidth = road.kind === 'tape' ? 5.2 : LANE_HALF;
     // Split wherever the road enters or leaves a zip's corridor, so the crossing can be taken away.
     let from = 0;
     const zipAt = (p) => {

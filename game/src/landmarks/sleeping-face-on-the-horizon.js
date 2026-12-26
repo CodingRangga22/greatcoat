@@ -160,7 +160,7 @@ function knitTheHat() {
     const a = Math.atan2(p.getZ(i), p.getX(i));
     const rib = 1 + 0.02 * Math.cos(a * 44);
     const slump = 0.07 * Math.max(0, p.getY(i)) ** 2;
-    p.setXYZ(i, p.getX(i) * 1.01 * rib + slump, 0.555 + p.getY(i) * 0.36, p.getZ(i) * 0.86 * rib - slump);
+    p.setXYZ(i, p.getX(i) * 1.01 * rib + slump, 0.555 + p.getY(i) * 0.57, p.getZ(i) * 0.86 * rib - slump);
   }
   crown.computeVertexNormals();
   crown.deleteAttribute('uv');
@@ -177,7 +177,7 @@ function knitTheHat() {
   const o = bobble.attributes.position;
   for (let i = 0; i < o.count; i += 1) {
     const puff = 1 + 0.13 * Math.sin(o.getX(i) * 70) * Math.sin(o.getY(i) * 66) * Math.sin(o.getZ(i) * 74);
-    o.setXYZ(i, o.getX(i) * puff + 0.09, o.getY(i) * puff + 0.98, o.getZ(i) * puff - 0.08);
+    o.setXYZ(i, o.getX(i) * puff + 0.09, o.getY(i) * puff + 1.18, o.getZ(i) * puff - 0.08);
   }
   bobble.computeVertexNormals();
   bobble.deleteAttribute('uv');
@@ -185,27 +185,30 @@ function knitTheHat() {
 }
 
 /** When he is cold enough to shiver he half opens one eye, his left, and looks at you with it. */
-function oneEyeHalfOpen() {
+function oneEyeHalfOpen(skin) {
   const parts = [];
+  const lidded = [];
   const [ex, ey, ez] = [EYES[1], 0.205, 0.63];
-  const put = (geometry, colour, size, at = [ex, ey, ez], tip = 0) => {
+  const put = (geometry, colour, size, at = [ex, ey, ez], tip = 0, to = parts) => {
     geometry.rotateX(tip).scale(...size).translate(...at);
     geometry.deleteAttribute('uv');
-    parts.push(tint(geometry, colour));
+    to.push(tint(geometry, colour));
   };
-  put(new THREE.SphereGeometry(1, 40, 24), '#fff6e2', [0.176, 0.112, 0.168]);
+  put(new THREE.SphereGeometry(1, 40, 24), '#f3ead8', [0.176, 0.112, 0.168]);
   const look = [ex - 0.03, ey - 0.028, ez + 0.128];
   put(new THREE.SphereGeometry(1, 30, 18), '#3f7f9a', [0.072, 0.072, 0.045], look);
   put(new THREE.SphereGeometry(1, 24, 14), '#1b1410', [0.036, 0.04, 0.03], [look[0], look[1], look[2] + 0.022]);
   put(new THREE.SphereGeometry(1, 12, 8), '#ffffff', [0.013, 0.013, 0.01], [look[0] - 0.022, look[1] + 0.012, look[2] + 0.044]);
   // The heavy upper lid, and the dark line of lashes along its edge.
-  put(new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), 'skin', [0.196, 0.138, 0.196], [ex, ey + 0.004, ez], 0.12);
-  put(new THREE.TorusGeometry(1, 0.055, 8, 40, Math.PI).rotateX(Math.PI / 2), '#4a2a24', [0.194, 0.12, 0.194], [ex, ey + 0.004, ez], 0.12);
-  const eye = new THREE.Mesh(mergeParts(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: 0xffe0a8, emissiveIntensity: 1.9, fog: false }));
+  put(new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), 'skin', [0.196, 0.138, 0.196], [ex, ey + 0.004, ez], 0.12, lidded);
+  put(new THREE.TorusGeometry(1, 0.055, 8, 40, Math.PI).rotateX(Math.PI / 2), '#4a2a24', [0.194, 0.12, 0.194], [ex, ey + 0.004, ez], 0.12, lidded);
+  const eye = new THREE.Mesh(mergeParts(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: 0xfff0d4, emissiveIntensity: 0.62, fog: false }));
   // Each part shines in its own colour, so that the blue and the black of it are still there after dark.
   eye.material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb * vColor.rgb;');
   };
+  // The lid is his own skin, lit by the moon like the rest of him. Only the eye beneath it has any light.
+  eye.add(new THREE.Mesh(mergeParts(lidded), skin));
   eye.visible = false;
   return eye;
 }
@@ -219,7 +222,7 @@ export function sculptTheSleeper() {
   head.position.set(HEAD.x, HEAD.y, HEAD.z);
   head.rotation.set(-0.06, 0, 0.055);
   head.name = 'The Sleeper';
-  head.userData.eye = oneEyeHalfOpen();
+  head.userData.eye = oneEyeHalfOpen(material);
   head.add(head.userData.eye);
   // He is so large that the air takes less of him than it takes of a hill.
   material.onBeforeCompile = (shader) => {

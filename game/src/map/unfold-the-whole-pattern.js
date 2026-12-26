@@ -1,12 +1,17 @@
 // The whole pattern, unfolded over the right-hand side of the screen while Dorrie stands and holds it on the
 // left. Pick a landmark with the mouse or the arrow keys, and the three ways lead there.
 import { LANDMARKS, landmarkById } from '../landmarks/24-landmarks.js';
+import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
 import { clockTime, warmthWord } from '../routes/what-each-way-costs.js';
 import { drawTheMap } from './map-drawn-from-the-same-coat.js';
 import { label, show, write } from '../hud/label-maker.js';
 
 const NAMES = 4;
-const MIDDLE = { x: -45, z: 95 };
+/** The middle of the coat, and how many metres of country the sheet must hold. */
+const MIDDLE = { x: -40, z: -20 };
+const HOLDS = { wide: 3640, tall: 3230 };
+/** How much room, in metres, a name leaves on either side of a way. */
+const WAY_ROOM = 48;
 const REDRAW = 0.25;
 
 export class WholePattern {
@@ -36,7 +41,7 @@ export class WholePattern {
     this.since = 9;
   }
 
-  get scale() { return Math.min(this.canvas.clientWidth / 3620, this.canvas.clientHeight / 3480); }
+  get scale() { return Math.min(this.canvas.clientWidth / HOLDS.wide, this.canvas.clientHeight / HOLDS.tall); }
 
   nearest(px, pz) {
     const wx = MIDDLE.x + (px - this.canvas.clientWidth / 2) / this.scale;
@@ -45,22 +50,36 @@ export class WholePattern {
     return best.d < 170 ? best.l : null;
   }
 
-  /** The picked landmark by name, then the tallest that have room for theirs. */
+  /** The picked landmark by name, then the tallest that have room for theirs. A name may stand under, over or beside
+   *  its picture, wherever it covers no way, no pin, no other picture and no other name. */
   nameTheTallest(size) {
     const names = [];
-    const { state } = this.game;
+    const { state, plan } = this.game;
+    const tall = (size / this.scale) * 0.62;
+    const walked = plan.ways.flatMap((w) => w.legs.flatMap((l) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(l.bx - l.ax, l.bz - l.az) / 25));
+      return Array.from({ length: n + 1 }, (_, k) => [l.ax + ((l.bx - l.ax) * k) / n, l.az + ((l.bz - l.az) * k) / n]);
+    }));
+    const teeth = ZIPS.flatMap((zip) => Array.from({ length: Math.ceil(zip.length / 40) }, (_, k) => placeAlongZip(zip, k * 40)));
     const order = [...LANDMARKS].sort((a, b) => (b.id === this.picked) - (a.id === this.picked) || b.tall - a.tall);
+    this.brush.font = `400 ${size}px 'Young Serif', serif`;
     for (const l of order) {
       if (names.length >= NAMES) break;
-      this.brush.font = `400 ${size}px 'Young Serif', serif`;
       const wide = this.brush.measureText(l.name).width / this.scale / 2;
-      const wx = Math.max(-1700 + wide, Math.min(1600 - wide, l.x));
-      const wz = l.z + (l.z > 1000 ? -130 : 130);
-      const clash = names.some((n) => Math.abs(n.wx - wx) < n.wide + wide + 30 && Math.abs(n.wz - wz) < (size / this.scale) * 3.2);
-      const covers = (x, z) => Math.abs(x - wx) < wide + 40 && Math.abs(z - wz) < 80;
-      const hides = LANDMARKS.some((other) => other !== l && Math.abs(other.x - wx) < wide + 50 && Math.abs(other.z - wz) < 95);
-      const inTheWay = hides || covers(state.mender.x, state.mender.z) || this.game.plan.ways.some((w) => w.legs.some((leg) => covers(leg.bx, leg.bz)));
-      if (!clash && (!inTheWay || l.id === this.picked)) names.push({ text: l.name, wx, wz, wide, size });
+      const spots = [[0, 130], [0, -165], [wide + 85, 0], [-wide - 85, 0], [wide + 60, 110], [-wide - 60, 110], [wide + 60, -110], [-wide - 60, -110], [wide + 130, 60], [wide + 130, 170]];
+      let best = null;
+      spots.forEach(([dx, dz]) => {
+        const wx = Math.max(-1780 + wide, Math.min(1700 - wide, l.x + dx));
+        const wz = l.z + dz;
+        const covers = (x, z, room) => Math.abs(x - wx) < wide + room && Math.abs(z - wz) < tall + room;
+        let bad = walked.filter(([x, z]) => covers(x, z, WAY_ROOM)).length;
+        bad += teeth.filter((p) => covers(p.x, p.z, 20)).length;
+        bad += 40 * LANDMARKS.filter((other) => covers(other.x, other.z, 45)).length;
+        bad += covers(state.mender.x, state.mender.z, 60) ? 60 : 0;
+        bad += 90 * names.filter((n) => Math.abs(n.wx - wx) < n.wide + wide + 30 && Math.abs(n.wz - wz) < tall * 2.6).length;
+        if (!best || bad < best.bad) best = { bad, wx, wz };
+      });
+      if (!best.bad || l.id === this.picked) names.push({ text: l.name, wx: best.wx, wz: best.wz, wide, size });
     }
     return names;
   }
@@ -114,13 +133,13 @@ export class WholePattern {
     const size = Math.max(20, h * 0.033);
     const names = this.nameTheTallest(size);
     drawTheMap(this.brush, this.pattern, state, plan.ways, { width: w, height: h, ...MIDDLE, scale: this.scale, bold: h / 520, names, pins: true });
-    this.game.world.paper.userData.print(state, plan.ways, MIDDLE);
+    this.game.world.paper.userData.print(state, plan.ways, { x: -45, z: 95 });
     write(this.title, state.goal ? `TO ${state.goal.name.toUpperCase()}` : 'PICK A LANDMARK');
     ['over', 'through', 'round'].forEach((id, n) => {
       const way = plan.ways.find((one) => one.way === id);
       show(this.tags[n].tag, Boolean(way));
       if (way) write(this.tags[n].time, clockTime(way.seconds));
-      if (way) write(this.tags[n].cost, warmthWord(way.warmth).replace(' WARMTH', ''));
+      if (way) write(this.tags[n].cost, warmthWord(way.warmth).replace(/ (WARM|WARMTH)$/, '\n$1'));
     });
   }
 }

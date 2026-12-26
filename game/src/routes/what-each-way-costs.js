@@ -31,7 +31,8 @@ export const clockTime = (seconds) => `${Math.floor(Math.max(0, seconds) / 60)}:
 /** What a way does to him, in plain words. */
 export function warmthWord(warmth) {
   const much = Math.round(Math.abs(warmth));
-  return warmth > 0 && much ? `WARMS HIM ${much}` : `COSTS ${much} WARMTH`;
+  if (!much) return 'STAYS WARM';
+  return warmth > 0 ? `WARMS HIM ${much}` : `COSTS ${much} WARMTH`;
 }
 
 /** One plain consequence for a way through: the roads that it cuts, or how the night will feel. */

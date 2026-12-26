@@ -15,7 +15,7 @@ const FRAMING = {
 const FIELD_OF_VIEW = 58;
 const MAP_SHARE = 0.6;
 /** Before play begins: a long lens on her back, the open zip, the yellow road and the whole of his face. */
-const OPENING = { back: 26, aside: 11, up: 12, fov: 38, tip: -0.06 };
+const OPENING = { back: 26, aside: 11, up: 12, fov: 38, tip: -0.028 };
 
 export class DistanceCamera {
   constructor(aspect) {

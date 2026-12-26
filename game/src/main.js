@@ -49,7 +49,7 @@ async function raiseTheCountry() {
   await tellHowFar('Finding three ways');
   await game.plan.ready;
   pages.join(game, game.world.pattern);
-  game.waysChanged = (ways) => game.world.routes.paint(ways, game.state.coat, game.camera.lens);
+  game.waysChanged = (ways) => game.world.routes.paint(ways, game.state.coat, game.camera.lens, game.state.mender);
 }
 
 /** One picture of play: what the player wishes, what the country does about it, and how that looks and sounds. */
