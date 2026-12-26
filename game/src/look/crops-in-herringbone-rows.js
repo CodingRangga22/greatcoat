@@ -7,6 +7,7 @@ import { closedLandHeight, slopeOfTheLand } from '../coat/land-height-from-the-c
 import { hashOf } from '../coat/the-grain-of-the-cloth.js';
 import { nearestZip } from '../zips/12-zips.js';
 import { fieldAt } from './fields-and-hedges.js';
+import { cabbageShape } from './round-leafy-cabbage.js';
 import { openGround } from './woods-orchards-and-hedges.js';
 import { FINISHES, Workbench } from './build-shapes.js';
 
@@ -17,13 +18,6 @@ const ROWS = { cabbage: { along: 4.2, apart: 6.4 }, sheaf: { along: 9.5, apart: 
 const TURNS_EVERY = 26;
 /** One green field in so many is under cabbages. The others are for the sheep. */
 const FIELDS_OF_CABBAGE = 0.5;
-
-function cabbageShape() {
-  const b = new Workbench();
-  b.add(new THREE.IcosahedronGeometry(0.78, 0), '#4f8a45', { at: [0, 0.3, 0], size: [1.25, 0.62, 1.25] });
-  b.add(new THREE.IcosahedronGeometry(0.5, 0), '#b9d67a', { at: [0, 0.62, 0] });
-  return b.finish().children[0].geometry;
-}
 
 function sheafShape() {
   const b = new Workbench();
