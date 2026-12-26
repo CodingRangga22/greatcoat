@@ -1,0 +1,13 @@
+kit/
+tmp/
+out/
+skills/
+.claude/
+CLAUDE.md
+PROMPT-*.md
+HANDOVER.md
+SUBMIT.md
+contact-sheet*.png
+contact-sheet*.jpg
+*.tar.gz
+node_modules/
