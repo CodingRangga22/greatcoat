@@ -5,7 +5,7 @@ import { roadsNewlyCut } from './roads-cut-by-open-zips.js';
 import { warmthWord } from './what-each-way-costs.js';
 
 /** What can be seen from the road, in one word. */
-const SEEN_AS = { steam: 'SMOKE', birds: 'BIRDS', glint: 'A GLINT', thread: 'A THREAD', stone: 'A STONE' };
+const SEEN_AS = { steam: 'SMOKE', birds: 'BIRDS', glint: 'GLINT', thread: 'THREAD', stone: 'STONE' };
 
 export const howMany = (n, word) => `${n} ${word}${n === 1 ? '' : 'S'}`;
 

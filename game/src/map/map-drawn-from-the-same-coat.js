@@ -1,10 +1,11 @@
 // The map is a tailor's paper pattern, printed from the very canvas that the land wears and cut to the same
-// distance field. Zips, buttons, roads, shut lanes and routes are drawn from the live state on top.
+// distance field. Zips, stitches, buttons, roads, shut lanes, towns and routes are drawn from the live state on top.
 import { EDGES, metresInsideTheCoat } from '../coat/the-country-is-a-coat.js';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
 import { BUTTONS } from '../zips/buttons-bridge-the-gap.js';
 import { openedPaths } from '../notice/noticing-opens-the-map.js';
+import { TOWNS } from '../towns/8-towns-one-in-each-region.js';
 import { ROADS } from '../routes/roads-cut-by-open-zips.js';
 import { drawLandmark } from './little-picture-of-each-landmark.js';
 
@@ -91,6 +92,8 @@ export function drawTheMap(b, pattern, state, ways, view) {
       line(part, '#2c211a', 9 * bold);
       line(part, '#d42a42', 6.4 * bold);
     }
+    const fate = state.coat.sewn[zip.id];
+    if (fate) sewOnTheMap(b, at, zip, fate, bold);
     const p = placeAlongZip(zip, open);
     const [px, pz] = at(p.x, p.z);
     b.fillStyle = '#2c211a';
@@ -124,6 +127,7 @@ export function drawTheMap(b, pattern, state, ways, view) {
   }
 
   if (icons) for (const l of LANDMARKS) drawLandmark(b, l.id, ...at(l.x, l.z), 21 * bold, state.visited.includes(l.id));
+  if (icons) for (const town of TOWNS) flyAPennant(b, at(...town.green), state.joined.includes(town.id), bold);
   if (pins) for (const way of inOrder) stickAPin(b, at(...standsAlone(way, inOrder)), way, 10.5 * bold);
   for (const hole of state.holes) {
     if (hole.sewn) continue;
@@ -160,6 +164,58 @@ export function drawTheMap(b, pattern, state, ways, view) {
   }
   drawSomeone(b, at(state.cart.x, state.cart.z), null, '#c98f4e', 4.4 * bold);
   drawSomeone(b, at(state.mender.x, state.mender.z), state.mender.facing, '#2b56b5', 7.4 * bold);
+}
+
+/** Red crosses over a seam that is shut for good; red bars across both edges of one that is open for good. */
+function sewOnTheMap(b, at, zip, fate, bold) {
+  const scale = Math.hypot(at(1, 0)[0] - at(0, 0)[0], 0);
+  const apart = (fate === 'shut' ? 13 : 8) * bold;
+  const reach = (fate === 'shut' ? 5.5 : 7.5) * bold;
+  for (let s = apart / scale / 2; s < zip.length; s += apart / scale) {
+    const p = placeAlongZip(zip, s);
+    const [px, pz] = at(p.x, p.z);
+    const strokes = fate === 'shut' ? [[p.tx - p.tz, p.tz + p.tx], [p.tx + p.tz, p.tz - p.tx]] : [[-p.tz, p.tx]];
+    for (const [colour, thick] of fate === 'shut' ? [['#fff7e6', 5.4], ['#c8232c', 3]] : [['#fff7e6', 1.5]]) {
+      b.strokeStyle = colour;
+      b.lineWidth = thick * bold;
+      b.lineCap = 'round';
+      for (const [dx, dz] of strokes) {
+        b.beginPath();
+        b.moveTo(px - dx * reach * 0.8, pz - dz * reach * 0.8);
+        b.lineTo(px + dx * reach * 0.8, pz + dz * reach * 0.8);
+        b.stroke();
+      }
+    }
+  }
+}
+
+/** A joined town flies a yellow pennant from a lit house. One that is cut off is a dark house with a cross on it. */
+function flyAPennant(b, [px, pz], joined, bold) {
+  const u = 5.4 * bold;
+  const shape = (points, colour) => {
+    b.beginPath();
+    points.forEach(([x, z], n) => b[n ? 'lineTo' : 'moveTo'](px + x * u, pz + z * u));
+    b.closePath();
+    b.lineWidth = 1.5 * bold;
+    b.lineJoin = 'round';
+    b.strokeStyle = '#2c211a';
+    b.fillStyle = colour;
+    b.fill();
+    b.stroke();
+  };
+  if (joined) shape([[0.15, -4.4], [3.1, -3.5], [0.15, -2.6]], '#f5c22e');
+  shape([[-0.1, -4.6], [0.15, -4.6], [0.15, -1], [-0.1, -1]], '#2c211a');
+  shape([[-1.6, 1.4], [-1.6, -0.5], [0, -1.9], [1.6, -0.5], [1.6, 1.4]], joined ? '#fff7e6' : '#4a4550');
+  shape([[-0.5, 1.4], [-0.5, 0.1], [0.5, 0.1], [0.5, 1.4]], joined ? '#f5c22e' : '#1b1822');
+  if (joined) return;
+  b.strokeStyle = '#fff7e6';
+  b.lineWidth = 2 * bold;
+  for (const s of [-1, 1]) {
+    b.beginPath();
+    b.moveTo(px - 1.5 * u * s, pz - 1.5 * u);
+    b.lineTo(px + 1.5 * u * s, pz + 1.3 * u);
+    b.stroke();
+  }
 }
 
 /** The place on a way that is furthest from both of the others: that is where its number goes. */

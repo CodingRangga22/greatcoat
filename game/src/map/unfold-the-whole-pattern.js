@@ -2,7 +2,9 @@
 // left. Pick a landmark with the mouse or the arrow keys, and the three ways lead there.
 import { LANDMARKS, landmarkById } from '../landmarks/24-landmarks.js';
 import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
-import { clockTime, warmthWord } from '../routes/what-each-way-costs.js';
+import { clockTime } from '../routes/what-each-way-costs.js';
+import { inTwoLines } from '../routes/flag-with-time-and-price.js';
+import { TOWNS } from '../towns/8-towns-one-in-each-region.js';
 import { drawTheMap } from './map-drawn-from-the-same-coat.js';
 import { label, show, write } from '../hud/label-maker.js';
 
@@ -13,6 +15,8 @@ const HOLDS = { wide: 3640, tall: 3230 };
 /** How much room, in metres, a name leaves on either side of a way. */
 const WAY_ROOM = 48;
 const REDRAW = 0.25;
+/** The corner of the sheet, west and north of here, where it says how many towns are joined. */
+const TALLY = { x: -960, z: -930 };
 
 export class WholePattern {
   constructor(page, pattern) {
@@ -21,6 +25,7 @@ export class WholePattern {
     this.canvas = label(this.sheet, 'pattern', 'canvas');
     this.brush = this.canvas.getContext('2d');
     this.title = label(this.sheet, 'title');
+    this.towns = label(this.sheet, 'how-towns-stand');
     this.times = label(this.sheet, 'times');
     this.tags = [1, 2, 3].map((n) => {
       const tag = label(this.times, `tag n${n}`);
@@ -77,6 +82,7 @@ export class WholePattern {
         bad += 40 * LANDMARKS.filter((other) => covers(other.x, other.z, 45)).length;
         bad += covers(state.mender.x, state.mender.z, 60) ? 60 : 0;
         bad += 90 * names.filter((n) => Math.abs(n.wx - wx) < n.wide + wide + 30 && Math.abs(n.wz - wz) < tall * 2.6).length;
+        bad += covers(TALLY.x, TALLY.z, 0) || (wx - wide < TALLY.x && wz - tall < TALLY.z) ? 60 : 0;
         if (!best || bad < best.bad) best = { bad, wx, wz };
       });
       if (!best.bad || l.id === this.picked) names.push({ text: l.name, wx: best.wx, wz: best.wz, wide, size });
@@ -135,11 +141,16 @@ export class WholePattern {
     drawTheMap(this.brush, this.pattern, state, plan.ways, { width: w, height: h, ...MIDDLE, scale: this.scale, bold: h / 520, names, pins: true });
     this.game.world.paper.userData.print(state, plan.ways, { x: -45, z: 95 });
     write(this.title, state.goal ? `TO ${state.goal.name.toUpperCase()}` : 'PICK A LANDMARK');
+    write(this.towns, `${state.joined.length} OF ${TOWNS.length}\nTOWNS\nJOINED`);
     ['over', 'through', 'round'].forEach((id, n) => {
       const way = plan.ways.find((one) => one.way === id);
       show(this.tags[n].tag, Boolean(way));
       if (way) write(this.tags[n].time, clockTime(way.seconds));
-      if (way) write(this.tags[n].cost, warmthWord(way.warmth).replace(/ (WARM|WARMTH)$/, '\n$1'));
+      if (!way) return;
+      // What each way does to people, as large as there is room for.
+      const lines = inTwoLines(way.effect);
+      write(this.tags[n].cost, lines.join('\n'));
+      this.tags[n].cost.style.fontSize = `${Math.min(4.4, 31 / Math.max(...lines.map((l) => l.length))).toFixed(2)}rem`;
     });
   }
 }
