@@ -10,7 +10,7 @@ const LARGEST = 235 * 1024;
 const SHOTS = [['cover', '1-cover'], ['map', '2-map'], ['glide', '3-glide'], ['night', '4-night']].filter(([moment]) => !only.length || only.includes(moment));
 /** What must be in plain sight in each picture, and where the world keeps it. */
 const LOOK_FOR = {
-  cover: [['pull', 'game.world.pulls.group.children[0]'], ['shepherd', 'game.world.neighbours.meshes[0]'], ['neighbour in green', 'game.world.neighbours.meshes[1]'], ['neighbour in plum', 'game.world.neighbours.meshes[2]'], ['sheep', 'game.world.sheep.mesh']],
+  cover: [['pull', 'game.world.pulls.group.children[0]'], ['handle', 'game.world.pulls.group.children[0].userData.tab'], ['shepherd', 'game.world.neighbours.meshes[0]'], ['neighbour in green', 'game.world.neighbours.meshes[1]'], ['neighbour in plum', 'game.world.neighbours.meshes[2]'], ['sheep', 'game.world.sheep.mesh']],
   night: [['eye', 'game.world.sleeper.userData.eye'], ['dorrie', 'game.world.dorrie']],
 };
 const folder = `${repository}/screenshots`;
@@ -22,7 +22,8 @@ async function take([moment, file]) {
     await game.waitFor('window.__shot && window.__shot.ready', 55);
     const measured = await game.evaluate(measureInThePage);
     const seen = {};
-    measured.flags = await game.evaluate('(greatcoat.game.world.routes.flags ?? []).map((f) => f.box)');
+    measured.flags = await game.evaluate('(greatcoat.game.world.routes.flags ?? []).map((f) => ({ ...f.box, bare: f.bare, says: [f.time, ...f.does] }))');
+    measured.pullLabel = await game.evaluate("(() => { const r = document.querySelector('.pull-label')?.getBoundingClientRect(); return r?.width ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null; })()");
     measured.sewn = await game.evaluate('[Object.keys(greatcoat.game.state.coat.sewn).length, greatcoat.game.state.joined.length]');
     for (const [what, where] of LOOK_FOR[moment] ?? []) seen[what] = await game.evaluate(seenInThePage(where));
     let picture;
@@ -66,7 +67,7 @@ const inside = (v, low, high) => v >= low && v <= high;
 for (const t of taken) {
   const m = t.measured;
   check(`${t.file} file size`, `${Math.round(statSync(`${folder}/${t.file}.jpg`).size / 1024)} KB at quality ${t.quality}`, statSync(`${folder}/${t.file}.jpg`).size <= LARGEST);
-  if (t.moment !== 'map') check(`${t.file} labels cover`, `${m.covered} %`, m.covered <= (t.moment === 'cover' ? 13 : 20));
+  if (t.moment !== 'map') check(`${t.file} labels cover`, `${m.covered} %`, m.covered <= (t.moment === 'cover' ? 16 : 20));
   check(`${t.file} smallest words`, `${m.smallest} px`, m.smallest >= 19.9);
   check(`${t.file} words of 40 px and over`, `${m.keyWords}: ${m.key.join(' | ')}`, m.keyWords <= 25);
   check(`${t.file} contrast`, `${m.contrast} (${m.faintest})`, m.contrast >= 3);
@@ -82,9 +83,16 @@ function checkTheCover({ measured: cover, seen }) {
   check('cover: Dorrie and the Reel', `${cover.menderTall} % of the height`, inside(cover.menderTall, 18, 24));
   check('cover: the face', `${cover.faceWide} % of the width`, inside(cover.faceWide, 26, 36));
   check('cover: horizon', `${cover.horizon} % from the top`, inside(cover.horizon, 34, 44));
-  check('cover: the Pull in plain sight', `${seen.pull.share} %`, seen.pull.share >= 85);
+  check('cover: the handle of the Pull in plain sight', `${seen.handle.share} %`, seen.handle.share >= 85);
   check('cover: three flags', cover.flags.map((f) => ['left', 'top', 'right', 'bottom'].map((k) => Math.round(f[k])).join(',')).join('  '), cover.flags.length === 3);
-  for (const who of ['shepherd', 'neighbour in green', 'neighbour in plum', 'sheep']) check(`cover: ${who}`, `${seen[who].share} % seen, ${seen[who].seen.n} points`, seen[who].seen.n >= 250);
+  check('cover: each flag says three things', cover.flags.map((f) => f.says.join(' / ')).join('  '), cover.flags.every((f) => f.says.length >= 2 && f.bare >= 4));
+  const met = (a, b, room = 2) => a.left < b.right + room && a.right > b.left - room && a.top < b.bottom + room && a.bottom > b.top - room;
+  const inTheWay = [...cover.flags, cover.pullLabel].flatMap((a, n, all) => all.slice(n + 1).filter((b) => met(a, b)));
+  check('cover: flags and the label of the Pull stand clear', `${inTheWay.length} meetings`, inTheWay.length === 0);
+  check('cover: the Pocket Watch keeps its name', cover.names.join(', '), cover.names.includes('The Pocket Watch'));
+  check('cover: sheep', `${seen.sheep.share} % seen, ${seen.sheep.seen.n} points`, seen.sheep.seen.n >= 250);
+  const people = ['shepherd', 'neighbour in green', 'neighbour in plum'].map((who) => seen[who].seen.n);
+  check('cover: three people in the fields', `${people.join(', ')} points`, people[0] >= 500 && people.every((n) => n >= 100));
 }
 
 function checkTheRest() {

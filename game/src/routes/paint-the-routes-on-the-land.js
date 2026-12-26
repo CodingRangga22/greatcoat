@@ -23,7 +23,7 @@ const FANNED = 36;
 const STEEPEST = 4;
 const spot = new THREE.Vector3();
 /** Flags stand between these distances along their way, and at least so far from the other ways. */
-const FLAG = { nearest: 18, furthest: 150, apart: 3.5 };
+const FLAG = { nearest: 9, furthest: 150, apart: 1.2 };
 /** Points of clear air between one flag and the next, and how far apart, across half the picture, is far enough. */
 const ROOM = 34;
 const WIDEST_USE = 0.6;
@@ -34,6 +34,9 @@ const TOO_FAR = 420;
 
 /** How wide and how high a Pull stands, handle and all, in metres. */
 const PULL = { halfWidth: 9, tall: 22 };
+
+/** The tab that stands up from the middle of a Pull, by which anybody knows it for one. */
+const handleOf = ({ left, right, top, bottom }) => ({ left: left + (right - left) * 0.32, right: right - (right - left) * 0.32, top, bottom: top + (bottom - top) * 0.57 });
 
 /** Every order in which three ways can lie side by side, from left to right. */
 const ORDERS = [[-1, 0, 1], [-1, 1, 0], [0, -1, 1], [0, 1, -1], [1, -1, 0], [1, 0, -1]];
@@ -250,7 +253,7 @@ export class RoutesPaintedOnTheLand {
     // Nobody wants a flag up his nose, or in his moustache: keep them to either side of his face, or below it.
     const face = new THREE.Vector3(HEAD.x, HEAD.y, HEAD.z).project(lens);
     const cheek = face.z < 1 ? (HEAD.scale * 1.05) / (Math.hypot(HEAD.x - lens.position.x, HEAD.z - lens.position.z) * Math.tan((lens.fov * Math.PI) / 360) * lens.aspect) : 0;
-    const chin = face.y - cheek * lens.aspect * 0.5;
+    const chin = face.y - cheek * lens.aspect * 0.34;
     // Nor may a flag stand in front of the place that it leads to.
     const end = ways[0]?.legs.at(-1);
     const goal = end ? new THREE.Vector3(end.bx, groundHeight(this.coat, end.bx, end.bz) + 12, end.bz).project(lens) : null;
@@ -264,13 +267,14 @@ export class RoutesPaintedOnTheLand {
       // A way through is a way up on to a Pull: its flag stands at the foot of that, or a little short of it, and
       // may fly either way, so that the Pull itself stays in plain sight.
       const foot = walk.find((p) => p.foot && p.gone > FLAG.nearest && p.gone < FLAG.furthest);
-      const list = foot ? [foot, ...clear.filter((p) => !p.riding && p.gone < foot.gone && foot.gone - p.gone < 48)] : clear.length ? clear : [walk[Math.min(walk.length - 1, 14)]].filter(Boolean);
+      const list = foot ? [foot, ...clear.filter((p) => !p.riding && p.gone < foot.gone && foot.gone - p.gone < 72)] : clear.length ? clear : [walk[Math.min(walk.length - 1, 14)]].filter(Boolean);
       return list.flatMap((p) => [1, -1].map((flies) => {
         spot.set(p.x, p.y, p.z).project(lens);
         const seen = spot.z < 1 && Math.abs(spot.x) < 0.84 && Math.abs(spot.y) < 0.9;
-        return { ...p, flies, short: foot ? foot.gone - p.gone : 0, across: spot.z < 1 ? spot.x : 9, up: spot.y, overTheGoal: Boolean(goal) && goal.z < 1 && Math.abs(spot.x + 0.13 * flies - goal.x) < 0.2 && goal.y > spot.y && goal.y < spot.y + FLAG_AND_PIN + 0.05, onHisFace: spot.y + FLAG_AND_PIN > chin && Math.abs(spot.x + 0.06 * flies - face.x) < cheek + 0.07, seen: seen && nothingInTheWay(this.coat, lens.position, p.x, p.y + 4, p.z) };
+        return { ...p, flies, short: foot ? foot.gone - p.gone : 0, across: spot.z < 1 ? spot.x : 9, up: spot.y, overTheGoal: Boolean(goal) && goal.z < 1 && Math.abs(spot.x + 0.13 * flies - goal.x) < 0.2 && goal.y > spot.y && goal.y < spot.y + FLAG_AND_PIN + 0.05, seen: seen && nothingInTheWay(this.coat, lens.position, p.x, p.y + 4, p.z) };
       }));
     });
+    const his = { left: (face.x - cheek) * 400 * lens.aspect, right: (face.x + cheek) * 400 * lens.aspect, top: -400, bottom: chin * -400 };
     let best = null;
     const flags = ways.map((w) => this.painted.get(w.way).flag);
     /** The part of the screen that the cloth of a flag would take, in points of an 800-point-high picture. */
@@ -283,9 +287,9 @@ export class RoutesPaintedOnTheLand {
       return { left, right: left + wide, top, bottom: top + flags[n].cloth * size + 8 };
     };
     const meet = (a, b, room) => a.left < b.right + room && b.left < a.right + room && a.top < b.bottom + room && b.top < a.bottom + room;
-    choices.forEach((list, n) => { for (const c of list) { c.cloth = clothOf(c, n); c.hidesAPull = pulls.some((p) => meet(c.cloth, p, 4)); c.hidesALandmark = sights.some((p) => meet(c.cloth, p, 0)); } });
+    choices.forEach((list, n) => { for (const c of list) { c.cloth = clothOf(c, n); c.onHisFace = cheek > 0 && meet(c.cloth, his, 0); c.hidesAPull = pulls.some((p) => meet(c.cloth, p, 4)); c.hidesAHandle = pulls.some((p) => meet(c.cloth, handleOf(p), 1)); c.hidesALandmark = sights.some((p) => meet(c.cloth, { ...p, bottom: p.top + (p.bottom - p.top) * 0.8 }, 0)); } });
     for (const list of choices) {
-      for (const c of list) c.worth = (c.seen ? 10 : 0) - c.gone * 0.012 - (c.onHisFace ? 30 : 0) - (c.overTheGoal && !c.foot ? 9 : 0) - (c.hidesAPull ? 12 : 0) - (c.hidesALandmark ? 3 : 0) - c.short * 0.05 - (c.flies < 0 ? 0.4 : 0);
+      for (const c of list) c.worth = (c.seen ? 10 : 0) - c.gone * 0.012 - (c.onHisFace ? 30 : 0) - (c.overTheGoal && !c.foot ? 9 : 0) - (c.hidesAPull ? 6 : 0) - (c.hidesAHandle ? 24 : 0) - (c.hidesALandmark ? 10 : 0) - c.short * 0.05 - (c.flies < 0 ? 0.4 : 0);
       list.sort((a, b) => b.worth - a.worth);
     }
     const chosen = [];
@@ -302,7 +306,7 @@ export class RoutesPaintedOnTheLand {
         let gap = closest;
         for (const o of chosen) {
           gap = Math.min(gap, Math.abs(o.across - c.across));
-          if (meet(o.cloth, c.cloth, ROOM)) next -= 12;
+          if (meet(o.cloth, c.cloth, ROOM)) next -= meet(o.cloth, c.cloth, 2) ? 40 : 2;
         }
         if (best && next + gap * 20 + mostToCome[n + 1] <= best.score) continue;
         chosen.push(c);

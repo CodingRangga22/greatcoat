@@ -10,6 +10,7 @@ import { label, show, write } from './label-maker.js';
 const NEAREST = 24;
 const FURTHEST = 170;
 const HALF_AS_WIDE = 9;
+const CLEAR = 8;
 const spot = new THREE.Vector3();
 
 export class WhatThePullIsFor {
@@ -32,7 +33,7 @@ export class WhatThePullIsFor {
     const away = at ? Math.hypot(at.x - lens.position.x, at.z - lens.position.z) : 0;
     let seen = away > NEAREST && away < FURTHEST && nothingInTheWay(state.coat, lens.position, at.x, at.y + 24, at.z);
     if (seen) {
-      spot.set(at.x, at.y + 7, at.z).project(lens);
+      spot.set(at.x, at.y, at.z).project(lens);
       seen = spot.z < 1 && Math.abs(spot.x) < 0.8 && Math.abs(spot.y) < 0.75;
     }
     show(this.box, Boolean(seen));
@@ -40,7 +41,12 @@ export class WhatThePullIsFor {
     write(this.box, state.coat.openMetres[zip.id] >= furthestPull(zip) - 1 ? 'RIDE IT\nTO ZIP UP' : 'RIDE IT\nTO UNZIP');
     const wide = (HALF_AS_WIDE * innerHeight) / (2 * Math.tan((lens.fov * Math.PI) / 360)) / away;
     const x = (spot.x * 0.5 + 0.5) * innerWidth + wide + 6;
-    const y = (0.5 - spot.y * 0.5) * innerHeight;
+    // Low beside the brass, over the far wall of the gorge, and under any flag that is planted there.
+    const { offsetWidth: across, offsetHeight: tall } = this.box;
+    let y = (0.5 - spot.y * 0.5) * innerHeight;
+    for (const { box } of [...(game.world.routes.flags ?? [])].sort((a, b) => a.box.top - b.box.top)) {
+      if (box.left < x + across + CLEAR && box.right > x - CLEAR && box.top < y + tall / 2 + CLEAR && box.bottom > y - tall / 2 - CLEAR) y = box.bottom + tall / 2 + CLEAR;
+    }
     this.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%)`;
   }
 }
