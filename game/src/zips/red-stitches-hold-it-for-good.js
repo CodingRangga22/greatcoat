@@ -9,6 +9,9 @@ import { paint } from '../look/palette.js';
 /** Metres: how far a cross reaches to each side of the seam, how long it is, and from one to the next. */
 const CROSS = { reach: 7.5, long: 8, pitch: 12 };
 const HEM = { reach: 3.6, pitch: 9 };
+/** Beside your boots a hem is thread, low on the turf. Further off it is drawn stouter, or it could not be seen: how
+ *  much of its full size it has close by, how much of its length, how far it sinks, and the metres between the two. */
+const CLOSE_BY = { thick: 0.27, long: 0.62, sinks: 0.36, near: 40, far: 260 };
 /** Metres beyond which a stitch is too small to be drawn at all from the ground. */
 const TOO_FAR = 1100;
 /** From high up, one great cross stands for four, or the seam would be a pink line and nothing more. */
@@ -22,9 +25,23 @@ function stitchShape(thick, high) {
   return shape;
 }
 
+/** The same red thread, but finer the nearer it lies to the eye. */
+function finerCloseBy(material) {
+  const fine = material.clone();
+  fine.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float farOff = smoothstep(${CLOSE_BY.near.toFixed(1)}, ${CLOSE_BY.far.toFixed(1)}, distance(cameraPosition, (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz));
+      transformed.yz *= mix(${CLOSE_BY.thick.toFixed(2)}, 1.0, farOff);
+      transformed.x *= mix(${CLOSE_BY.long.toFixed(2)}, 1.0, farOff);
+      transformed.y -= ${CLOSE_BY.sinks.toFixed(2)} * (1.0 - farOff);`);
+  };
+  return fine;
+}
+
 export function sewRedStitches() {
   const group = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ color: paint('satin'), roughness: 0.5, emissive: paint('satin'), emissiveIntensity: 0.16 });
+  const fine = finerCloseBy(material);
   const cross = stitchShape(0.62, 0.95);
   const bar = stitchShape(0.42, 1.5);
   const great = new THREE.CylinderGeometry(FROM_THE_AIR.thick, FROM_THE_AIR.thick, 2, 6).rotateZ(Math.PI / 2);
@@ -78,7 +95,7 @@ export function sewRedStitches() {
 
   function sewHems(one) {
     const count = Math.floor((one.zip.length - 100) / HEM.pitch);
-    one.mesh = new THREE.InstancedMesh(bar, material, count * 2);
+    one.mesh = new THREE.InstancedMesh(bar, fine, count * 2);
     for (let k = 0; k < count; k += 1) {
       const s = 46 + k * HEM.pitch;
       const p = placeAlongZip(one.zip, s);
@@ -104,7 +121,8 @@ export function sewRedStitches() {
           if (fate === 'shut') sewCrosses(one);
           if (fate === 'open') sewHems(one);
           if (one.mesh) {
-            one.mesh.castShadow = true;
+            // The shadow of a hem would be that of the stouter thread, so it has none.
+            one.mesh.castShadow = fate === 'shut';
             one.mesh.receiveShadow = true;
             one.mesh.computeBoundingSphere();
             group.add(one.mesh);
