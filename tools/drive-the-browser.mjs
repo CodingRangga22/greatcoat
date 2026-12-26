@@ -14,8 +14,22 @@ const browsers = [
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-/** Opens one headless page on the game and returns helpers that act on it. */
-export async function openGame({ query = '', width = 1280, height = 800, port = 8100 + Math.floor(Math.random() * 800) } = {}) {
+let turn = Promise.resolve();
+
+/** Opens one headless page on the game and returns helpers that act on it. Only one browser is ever open: whoever
+ *  asks next waits until the last one has been closed, so that a small machine is not asked for too much at once. */
+export async function openGame(options) {
+  const before = turn;
+  let mine;
+  turn = new Promise((done) => { mine = done; });
+  await before;
+  try {
+    const page = await openOne(options);
+    return { ...page, close: () => page.close().finally(mine) };
+  } catch (e) { mine(); throw e; }
+}
+
+async function openOne({ query = '', width = 1280, height = 800, port = 8100 + Math.floor(Math.random() * 800) } = {}) {
   const server = await serveGame(port);
   const debugPort = port + 1000;
   const profile = join(repository, 'tmp', `profile-${port}`);
@@ -28,6 +42,7 @@ export async function openGame({ query = '', width = 1280, height = 800, port = 
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion',
     '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', 'about:blank',
   ], { stdio: 'ignore' });
+  process.on('exit', () => browser.kill());
 
   let target;
   for (let i = 0; i < 80 && !target; i += 1) {
