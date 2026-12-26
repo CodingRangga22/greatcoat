@@ -20,17 +20,17 @@ canvas { display: block; }
 .task { left: 1.6rem; top: 1.6rem; width: 27rem; padding: 0.6rem 1.1rem 0.7rem; }
 .task .name { font-size: 2.4rem; margin: 0.15rem 0 0.2rem; }
 
-.banner { left: 50%; top: 1.6rem; transform: translateX(-50%); max-width: 80rem; width: max-content; text-align: center; padding: 0.6rem 1.2rem 0.6rem; }
+.banner { left: 50%; top: 1.6rem; transform: translateX(-50%); max-width: 80rem; width: max-content; text-align: center; padding: 0.4rem 1.1rem 0.4rem; }
 .banner .big { font: 400 4rem/0.98 'Young Serif', serif; letter-spacing: 0.01em; word-spacing: 0.04em; }
 /* The rule runs along the top on one line, and the errand waits under it. */
 .banner.rule { max-width: none; left: 1.6rem; transform: none; padding: 0.55rem 1.2rem 0.65rem; }
 .banner.rule .big { font-size: 3.4rem; line-height: 1; white-space: nowrap; }
 #hud:has(> .banner.rule:not([style*='none'])) > .task { top: 8.4rem; }
-.banner .small { font-size: 2.2rem; line-height: 1; margin-top: 0.2rem; }
+.banner .small { font-size: 2rem; line-height: 1; margin-top: 0.1rem; }
 .banner .big { white-space: pre-line; }
 .banner.cold { background: #2c211a; color: #f6eedd; }
 .banner.cold::after { border-color: rgba(246, 238, 221, 0.5); }
-.banner.cold .big, .banner.wide .big { font: 800 4.2rem/1 'Bricolage', sans-serif; }
+.banner.cold .big, .banner.wide .big { font: 800 4.4rem/1 'Bricolage', sans-serif; }
 .noticed { left: 50%; bottom: 5.6rem; transform: translateX(-50%); max-width: 90rem; width: max-content; text-align: center; background: #f5c22e; padding: 0.6rem 1.5rem 0.7rem; }
 .noticed .name { font-size: 2rem; }
 .noticed .kind { font-size: 4.4rem; color: #2c211a; letter-spacing: 0.02em; }
@@ -54,8 +54,8 @@ canvas { display: block; }
 
 .dilemma { position: absolute; right: 1.6rem; bottom: 18rem; width: max-content; display: grid; gap: 1rem; }
 .choice { position: relative; display: flex; gap: 1rem; align-items: center; padding: 0.25rem 1.2rem 0.25rem 0.7rem; cursor: pointer; }
-.choice .number { --colour: #2b56b5; color: #f6eedd; width: 4.8rem; height: 4.8rem; font-size: 3.6rem; }
-.choice .words { font-size: 4.4rem; line-height: 1; letter-spacing: 0.01em; }
+.choice .number { --colour: #2b56b5; color: #f6eedd; width: 4.4rem; height: 4.4rem; font-size: 3.3rem; }
+.choice .words { font-size: 4.4rem; line-height: 0.9; letter-spacing: 0.01em; }
 
 .button-map { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 13.6rem; height: 13.6rem; border-radius: 50%; box-shadow: 0 0.4rem 1.1rem rgba(44, 33, 26, 0.45); pointer-events: auto; cursor: pointer; }
 .button-map .face { width: 100%; height: 100%; border-radius: 50%; }

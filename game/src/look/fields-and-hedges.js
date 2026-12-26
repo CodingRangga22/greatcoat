@@ -3,10 +3,10 @@ import { regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
 import { hashOf } from '../coat/the-grain-of-the-cloth.js';
 
 const FARMING = {
-  chest: { angle: 0.32, long: 150, wide: 88, grows: ['stubble', 'grass', 'tweed', 'paleGrass', 'stubble', 'russet', 'deepGrass', 'plough'], hedges: 1 },
+  chest: { angle: 0.32, long: 150, wide: 88, grows: ['grass', 'stubble', 'tweed', 'paleGrass', 'grass', 'russet', 'stubble', 'plough'], hedges: 1 },
   hip: { angle: -0.24, long: 210, wide: 128, grows: ['paleGrass', 'stubble', 'grass', 'stubble', 'paleGrass'], hedges: 0.55 },
-  skirts: { angle: 0.12, long: 215, wide: 128, grows: ['stubble', 'grass', 'russet', 'paleGrass', 'deepGrass', 'stubble', 'tweed', 'grass'], hedges: 0.62 },
-  hem: { angle: 0.12, long: 190, wide: 116, grows: ['stubble', 'grass', 'russet', 'paleGrass', 'stubble', 'deepGrass', 'tweed'], hedges: 0.62 },
+  skirts: { angle: 0.12, long: 215, wide: 128, grows: ['stubble', 'grass', 'paleGrass', 'grass', 'deepGrass', 'stubble', 'tweed', 'paleGrass'], hedges: 0.62 },
+  hem: { angle: 0.12, long: 190, wide: 116, grows: ['stubble', 'grass', 'paleGrass', 'grass', 'stubble', 'deepGrass', 'russet'], hedges: 0.62 },
   'left-sleeve': { angle: -0.93, long: 150, wide: 82, grows: ['grass', 'deepGrass', 'paleGrass', 'grass'], hedges: 0.6 },
 };
 

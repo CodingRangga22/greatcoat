@@ -6,7 +6,7 @@
 
 **The country is a coat, and somebody is wearing it.** Unzip it to get through, but leave it open and he gets cold.
 
-![Dorrie drives the Reel along the open Long Zip towards the Sleeper](screenshots/1-cover.jpg)
+![Dorrie on the Reel at the lip of the open Long Zip, where three numbered ways part towards the Sleeper](screenshots/1-cover.jpg)
 
 You are Dorrie Darn, who mends things. Six square kilometres of fields, pockets, seams and sleeves lie over a sleeping giant, and it is five days to First Frost. Twelve zips run through the land. Ride a brass Pull and the ground folds open behind you: there is a warm red way straight through the Lining, and every road that crossed it is cut. Ride it back and the land closes.
 
@@ -30,14 +30,14 @@ Every journey has three ways, planned live for the coat as it stands, with real 
 
 Each metre left open after dark costs him warmth. Below 60 he shivers and a road shuts until dawn. Below 30 he turns over. Red light from an open zip brings the moths, and moths eat roads. So at night the game asks you: go back and close it, or leave it and pay by morning?
 
-No choice can strand you. `node tools/prove-crossings.mjs` checks every ordered pair of landmarks with every zip shut, the Long Zip open and every zip open: 828 crossings.
+No choice can strand you. `node tools/prove-crossings.mjs` checks every pair of landmarks with every zip shut, the Long Zip open and every zip open: 828 crossings.
 
 ## What is in it
 
 - 24 landmarks, 8 regions, 12 zips, 9 buttons, 36 errands of 6 kinds, 72 things to notice, 6 upgrades and 3 endings
 - Four ways to travel: on foot, the Reel (a cotton-reel cart with weight on slopes), a Pull, and a Handkerchief that glides on his breath
 - He breathes every 40 seconds. Jump on the out-breath and open the Handkerchief, and it throws you into the air
-- A paper pattern map printed from the same data as the land, so the map cannot disagree with the country
+- A paper pattern map printed from the same data as the land, with a small picture of each landmark, so the map cannot disagree with the country
 - Sound made in the browser: teeth clicking by, wind through wool, breathing, and a small tune for each region
 
 `node tools/count-content.mjs` counts all of this from the data.
@@ -79,6 +79,7 @@ node tools/prove-crossings.mjs   proves 828 crossings
 node tools/play-check.mjs        plays it with real keys and a real mouse
 node tools/week-check.mjs        finishes every errand, sits out cold nights, reaches every ending
 node tools/capture.mjs           takes and measures the four screenshots
+node tools/look-around.mjs       lays many cameras on one moment side by side
 ```
 
 The browser tools use an installed Edge or Chrome.

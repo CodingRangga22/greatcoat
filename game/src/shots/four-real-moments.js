@@ -68,7 +68,7 @@ function noticeSomething(game, what) {
 }
 
 /** Behind her and a little to the right, so that the road, the fields and the red gorge share the frame. */
-const COVER_TRIPOD = ({ cart }) => ({ at: [cart.x + 2, closedLandHeight(cart.x, cart.z) + 7.8, cart.z + 16], to: [cart.x - 130, -90, -1960], fov: 57.5 });
+const COVER_TRIPOD = ({ cart }) => ({ at: [cart.x + 2, closedLandHeight(cart.x, cart.z) + 7.8, cart.z + 16], to: [cart.x - 62, -90, -1960], fov: 57.5 });
 
 const MAP_TRIPOD = (m) => ({ at: [m.x + 1.1, m.y + 2.3, m.z + 4.3], to: [m.x - 7.4, m.y + 1.6, m.z - 36], fov: 54 });
 const GLIDE_TRIPOD = (m) => ({ at: [m.x - 5.2, m.y + 5, m.z + 13.5], to: [m.x - 235, 0, 190], fov: 66 });
@@ -124,7 +124,7 @@ const MOMENTS = {
     noticeSomething(game, 'path');
     takeErrand(state, 'bite-lake');
     goTo(game, 40, 1500, Math.PI);
-    state.hour = 17.2;
+    state.hour = 16.7;
     state.mender.y = 600;
     walker.grounded = false;
     openHandkerchief(state, walker, glider);
