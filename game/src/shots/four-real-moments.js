@@ -1,11 +1,11 @@
 // The four pictures, each a real moment. The director plays the game to get there: it takes errands, does
 // them, rides Pulls, drives and glides through the same functions that the keys call, then stops the clock.
-import { nearestZip, placeAlongZip, zipById } from '../zips/12-zips.js';
+import { placeAlongZip, zipById } from '../zips/12-zips.js';
 import { THINGS_TO_NOTICE } from '../notice/72-things-to-notice.js';
-import { climbOntoThePull } from '../zips/ride-the-pull.js';
+import { crossingsOf } from '../zips/plank-bridges-where-roads-were-cut.js';
+import { climbOntoThePull, pullStands } from '../zips/ride-the-pull.js';
 import { openHandkerchief } from '../travel/glide-on-his-breath.js';
 import { errandInHand, takeErrand } from '../errands/doing-an-errand.js';
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { NO_WISH } from '../play/keys-and-mouse.js';
 import { doTheDeed } from '../play/doing-the-deed.js';
 import { air } from '../look/haze-between-planes.js';
@@ -66,8 +66,10 @@ function noticeSomething(game, what) {
   return game.state.noticed.includes(thing.id);
 }
 
-/** Behind her and a little to the right, so that the road, the fields and the red gorge share the frame. */
-const COVER_TRIPOD = ({ cart }) => ({ at: [cart.x + 3.6, closedLandHeight(cart.x, cart.z) + 7.5, cart.z + 17], to: [cart.x + 120, -100, -1960], fov: 61.5 });
+/** She sets off this far short of the lane, so as to be going fast when it is two seconds away. */
+const RUN_UP = 150;
+/** Behind the Pull, above and to the west of the torn edge, looking up the seam that is still shut to his whole face. */
+const COVER_TRIPOD = (p) => ({ at: [p.x - 18, p.y + 28, p.z + 63], to: [p.x + 145, -235, -1960], fov: 58 });
 
 const MAP_TRIPOD = (m) => ({ at: [m.x + 1.1, m.y + 2.3, m.z + 4.3], to: [m.x - 7.4, m.y + 1.6, m.z - 36], fov: 54 });
 /** Just far enough out to sea for the coat to fill the frame from cuff to cuff, with Dorrie and the whole of her
@@ -77,29 +79,26 @@ const GLIDE_TRIPOD = (m) => ({ at: [m.x + 6.25, m.y + 3.07, m.z + 11.60], to: [m
 const NIGHT_TRIPOD = (m) => ({ at: [4, m.y + 4.6, 262], to: [262, m.y + 44, -840], fov: 54 });
 
 const MOMENTS = {
-  /** Late afternoon at a good speed along the lip of the Long Zip, with a sack of his own wool for
-   *  the mill, which stands in plain sight. From here the three ways part at once. */
+  /** Late afternoon, on the Pull of the Long Zip, with a sack of his own wool for the mill. In two seconds it will cut
+   *  Hop Lane, where a carter has pulled up short, and Breast Pocket Town has come down to its edge to wave. */
   cover(game) {
-    const { state, reel } = game;
+    const { state, ride } = game;
     for (const id of FIRST_DAYS_WORK) doErrand(game, id);
     noticeSomething(game, 'path');
     takeErrand(state, 'mill-wool');
     doTheDeed(game, { deed: 'pick', step: errandInHand(state).step });
-    const start = { x: -96, z: -404 };
-    const near = nearestZip(start.x, start.z);
-    rideOpen(game, 'long', near.s + 100);
-    Object.assign(state.cart, { ...start, facing: Math.PI });
-    state.mender.mode = 'cart';
-    Object.assign(reel, { y: standingHeight(state.coat, start.x, start.z, 1000), vx: 0, vz: 0 });
+    const lane = crossingsOf('long').find((c) => c.road === 'hop');
+    rideOpen(game, 'long', lane.s - RUN_UP);
     state.hour = 16;
     state.chosenWay = 'through';
-    run(game, 3.1, { ahead: 1 });
-    run(game, 0.55, { ahead: 1, side: -1 });
+    climbOntoThePull(state, ride, zipById('long'));
+    ride.towsCart = true;
+    while (lane.s - state.coat.openMetres.long > ride.speed * 2) run(game, TICK, { ahead: 1 });
     state.seconds = 90;
     state.breathClock = 22;
     clearTheNews(game);
     game.taughtAll = true;
-    game.camera.tripod = COVER_TRIPOD(state);
+    game.camera.tripod = COVER_TRIPOD(pullStands(state, zipById('long')));
     game.camera.settled = false;
   },
 

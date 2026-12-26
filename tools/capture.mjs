@@ -1,14 +1,16 @@
 // Takes the four screenshots from the real game, measures each one, and lays them out as the judge sees them.
+// node tools/capture.mjs cover      only that one, with no contact sheet
 // node tools/capture.mjs            writes screenshots/*.jpg and tmp/contact-sheet.png, and prints a table
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { openGame, repository } from './drive-the-browser.mjs';
 import { measureInThePage, seenInThePage } from './measure-the-picture.mjs';
 
+const only = process.argv.slice(2);
 const LARGEST = 235 * 1024;
-const SHOTS = [['cover', '1-cover'], ['map', '2-map'], ['glide', '3-glide'], ['night', '4-night']];
+const SHOTS = [['cover', '1-cover'], ['map', '2-map'], ['glide', '3-glide'], ['night', '4-night']].filter(([moment]) => !only.length || only.includes(moment));
 /** What must be in plain sight in each picture, and where the world keeps it. */
 const LOOK_FOR = {
-  cover: [['pull', 'game.world.pulls.group.children[0]'], ['shepherd', 'game.world.neighbours.meshes[0]'], ['neighbour in green', 'game.world.neighbours.meshes[1]'], ['neighbour in plum', 'game.world.neighbours.meshes[2]'], ['sheep', 'game.world.sheep.mesh']],
+  cover: [['pull', 'game.world.pulls.group.children[0]'], ['dorrie', 'game.world.dorrie'], ['turf in the air', 'game.world.tearing.clods'], ['carter', 'game.world.carters.waiting'], ['people waving', 'game.world.townspeople.meshes[0][1]'], ['sheep', 'game.world.sheep.mesh']],
   night: [['eye', 'game.world.sleeper.userData.eye'], ['dorrie', 'game.world.dorrie']],
 };
 const folder = `${repository}/screenshots`;
@@ -53,14 +55,14 @@ async function layOut(taken) {
 }
 
 const taken = await Promise.all(SHOTS.map(take));
-const { means, glare } = await layOut(taken);
+const { means, glare } = only.length ? {} : await layOut(taken);
 const rows = [];
 const check = (what, value, passes) => rows.push([passes ? 'PASS' : 'FAIL', what, value]);
 const inside = (v, low, high) => v >= low && v <= high;
 for (const t of taken) {
   const m = t.measured;
   check(`${t.file} file size`, `${Math.round(statSync(`${folder}/${t.file}.jpg`).size / 1024)} KB at quality ${t.quality}`, statSync(`${folder}/${t.file}.jpg`).size <= LARGEST);
-  if (t.moment !== 'map') check(`${t.file} labels cover`, `${m.covered} %`, m.covered <= (t.moment === 'cover' ? 14 : 20));
+  if (t.moment !== 'map') check(`${t.file} labels cover`, `${m.covered} %`, m.covered <= (t.moment === 'cover' ? 13 : 20));
   check(`${t.file} smallest words`, `${m.smallest} px`, m.smallest >= 19.9);
   check(`${t.file} words of 40 px and over`, `${m.keyWords}: ${m.key.join(' | ')}`, m.keyWords <= 25);
   check(`${t.file} contrast`, `${m.contrast} (${m.faintest})`, m.contrast >= 3);
@@ -69,18 +71,25 @@ for (const t of taken) {
   check(`${t.file} drawing`, `${m.drawn.calls} calls, ${m.drawn.triangles} triangles`, m.drawn.calls < 350 && m.drawn.triangles < 1.2e6);
   rows.push(['    ', `${t.file} layout`, JSON.stringify({ moths: m.moths, mender: m.mender, face: m.face, horizon: m.horizon, names: m.names, areas: m.areas, strip: m.strip })]);
 }
-const cover = taken[0].measured;
-check('cover: Dorrie and the Reel', `${cover.menderTall} % of the height`, inside(cover.menderTall, 18, 24));
-check('cover: the face', `${cover.faceWide} % of the width`, inside(cover.faceWide, 26, 36));
-check('cover: horizon', `${cover.horizon} % from the top`, inside(cover.horizon, 34, 44));
-check('cover: the Pull in plain sight', `${taken[0].seen.pull.share} %`, taken[0].seen.pull.share >= 85);
-for (const who of ['shepherd', 'neighbour in green', 'neighbour in plum', 'sheep']) check(`cover: ${who}`, `${taken[0].seen[who].share} % seen, ${taken[0].seen[who].seen.n} points`, taken[0].seen[who].seen.n >= 250);
-const [glide, night] = [taken[2], taken[3]];
+const of = (moment) => taken.find((t) => t.moment === moment);
+if (of('cover')) checkTheCover(of('cover'));
+if (!only.length) checkTheRest();
+function checkTheCover({ measured: cover, seen }) {
+  check('cover: the face', `${cover.faceWide} % of the width`, inside(cover.faceWide, 26, 40));
+  check('cover: horizon', `${cover.horizon} % from the top`, inside(cover.horizon, 26, 44));
+  check('cover: the Pull in plain sight', `${seen.pull.share} %, ${seen.pull.tall} % of the height`, seen.pull.share >= 80 && seen.pull.tall >= 20);
+  check('cover: Dorrie on it', `${seen.dorrie.share} % seen, ${seen.dorrie.tall} % of the height`, seen.dorrie.share >= 80);
+  for (const [who, least] of [['turf in the air', 9000], ['carter', 500], ['people waving', 150], ['sheep', 250]]) check(`cover: ${who}`, `${seen[who].share} % seen, ${seen[who].seen.n} points`, seen[who].seen.n >= least);
+}
+
+function checkTheRest() {
+const [glide, night] = [of('glide'), of('night')];
 check('glide: landmarks named', glide.measured.names.join(', '), glide.measured.names.length >= 3);
 check('night: Dorrie', `${night.seen.dorrie.tall} % of the height, ${night.seen.dorrie.share} % seen`, night.seen.dorrie.tall >= 18 && night.seen.dorrie.share > 95 && night.measured.mender.bottom < 97 && night.measured.mender.right < 97);
 check('night: brightest patch above the middle', `eye ${glare.eye}, elsewhere ${glare.elsewhere}`, glare.eye > glare.elsewhere);
 const gaps = means.flatMap((a, i) => means.slice(i + 1).map((b) => Math.hypot(...a.map((v, k) => v - b[k]))));
 check('the four differ in colour', `${means.map((m) => `rgb(${m})`).join(' ')}, closest pair ${Math.round(Math.min(...gaps))} apart`, Math.min(...gaps) >= 18);
+}
 for (const [result, what, value] of rows) console.log(`${result}  ${what.padEnd(40)} ${value}`);
 const failed = rows.filter((r) => r[0] === 'FAIL').length;
 console.log(failed ? `${failed} FAILED` : 'ALL PASS');

@@ -10,6 +10,7 @@ import { label, show, write } from './label-maker.js';
 const AT_MOST = 3;
 const AT_MOST_IN_THE_AIR = 3;
 const AT_MOST_WHILE_CHOOSING = 1;
+const AT_MOST_ON_THE_PULL = 2;
 const TOO_NEAR = 70;
 const TOO_FAR = 1900;
 /** Metres of height for every metre away: less than this and there is nothing there to put a name to. */
@@ -141,7 +142,7 @@ export class LandmarkLabels {
         return d > TOO_NEAR && d < TOO_FAR && spot.z < 1 && Math.abs(spot.x) < 0.95 && spot.y < 0.9 && spot.y > (state.mender.mode === 'glide' ? -0.6 : -0.4) && (one.l.tall * innerHeight) / d > SMALLEST * innerHeight && inSight(state.coat, eye, one) && !this.hiddenBehind(one, eye, camera);
       }).sort((a, b) => a.score - b.score);
     }
-    const most = choice ? AT_MOST_WHILE_CHOOSING : state.mender.mode === 'glide' ? AT_MOST_IN_THE_AIR : AT_MOST;
+    const most = choice ? AT_MOST_WHILE_CHOOSING : state.mender.mode === 'glide' ? AT_MOST_IN_THE_AIR : state.mender.mode === 'pull' ? AT_MOST_ON_THE_PULL : AT_MOST;
     if (choosing) {
       for (const one of this.chosen) this.writeOut(one, state);
       // Labels are hung one after another, and which goes first can decide whether there is room for them all.
