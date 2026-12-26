@@ -7,7 +7,7 @@ import { mergeParts } from '../look/build-shapes.js';
 import { openGround } from '../look/woods-orchards-and-hedges.js';
 import { makePerson } from './people-of-the-country.js';
 
-const SEEN_FROM = 420;
+const SEEN_FROM = 260;
 const STROLL = 1.3;
 const ARM_LENGTH = 1.8;
 const GIVES_WAY = 6;

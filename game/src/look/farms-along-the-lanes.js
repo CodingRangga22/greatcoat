@@ -1,4 +1,4 @@
-// Farms and haystacks: a cottage every so often along the lanes, with smoke, stacks and somebody's washing.
+// Farms: a cottage every so often along the lanes, with a chimney, haystacks and somebody's washing.
 import * as THREE from 'three';
 import { regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
 import { ROADS } from '../routes/roads-cut-by-open-zips.js';

@@ -7,7 +7,7 @@ import { paint } from '../look/palette.js';
 const PUFFS = 300;
 const MARKS = 640;
 
-const DUST = { tape: '#f3e2b4', lane: '#f6ecd6', path: '#eee2c6', grass: '#e2d6a8', lining: '#d98a8a', water: '#e4f2f2', smoke: '#f4efe6' };
+const DUST = { tape: '#f3e2b4', lane: '#f6ecd6', path: '#eee2c6', grass: '#e2d6a8', lining: '#d98a8a', water: '#e4f2f2' };
 
 export class DustAndTracks {
   constructor(scene) {

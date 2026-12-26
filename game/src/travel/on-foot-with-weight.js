@@ -70,8 +70,9 @@ export function walkWithWeight(state, walker, wish, heading, dt) {
     walker.vz = (m.z - oldZ) / dt;
   }
   let now = standingHeight(state.coat, m.x, m.z, m.y + (walker.climbing ? 2 : 0));
-  if (waterOver(state, m.x, m.z, now) > TOO_DEEP) {
-    // Too deep and far too cold: back to the shallows.
+  const deep = waterOver(state, m.x, m.z, now);
+  if (deep > TOO_DEEP && deep >= waterOver(state, oldX, oldZ, standingHeight(state.coat, oldX, oldZ, m.y))) {
+    // Too deep and far too cold: back to the shallows. Out of the deep she may always go.
     m.x = oldX;
     m.z = oldZ;
     walker.vx *= -0.3;

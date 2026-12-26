@@ -20,6 +20,7 @@ import { aMothEatsTheRoad } from '../night/a-moth-eats-the-road.js';
 import { closeItOrLeaveIt } from '../night/close-it-or-leave-it.js';
 import { doTheDeed } from './doing-the-deed.js';
 import { NO_WISH } from './keys-and-mouse.js';
+import { standingHeight } from './solid-things.js';
 import { writeItDown } from './save-and-carry-on.js';
 import { whatIsInReach } from './what-is-in-reach.js';
 import { whereToNext } from './where-to-next.js';
@@ -205,11 +206,18 @@ export class Game {
       this.lastDry = { x: m.x, z: m.z, y: m.y };
       return;
     }
-    if ((metresInsideTheCoat(m.x, m.z) > -4 && !deep) || !this.lastDry) return;
-    Object.assign(m, this.lastDry);
+    if (metresInsideTheCoat(m.x, m.z) > -4 && !deep) return;
+    Object.assign(m, this.lastDry ?? this.nearestStop(m));
     Object.assign(walker, { vx: 0, vz: 0, vy: 0 });
     this.camera.jumpBehind(m.facing);
     this.news.say('WET THROUGH', 'somebody fished you out with a hook', 'small');
+  }
+
+  /** Somewhere dry, for a game that was closed while she was out over the water. */
+  nearestStop({ x, z }) {
+    const away = (l) => Math.hypot(l.stop[0] - x, l.stop[1] - z);
+    const [sx, sz] = LANDMARKS.reduce((a, b) => (away(b) < away(a) ? b : a)).stop;
+    return { x: sx, z: sz, y: standingHeight(this.state.coat, sx, sz, 1000) };
   }
 
   kickUpDust(dt) {

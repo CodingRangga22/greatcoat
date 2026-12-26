@@ -1,5 +1,5 @@
 // What you are travelling on: tape, lane, grass, a noticed path, satin or water. Speed and grip follow.
-import { landRise } from '../coat/he-breathes-and-the-land-rises.js';
+import { RISE, landRise } from '../coat/he-breathes-and-the-land-rises.js';
 import { openedPaths } from '../notice/noticing-opens-the-map.js';
 import { nearestZip } from '../zips/12-zips.js';
 import { GORGE, howOpen, inTheLining } from '../zips/unzip-the-land-to-get-through.js';
@@ -49,9 +49,13 @@ export function surfaceUnder(state, x, y, z) {
   return 'grass';
 }
 
-/** Metres of water over the ground here. In an open zip it is dry, however low that lies. */
-export function waterOver(state, x, z, ground) {
+/** The same when he has breathed right out and the sea stands highest. */
+export const waterAtItsHighest = (state, x, z, ground) => waterOver(state, x, z, ground, -RISE);
+
+/** Metres of water over the ground here. In an open zip it is dry, however low that lies. With `rise` the sea is
+ *  taken to stand where it would at that point of his breath, rather than where it is now. */
+export function waterOver(state, x, z, ground, rise = landRise(state.breathClock)) {
   const near = nearestZip(x, z);
   if (near && Math.abs(near.across) < GORGE.halfWidth + 4 && howOpen(state.coat.openMetres[near.zip.id], near.s) > 0 && ground < closedLandHeight(x, z) - 0.5) return 0;
-  return Math.max(0, waterLevelAt(x, z, landRise(state.breathClock)) - ground);
+  return Math.max(0, waterLevelAt(x, z, rise) - ground);
 }

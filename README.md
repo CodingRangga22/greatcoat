@@ -38,6 +38,7 @@ No choice can strand you. `node tools/prove-crossings.mjs` checks every pair of 
 - Four ways to travel: on foot, the Reel (a cotton-reel cart with weight on slopes), a Pull, and a Handkerchief that glides on his breath
 - He breathes every 40 seconds. Jump on the out-breath and open the Handkerchief, and it throws you into the air
 - A paper pattern map printed from the same data as the land, with a small picture of each landmark, so the map cannot disagree with the country
+- Shepherds, flocks and neighbours out walking by day, who make room for the cart
 - Sound made in the browser: teeth clicking by, wind through wool, breathing, and a small tune for each region
 
 `node tools/count-content.mjs` counts all of this from the data.
@@ -78,6 +79,8 @@ node tools/count-content.mjs     counts the content from its data
 node tools/prove-crossings.mjs   proves 828 crossings
 node tools/play-check.mjs        plays it with real keys and a real mouse
 node tools/week-check.mjs        finishes every errand, sits out cold nights, reaches every ending
+node tools/play-the-endings.mjs  earns each of the three endings from a cleared save, at two window sizes
+node tools/try-to-break-it.mjs   crosses every zip, shuts zips on the cart, goes to sea, presses keys at random
 node tools/capture.mjs           takes and measures the four screenshots
 node tools/look-around.mjs       lays many cameras on one moment side by side
 node tools/tour.mjs              shows 12 places at four hours of the day in one grid
