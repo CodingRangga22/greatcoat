@@ -43,6 +43,8 @@ export class BannerAndNews {
   standing(state, plan) {
     const m = state.mender;
     if (m.mode === 'glide' && plan.crossable === LANDMARKS.length && m.y - groundHeight(state.coat, m.x, m.z) > HIGH_ENOUGH_TO_SEE) return { line: `${wholeCoat} KM², ALL OF IT CROSSABLE`, more: '', kind: 'wide' };
+    // Half of the rule is enough for somebody who is in the middle of doing the other half.
+    if (state.seconds < LEARNING_SECONDS && m.mode === 'pull') return { line: 'THE COUNTRY IS A COAT.', more: '', kind: 'rule' };
     if (state.seconds < LEARNING_SECONDS) return { line: 'THE COUNTRY IS A COAT.\nUNZIP IT TO GET THROUGH.', more: '', kind: 'rule' };
     return null;
   }

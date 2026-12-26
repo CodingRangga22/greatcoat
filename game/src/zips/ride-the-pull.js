@@ -26,7 +26,7 @@ export function pullInReach(state, x, z) {
   for (const zip of ZIPS) {
     const p = pullStands(state, zip);
     const away = Math.hypot(p.x - x, p.z - z);
-    if (away < REACH && (!best || away < best.away)) best = { zip, away, jammed: state.jammedZips.includes(zip.id) };
+    if (away < REACH && (!best || away < best.away)) best = { zip, away, jammed: state.jammedZips.includes(zip.id), sewn: state.coat.sewn[zip.id] ?? null };
   }
   return best;
 }

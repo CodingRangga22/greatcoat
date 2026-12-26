@@ -1,5 +1,5 @@
 // Three ways to wherever you are going, worked out from the coat as it is this minute:
-// 1 OVER leaves the coat alone, 2 THROUGH rides a zip, 3 ROUND goes past something nobody has noticed yet.
+// 1 OVER leaves the coat alone, 2 THROUGH rides a zip or uses one that is sewn open, 3 ROUND goes past something nobody has noticed yet.
 import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
 import { THINGS_TO_NOTICE } from '../notice/72-things-to-notice.js';
 import { furthestPull } from '../zips/unzip-the-land-to-get-through.js';
@@ -25,7 +25,7 @@ function goOver(graph, state, from, goal, by) {
     if (search.best[goal] < Infinity) {
       const legs = legsTo(graph, search, goal);
       const shut = state.shutRoads.length ? 'goes round the shut road' : 'cuts nothing';
-      return { way: 'over', seconds: search.best[goal], warmth: 0, legs, consequence: climbing ? 'climbs in and out of the gap' : shut, search };
+      return { way: 'over', seconds: search.best[goal], warmth: 0, legs, climbs: climbing, consequence: climbing ? 'climbs in and out of the gap' : shut, search };
     }
   }
   return null;
@@ -39,7 +39,7 @@ function goThrough(graph, state, from, goal, by) {
   const offer = (o) => { if (!best || o.guess < best.guess) best = o; };
 
   for (const zip of ZIPS) {
-    if (state.jammedZips.includes(zip.id)) continue;
+    if (state.jammedZips.includes(zip.id) || state.coat.sewn[zip.id]) continue;
     const now = state.coat.openMetres[zip.id];
     const wait = besideThePull(zip, now);
     let boarding = Infinity;
@@ -59,7 +59,7 @@ function goThrough(graph, state, from, goal, by) {
   }
   const usesLining = legsTo(graph, here, goal).some((l) => l.kind === 'lining');
   if (usesLining && (!best || here.best[goal] < best.guess)) {
-    return { way: 'through', seconds: here.best[goal], warmth: 0, legs: legsTo(graph, here, goal), consequence: 'the Lining is open already', ride: null };
+    return { way: 'through', seconds: here.best[goal], warmth: 0, legs: legsTo(graph, here, goal), consequence: legsTo(graph, here, goal).some((l) => state.coat.sewn[l.zip] === 'open') ? 'a road that you sewed yourself' : 'the Lining is open already', ride: null };
   }
   if (!best) return null;
 
@@ -94,7 +94,7 @@ function stretchesTo(search, place) {
 /** 3 ROUND: another road for another reason. Every stretch that OVER uses is made to look slow, so that this
  *  really parts from it, and then it goes past the handiest thing that nobody has noticed. */
 function goRound(graph, state, from, goal, over, by) {
-  const how = { by, lining: false, climbing: over.consequence.startsWith('climbs') };
+  const how = { by, lining: false, climbing: over.climbs };
   const looksSlow = new Map(stretchesTo(over.search, goal).map((e) => [e, secondsNow(graph, e, state, how) * SHUN]));
   const out = timesFrom(graph, from, state, how, looksSlow);
   const home = timesFrom(graph, goal, state, how, looksSlow);
@@ -112,7 +112,7 @@ function goRound(graph, state, from, goal, over, by) {
   const seconds = stretches.reduce((sum, e) => sum + secondsNow(graph, e, state, how), 0);
   if (seconds < over.seconds + 1) return null;
   const back = legsTo(graph, home, best.i).reverse().map((l) => ({ ...l, ax: l.bx, az: l.bz, bx: l.ax, bz: l.az }));
-  return { way: 'round', seconds, warmth: 0, legs: [...legsTo(graph, out, best.i), ...back], consequence: `passes ${best.thing.seen}`, thing: best.thing.id };
+  return { way: 'round', seconds, warmth: 0, legs: [...legsTo(graph, out, best.i), ...back], consequence: `passes ${best.thing.seen}`, thing: best.thing.id, sign: best.thing.sign };
 }
 
 /** The answer to "how do I get there?" for one goal, or for a goal somewhere loose on the land. */

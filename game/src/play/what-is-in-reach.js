@@ -3,6 +3,7 @@
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { BUTTONS } from '../zips/buttons-bridge-the-gap.js';
 import { pullInReach } from '../zips/ride-the-pull.js';
+import { whyNotSewn } from '../zips/sew-it-open-or-shut-for-good.js';
 import { frostIsNear } from '../story/five-days-to-first-frost.js';
 import { holeInReach } from '../night/a-moth-eats-the-road.js';
 import { errandsOnOffer, deedInReach, facingTheRightWay } from '../errands/doing-an-errand.js';
@@ -28,7 +29,7 @@ export function whatIsInReach(state, look) {
   if (hole) return { deed: 'stitch', say: 'stitch the hole', hole };
   if (mode === 'cart' && state.cart.speed > 6) return null;
   const pull = pullInReach(state, x, z);
-  if (pull) return pull.jammed ? { deed: 'jammed', say: `${pull.zip.name} is jammed until dawn` } : { deed: 'ride', say: `ride ${pull.zip.name}`, zip: pull.zip };
+  if (pull && !pull.sewn) return pull.jammed ? { deed: 'jammed', say: `${pull.zip.name} is jammed until dawn` } : { deed: 'ride', say: `ride ${pull.zip.name}`, zip: pull.zip };
   const here = landmarkHere(x, z, TALKING_DISTANCE);
   if (here?.id === 'chin' && frostIsNear(state)) return { deed: 'decide', say: 'decide how the week ends' };
   if (here && !state.errand && errandsOnOffer(state).length) return { deed: 'talk', say: here.id === 'market' ? 'talk to Mrs Placket' : 'ask what wants doing', landmark: here };
@@ -38,4 +39,12 @@ export function whatIsInReach(state, look) {
   const button = BUTTONS.find((b) => !state.coat.buttons[b.id] && Math.hypot(b.x - x, b.z - z) < BUTTON_REACH);
   if (button) return { deed: 'button up', say: `do up ${button.name}`, button };
   return null;
+}
+
+/** The zip that she could sew for good from where she stands: the F key, beside whatever E would do. */
+export function zipToSew(state) {
+  const { x, z, mode } = state.mender;
+  if (mode === 'pull' || mode === 'glide' || (mode === 'cart' && state.cart.speed > 6)) return null;
+  const pull = pullInReach(state, x, z);
+  return pull && !whyNotSewn(state, pull.zip.id) ? pull.zip : null;
 }

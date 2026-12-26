@@ -2,13 +2,14 @@
 import { landmarkById } from '../landmarks/24-landmarks.js';
 import { ERRANDS, errandById } from './36-errands.js';
 import { stepsOf } from './errand-kinds.js';
+import { moreErrandsOnOffer } from '../towns/what-towns-give-and-say.js';
 import { payFor } from './rewards-and-upgrades.js';
 
 const OFFERED_AT_ONCE = 3;
 
 /** The next few errands not yet done. A button that is done up already needs nobody. */
 export function errandsOnOffer(state) {
-  return ERRANDS.filter((e) => !state.errandsDone.includes(e.id)).slice(0, OFFERED_AT_ONCE);
+  return ERRANDS.filter((e) => !state.errandsDone.includes(e.id)).slice(0, OFFERED_AT_ONCE + moreErrandsOnOffer(state));
 }
 
 export function takeErrand(state, id) {

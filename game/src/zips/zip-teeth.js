@@ -35,6 +35,7 @@ export function buildZipTeeth() {
   const xAxis = new THREE.Vector3();
   const zAxis = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
+  const standing = new THREE.Vector3();
 
   // Each zip is cut into lengths, so that only the teeth beside you are the finely made ones.
   const rows = ZIPS.flatMap((zip) => {
@@ -61,7 +62,12 @@ export function buildZipTeeth() {
     // The head points back towards the seam.
     xAxis.set(p.tz * side, 0, -p.tx * side);
     zAxis.crossVectors(xAxis, up);
-    matrix.makeBasis(xAxis, up, zAxis);
+    // In the fold each springs up and back as it lets go of its neighbour.
+    const sprung = 4 * open * (1 - open);
+    xAxis.multiplyScalar(Math.cos(sprung * 1.1)).setY(Math.sin(sprung * 1.1));
+    standing.crossVectors(zAxis, xAxis).normalize();
+    const size = 1 + sprung * 0.7;
+    matrix.makeBasis(xAxis.multiplyScalar(size), standing.multiplyScalar(size), zAxis.multiplyScalar(size));
     matrix.setPosition(x, closedLandHeight(x, z) - dropIntoTheLining(side * (GORGE.halfWidth * open + 1), open) - 0.15, z);
     row.mesh.setMatrixAt((n - row.from) * 2 + (side > 0 ? 1 : 0), matrix);
   }

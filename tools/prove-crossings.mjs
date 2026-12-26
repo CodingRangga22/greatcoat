@@ -1,14 +1,25 @@
-// Proves that the whole country can be crossed: every pair of landmarks, in three states of the coat, each
+// Proves that the whole country can be crossed: every pair of landmarks, in five states of the coat, each
 // solved by the game's own planner and then walked step by step to check that no leg is wet or cut.
 import { LANDMARKS, landmarkById } from '../game/src/landmarks/24-landmarks.js';
 import { ZIPS } from '../game/src/zips/12-zips.js';
 import { allZipsShut, furthestPull, openZipBetween } from '../game/src/zips/unzip-the-land-to-get-through.js';
 import { TravelGraph, dryWalk, legsTo, timesFrom } from '../game/src/routes/travel-graph.js';
 import { newGame } from '../game/src/play/state-of-the-game.js';
+import { sewForGood, sewnPullsRunHome } from '../game/src/zips/sew-it-open-or-shut-for-good.js';
+import { townsLayPlanks } from '../game/src/zips/plank-bridges-where-roads-were-cut.js';
 import { metresInsideTheCoat } from '../game/src/coat/the-country-is-a-coat.js';
 
 const graph = new TravelGraph();
 const allFastened = (state) => { for (const id of Object.keys(state.coat.buttons)) state.coat.buttons[id] = true; };
+
+/** Sews all twelve one way by the game's own rules, lets the Pulls run home, and waits for the morning. */
+function sewEveryZip(fate) {
+  const state = newGame();
+  for (const zip of ZIPS) if (!sewForGood(state, zip.id, fate)) throw new Error(`${zip.name} would not be sewn ${fate}`);
+  while (sewnPullsRunHome(state.coat, 1).length);
+  townsLayPlanks(state.coat);
+  return state;
+}
 
 export const COAT_STATES = {
   'all shut': () => {
@@ -27,6 +38,8 @@ export const COAT_STATES = {
     for (const zip of ZIPS) state.coat.openMetres[zip.id] = furthestPull(zip);
     return state;
   },
+  'all twelve sewn open': () => sewEveryZip('open'),
+  'all twelve sewn shut': () => sewEveryZip('shut'),
 };
 
 /** Walks a solved journey and returns what is wrong with it, or null. */
@@ -41,7 +54,7 @@ function faultIn(legs, state, a, b) {
     }
     if (l.kind === 'grass' && !dryWalk(l.ax, l.az, l.bx, l.bz)) return 'a leg is wet or too steep';
     if (metresInsideTheCoat(l.bx, l.bz) < 0) return 'a leg leaves the coat';
-    if (!state.climbed && openZipBetween(state.coat, l.ax, l.az, l.bx, l.bz)) return 'a leg crosses an open zip';
+    if (!state.climbed && openZipBetween(state.coat, l.ax, l.az, l.bx, l.bz, l.road)) return 'a leg crosses an open zip';
   }
   return Math.hypot(at[0] - b.stop[0], at[1] - b.stop[1]) < 1 ? null : 'it stops short';
 }

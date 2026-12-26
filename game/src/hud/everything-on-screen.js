@@ -7,6 +7,7 @@ import { TaskCard } from './task-card.js';
 import { SpeedReading } from './speed-reading.js';
 import { ThreeWaysCard } from './three-ways-card.js';
 import { WhatThePullIsFor } from './what-the-pull-is-for.js';
+import { WhatThePullIsAboutToDo } from './what-the-pull-is-about-to-do.js';
 import { WarmthAsAZip } from './warmth-as-a-zip.js';
 
 export class EverythingOnScreen {
@@ -19,8 +20,9 @@ export class EverythingOnScreen {
     this.map = new ButtonMinimap(hud, pattern, () => press('map'));
     this.speed = new SpeedReading(hud);
     this.strip = new CounterStrip(hud);
-    this.prompt = new KeyPrompt(hud, () => press('use'));
+    this.prompt = new KeyPrompt(hud, () => press('use'), () => press('sew'));
     this.pull = new WhatThePullIsFor(hud);
+    this.riding = new WhatThePullIsAboutToDo(hud);
     this.names = new LandmarkLabels(hud);
   }
 
@@ -35,6 +37,7 @@ export class EverythingOnScreen {
     this.strip.update(state);
     this.prompt.update(game, dt);
     this.pull.update(game, camera.lens);
+    this.riding.update(game, camera.lens);
     this.names.update(state, camera.lens, Boolean(pages.current), Boolean(game.dilemma), dt);
     this.hud.classList.toggle('map-open', pages.current === 'map');
     pages.update(dt);

@@ -9,7 +9,7 @@ const WORTH_ASKING = 60;
 
 export function closeItOrLeaveIt(state) {
   if (!isNight(state.hour) || state.leftOpenOn === state.day || state.closing || state.mender.mode === 'pull') return null;
-  const open = ZIPS.filter((z) => state.coat.openMetres[z.id] > WORTH_ASKING && !state.jammedZips.includes(z.id));
+  const open = ZIPS.filter((z) => state.coat.openMetres[z.id] > WORTH_ASKING && !state.jammedZips.includes(z.id) && !state.coat.sewn[z.id]);
   if (!open.length) return null;
   const { x, z } = state.mender;
   const priced = open.map((zip) => {

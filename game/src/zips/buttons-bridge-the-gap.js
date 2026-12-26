@@ -21,9 +21,9 @@ export const BUTTONS = BUTTON_ROW.map(([id, name, z]) => {
 
 export const buttonById = (id) => BUTTONS.find((b) => b.id === id);
 
-/** On the first morning four of the nine are done up. The other five are somebody's errand. */
+/** On the first morning three of the nine are done up. Five are somebody's errand, and one is for whoever passes. */
 export function buttonsOnTheFirstMorning() {
-  const done = new Set(['collar-stud', 'second', 'belt', 'hem']);
+  const done = new Set(['collar-stud', 'belt', 'hem']);
   return Object.fromEntries(BUTTONS.map((b) => [b.id, done.has(b.id)]));
 }
 
@@ -41,5 +41,5 @@ export function strapHeightAt(coat, s, across, land) {
 
 /** Each fastened button over an open stretch keeps 6 in every 100 of the cold out. */
 export function buttonsHoldingTheColdBack(coat) {
-  return BUTTONS.filter((b) => coat.buttons[b.id] && coat.openMetres.long > b.s).length;
+  return coat.sewn.long ? 0 : BUTTONS.filter((b) => coat.buttons[b.id] && coat.openMetres.long > b.s).length;
 }

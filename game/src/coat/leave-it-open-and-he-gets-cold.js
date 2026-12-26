@@ -1,7 +1,8 @@
 // The price of an open zip. Every open metre lets the cold in, most of all at night. A buttoned gap is
-// warmer than a bare one, and a coat shut by day warms him up again.
+// warmer than a bare one, and a coat shut by day warms him up again, as far as the coat she has sewn allows.
 import { buttonsHoldingTheColdBack } from '../zips/buttons-bridge-the-gap.js';
 import { openMetresOfCoat } from '../zips/unzip-the-land-to-get-through.js';
+import { warmestHeCanBe } from '../zips/sew-it-open-or-shut-for-good.js';
 import { clamp } from './smooth-maths.js';
 
 export const NIGHT_FROM = 20;
@@ -41,6 +42,6 @@ export function warmthLostByDawn(coat, metres, hour, lining = 1) {
 export function chillOrWarmHim(state, hours) {
   const lining = state.upgrades.includes('interlining') ? 0.75 : 1;
   const before = state.warmth;
-  state.warmth = clamp(before - warmthLostPerHour(state.coat, state.hour, lining) * hours, 0, 100);
+  state.warmth = clamp(before - warmthLostPerHour(state.coat, state.hour, lining) * hours, 0, warmestHeCanBe(state.coat));
   return { before, after: state.warmth };
 }

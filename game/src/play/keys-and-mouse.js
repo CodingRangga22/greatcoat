@@ -4,7 +4,7 @@ const HELD = {
   hurry: ['ShiftLeft', 'ShiftRight'], jump: ['Space'], lookLeft: ['Comma'], lookRight: ['Period'],
 };
 const PRESSED = {
-  KeyE: 'use', Space: 'jump', KeyM: 'map', KeyR: 'whistle', KeyJ: 'errands', KeyH: 'help', KeyP: 'pause', Escape: 'close',
+  KeyE: 'use', KeyF: 'sew', Space: 'jump', KeyM: 'map', KeyR: 'whistle', KeyJ: 'errands', KeyH: 'help', KeyP: 'pause', Escape: 'close',
   Digit1: 'way1', Digit2: 'way2', Digit3: 'way3', Digit4: 'way4', Digit5: 'way5', Digit6: 'way6', Digit7: 'way7', Digit8: 'way8', Digit9: 'way9', KeyN: 'sound', KeyC: 'lookAhead', Enter: 'use',
 };
 

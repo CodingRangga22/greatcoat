@@ -5,6 +5,9 @@ import { UPGRADES, buyUpgrade } from '../errands/rewards-and-upgrades.js';
 import { clockFace } from '../play/hours-go-by.js';
 import { errandInHand, errandsOnOffer, takeErrand } from '../errands/doing-an-errand.js';
 import { progressOf } from './counter-strip.js';
+import { PINS_FROM_A_JOINED_TOWN } from '../errands/rewards-and-upgrades.js';
+import { townOfErrand, townOfLandmark, wordFromTheTown } from '../towns/what-towns-give-and-say.js';
+import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { label, write } from './label-maker.js';
 
 const AT_THE_MARKET = 40;
@@ -26,13 +29,21 @@ export function errandsPage(card, game, pages) {
     node.addEventListener('click', act);
   };
 
+  // Whoever is here says first how the town stands, since that is all that anybody here talks about.
+  const here = LANDMARKS.find((l) => Math.hypot(l.stop[0] - state.mender.x, l.stop[1] - state.mender.z) < AT_THE_MARKET);
+  if (here) {
+    const word = wordFromTheTown(state, townOfLandmark(here.id));
+    const node = label(card, `town ${word.joined ? 'joined' : 'cut-off'}`);
+    write(label(node, 'stands', 'b'), word.line);
+    write(label(node, 'says', 'span'), ` “${word.says}”`);
+  }
   const now = errandInHand(state);
   write(label(card, 'heading'), now ? 'In hand' : 'What wants doing');
   if (now) {
     write(label(card, 'quote'), `${now.errand.title}. ${now.errand.who}: “${now.errand.says}”`);
   } else {
     for (const errand of errandsOnOffer(state)) {
-      row(errand.title, `${errand.who}: “${errand.says}”`, `${ERRAND_KINDS[errand.kind].name}, by ${clockFace(errand.by)}, ${errand.pins} pins`, () => {
+      row(errand.title, `${errand.who}: “${errand.says}”`, `${ERRAND_KINDS[errand.kind].name}, by ${clockFace(errand.by)}, ${errand.pins + (state.joined.includes(townOfErrand(errand).id) ? PINS_FROM_A_JOINED_TOWN : 0)} pins`, () => {
         takeErrand(state, errand.id);
         state.pinned = null;
         game.news.say(errand.title.toUpperCase(), 'three ways to go, each with its price', 'good');

@@ -22,7 +22,11 @@ import { doTheDeed } from './doing-the-deed.js';
 import { NO_WISH } from './keys-and-mouse.js';
 import { standingHeight } from './solid-things.js';
 import { writeItDown } from './save-and-carry-on.js';
-import { whatIsInReach } from './what-is-in-reach.js';
+import { whatIsInReach, zipToSew } from './what-is-in-reach.js';
+import { sewnPullsRunHome } from '../zips/sew-it-open-or-shut-for-good.js';
+import { townsLayPlanks } from '../zips/plank-bridges-where-roads-were-cut.js';
+import { TOWNS, townById } from '../towns/8-towns-one-in-each-region.js';
+import { townsWonAndLost } from '../towns/joined-or-cut-off.js';
 import { whereToNext } from './where-to-next.js';
 
 const VISIT = 34;
@@ -53,6 +57,8 @@ export class Game {
     this.busy = null;
     this.coming = null;
     this.reach = null;
+    this.sewable = null;
+    this.joinedBefore = null;
     this.saving = true;
     if (state.mender.mode === 'pull' || state.mender.mode === 'glide') state.mender.mode = 'foot';
     this.camera.jumpBehind(state.mender.facing);
@@ -86,6 +92,8 @@ export class Game {
         const [line, more] = dawnNews(e.day);
         news.say(line, e.opened.length ? `${e.opened.join(' and ')} open again. ${more}` : more, 'good', 9);
         sound.play('dawn');
+        const laid = townsLayPlanks(state.coat);
+        if (laid.length) news.say(laid.length > 1 ? `${laid.length} BRIDGES WERE LAID IN THE NIGHT` : `${laid[0].name.toUpperCase()} HAS A BRIDGE`, 'planks, bunting, and carts before breakfast', 'good', 8);
         this.keep();
       } else if (e.kind === 'hour') {
         const bored = bodkinGetsBored(state, e.hour);
@@ -96,6 +104,32 @@ export class Game {
         }
       }
     }
+  }
+
+  /** The towns notice before you do. The first answer of a morning is only how things stand. */
+  hearFromTheTowns() {
+    const { joined } = this.state;
+    const before = this.joinedBefore;
+    this.joinedBefore = joined;
+    if (!before || joined.join() === before.join()) return;
+    const { won, lost } = townsWonAndLost(before, joined);
+    const count = `${joined.length} of ${TOWNS.length} towns joined`;
+    if (lost.length) this.news.say(lost.length > 1 ? `${lost.length} TOWNS ARE CUT OFF` : `${townById(lost[0]).name.toUpperCase()} IS CUT OFF`, count, 'cold', 8);
+    if (won.length) {
+      this.news.say(won.length > 1 ? `${won.length} TOWNS ARE JOINED` : `${townById(won[0]).name.toUpperCase()} IS JOINED`, count, 'good', 8);
+      this.sound.play('arrive');
+    }
+  }
+
+  /** Opens the choice at a Pull, and asks the towns what each half of it would mean to them. */
+  thinkAboutSewing(zip) {
+    this.sewing = zip.id;
+    this.ifSewn = null;
+    this.pages.open('sew');
+    this.plan.askTheTowns(this.state, zip.id).then((ifSewn) => {
+      this.ifSewn = ifSewn;
+      if (this.pages.current === 'sew') this.pages.write();
+    });
   }
 
   arrive() {
@@ -124,6 +158,8 @@ export class Game {
       else if (tap === 'use' && !this.busy) {
         if (this.reach) doTheDeed(this, this.reach);
         this.reach = null;
+      } else if (tap === 'sew') {
+        if (this.sewable && !this.busy) this.thinkAboutSewing(this.sewable);
       } else if (tap === 'map' || tap === 'errands' || tap === 'help' || tap === 'pause') this.pages.open(tap);
       else if (tap === 'sound') this.sound.toggle();
       else if (tap === 'close') this.pages.open('pause');
@@ -173,6 +209,7 @@ export class Game {
     this.stayOutOfTheSea();
     this.speed = Math.hypot(m.x - wasX, m.z - wasZ) / dt;
 
+    this.runningHome = sewnPullsRunHome(state.coat, dt);
     this.hearTheNews(letTheHoursGoBy(state, dt));
     this.arrive();
     const look = this.look;
@@ -187,7 +224,9 @@ export class Game {
     this.dilemma = closeItOrLeaveIt(state);
     state.goal = whereToNext(state);
     if (this.plan.keepUpWith(state, dt)) this.waysChanged?.(this.plan.ways);
+    if (this.plan.towns.answered) this.hearFromTheTowns();
     this.reach = whatIsInReach(state, look);
+    this.sewable = zipToSew(state);
     this.camera.follow(state, this.pages.current ? NO_WISH : wish, this.speed, dt, state.seconds, this.pages.current === 'map');
     this.kickUpDust(dt);
     if ((this.sinceKept += dt) > SAVE_EVERY) {
@@ -223,6 +262,7 @@ export class Game {
   kickUpDust(dt) {
     const { state, world, reel, walker } = this;
     if (!world) return;
+    if (state.mender.mode === 'pull') world.tearing.raiseDust(world.dust, state, this.ride, dt);
     const c = state.cart;
     if (c.speed > 1 && reel.grounded && reel.y) {
       world.dust.kickUp(c.x, reel.y, c.z, c.facing, c.speed, reel.slide, reel.surface, dt, state.seconds);

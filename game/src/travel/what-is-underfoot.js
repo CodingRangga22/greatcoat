@@ -1,4 +1,5 @@
 // What you are travelling on: tape, lane, grass, a noticed path, satin or water. Speed and grip follow.
+import { planksCarry } from '../zips/plank-bridges-where-roads-were-cut.js';
 import { RISE, landRise } from '../coat/he-breathes-and-the-land-rises.js';
 import { openedPaths } from '../notice/noticing-opens-the-map.js';
 import { nearestZip } from '../zips/12-zips.js';
@@ -39,10 +40,15 @@ export function roadUnder(x, z) {
   return best;
 }
 
+/** A road that an open zip has swallowed is gone, unless the towns have laid planks for it. */
+function roadIsGone(coat, road, x, z) {
+  return roadSwallowedAt(coat, x, z) && !planksCarry(coat, road.id, nearestZip(x, z).zip.id);
+}
+
 export function surfaceUnder(state, x, y, z) {
   if (inTheLining(state.coat, x, z, y)) return 'lining';
   const near = roadUnder(x, z);
-  if (near && near.away < (near.road.kind === 'tape' ? 6.6 : 4.6) && !state.shutRoads.includes(near.road.id) && !roadSwallowedAt(state.coat, x, z)) return near.road.kind;
+  if (near && near.away < (near.road.kind === 'tape' ? 6.6 : 4.6) && !state.shutRoads.includes(near.road.id) && !roadIsGone(state.coat, near.road, x, z)) return near.road.kind;
   for (const { thing, landmark } of openedPaths(state)) {
     if (offPiece({ ax: thing.x, az: thing.z, bx: landmark.stop[0], bz: landmark.stop[1] }, x, z) < 3.4) return 'path';
   }

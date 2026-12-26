@@ -12,10 +12,18 @@ export function writeItDown(state) {
   }
 }
 
+/** A week begun before she took to sewing zips for good has none sewn. */
+function bringUpToDate(kept) {
+  kept.coat.sewn ??= {};
+  kept.coat.bridged ??= [];
+  kept.joined ??= [];
+  return kept;
+}
+
 export function whereWeLeftOff() {
   try {
     const kept = JSON.parse(localStorage.getItem(PLACE));
-    return kept?.version === VERSION && !kept.ending ? kept : null;
+    return kept?.version === VERSION && !kept.ending ? bringUpToDate(kept) : null;
   } catch {
     return null;
   }

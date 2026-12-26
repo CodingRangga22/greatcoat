@@ -1,5 +1,5 @@
 // Bodkin, the other mender. He is eleven. Twice a day he rides somebody's zip open to see what is inside,
-// and then goes off to look at something else. The metres he leaves open are yours to shut.
+// and then goes off to look at something else. The metres he leaves open are yours to shut. He cannot undo red thread.
 import { ZIPS } from '../zips/12-zips.js';
 import { furthestPull } from '../zips/unzip-the-land-to-get-through.js';
 import { besideThePull } from '../routes/travel-graph.js';
@@ -15,7 +15,7 @@ export function bodkinGetsBored(state, hour) {
   if (state.day < 2 || state.ending || !HOURS_HE_IS_BORED.includes(hour)) return null;
   const dice = seededDice(state.seed * 577 + state.day * 13 + hour);
   const choices = ZIPS.filter((z) => {
-    if (z.id === 'long' || state.coat.openMetres[z.id] > 40) return false;
+    if (z.id === 'long' || state.coat.sewn[z.id] || state.coat.openMetres[z.id] > 40) return false;
     const at = besideThePull(z, 0);
     return Math.hypot(at.x - state.mender.x, at.z - state.mender.z) > NOT_WHILE_NEAR;
   });

@@ -68,6 +68,9 @@ export function showTheWorld(game, dt) {
   const moved = world.ribbons.show(state.coat);
   world.teeth.show(state.coat);
   world.straps.show(state.coat, dt || 1);
+  world.stitches.show(state.coat);
+  world.towns.show(state);
+  world.tearing.show(state, game.ride, game.runningHome, camera.lens.position);
   world.pulls.show(state, game.ride, dt || 1, clock);
   if (moved || !game.roadsShown) world.roads.show(state.coat);
   game.roadsShown = true;
@@ -86,6 +89,7 @@ export function showTheWorld(game, dt) {
   world.signs.nearTo(eye);
   world.teeth.cut(eye);
   for (const pull of world.pulls.group.children) pull.visible = high < 420 || pull.position.distanceTo(eye) < 1500;
+  world.crops.show(eye);
   world.woods.thin(eye, high > 220);
   world.woods.closer.look(camera.lens);
   world.reelModel.cart.visible = high < 220;
@@ -113,6 +117,8 @@ export function showTheWorld(game, dt) {
   world.people.update(state, clock, dt);
   world.neighbours.update(clock, look.night, high > 220, m);
   world.bodkin.update(state, clock, dt);
+  world.carters.update(game, clock, eye, look.night);
+  world.townspeople.update(state, clock, eye);
   world.carried.update(state, clock, dt);
   world.sheep.update(dt, clock, { x: m.x, z: m.z, speed: game.speed });
   world.signs.show(state.noticed);

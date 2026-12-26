@@ -2,6 +2,7 @@
 // 44 m wide and 26 m deep. The same function shapes the drawn gorge and the ground you stand on.
 import { CORRIDOR, ZIPS, nearestZip } from './12-zips.js';
 import { strapHeightAt } from './buttons-bridge-the-gap.js';
+import { deckHeightAt, planksCarry } from './plank-bridges-where-roads-were-cut.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { between, clamp, ease01 } from '../coat/smooth-maths.js';
 
@@ -9,6 +10,8 @@ import { between, clamp, ease01 } from '../coat/smooth-maths.js';
 export const furthestPull = (zip) => zip.length - 14;
 
 export const GORGE = { halfWidth: 22, depth: 26, wall: 8, foldBehindPull: 30, rampAtTheEnd: 78 };
+
+const LIFTED = 9;
 
 /** Every zip starts shut: `openMetres[id]` is how far its Pull has been ridden. */
 export function allZipsShut() {
@@ -25,20 +28,21 @@ export function howOpen(openMetres, s) {
 export function dropIntoTheLining(across, open) {
   const u = Math.abs(across);
   const lip = GORGE.halfWidth * open;
-  if (u >= lip) return -(0.35 + 0.75 * open) * Math.exp(-(((u - lip - 1.4) / 2.2) ** 2));
+  // Where the fold is half way open the turf is lifted clean off the land, like the corner of a page.
+  if (u >= lip) return -(0.35 + 0.75 * open + LIFTED * open * (1 - open)) * Math.exp(-(((u - lip - 1.4) / 2.2) ** 2));
   return GORGE.depth * open * clamp((lip - u) / (GORGE.wall * open), 0, 1);
 }
 
-/** Height of the ground at a place, with every open zip and fastened button taken into account.
- *  Someone standing well below a strap, at height `from`, passes under it. */
+/** Height of the ground at a place, with every open zip, fastened button and plank bridge taken into account.
+ *  Someone standing well below a strap or a deck, at height `from`, passes under it. */
 export function groundHeight(coat, x, z, from = Infinity) {
   const land = closedLandHeight(x, z);
   const near = nearestZip(x, z);
   if (!near || Math.abs(near.across) > CORRIDOR || near.s < 0 || near.s > near.zip.length) return land;
   const open = howOpen(coat.openMetres[near.zip.id], near.s);
   const ground = land - dropIntoTheLining(near.across, open);
-  if (near.zip.id !== 'long') return ground;
-  const strap = strapHeightAt(coat, near.s, near.across, land);
+  const deck = deckHeightAt(coat, near, x, z, land);
+  const strap = Math.max(deck, near.zip.id === 'long' ? strapHeightAt(coat, near.s, near.across, land) : -999);
   return from < strap - 3 ? ground : Math.max(ground, strap);
 }
 
@@ -51,13 +55,14 @@ export function inTheLining(coat, x, z, y) {
   return y < closedLandHeight(x, z) - GORGE.depth * open * 0.6 ? near : null;
 }
 
-/** Metres of gorge open to the sky. Every one of them lets the cold in. */
+/** Metres of gorge open to the sky. Every one of them lets the cold in, but for those whose edges she has hemmed. */
 export function openMetresOfCoat(coat) {
-  return ZIPS.reduce((sum, z) => sum + coat.openMetres[z.id], 0);
+  return ZIPS.reduce((sum, z) => sum + (coat.sewn[z.id] ? 0 : coat.openMetres[z.id]), 0);
 }
 
-/** True when the straight walk between two places drops into an open zip with no strap across it. */
-export function openZipBetween(coat, ax, az, bx, bz) {
+/** The open zip that the straight walk between two places drops into, unless a strap goes over it or, for somebody
+ *  who keeps to `road`, a plank bridge. */
+export function openZipBetween(coat, ax, az, bx, bz, road = null) {
   const length = Math.hypot(bx - ax, bz - az);
   const steps = Math.max(1, Math.ceil(length / 7));
   for (let n = 0; n <= steps; n += 1) {
@@ -67,6 +72,7 @@ export function openZipBetween(coat, ax, az, bx, bz) {
     if (!near || near.s < 0 || near.s > near.zip.length) continue;
     const open = howOpen(coat.openMetres[near.zip.id], near.s);
     if (open < 0.12 || Math.abs(near.across) > GORGE.halfWidth * open - 1) continue;
+    if (road && planksCarry(coat, road, near.zip.id)) continue;
     if (near.zip.id === 'long' && strapHeightAt(coat, near.s, near.across, 0) > -100) continue;
     return near;
   }

@@ -4,13 +4,13 @@ import { label, write } from './label-maker.js';
 
 const KEYS = [
   ['W A S D', 'walk, drive, lean'], ['Shift', 'hurry'], ['Space', 'jump; again in the air for the handkerchief'],
-  ['E', 'whatever is in reach'], ['1 2 3', 'choose a way'], ['M', 'unfold the map'], ['R', 'whistle for the Reel'],
+  ['E', 'whatever is in reach'], ['F', 'beside a Pull: sew its zip for good'], ['1 2 3', 'choose a way'], ['M', 'unfold the map'], ['R', 'whistle for the Reel'],
   ['J', 'errands'], ['Mouse', 'drag to look, or use comma and full stop'], ['C', 'look ahead'], ['N', 'sound on or off'],
 ];
 
 export function helpPage(card, game, pages) {
   write(label(card, 'heading'), 'The country is a coat');
-  write(label(card, 'quote'), 'Ride a Pull to unzip the land and go through the Lining. Every metre left open lets the cold in. Do up buttons, shut zips behind you, and look twice at anything odd.');
+  write(label(card, 'quote'), 'Ride a Pull to unzip the land and go through the Lining. Every metre left open lets the cold in. Do up buttons, shut zips behind you, or sew one open or shut for good, and see which towns that joins.');
   const table = label(card, 'keys');
   for (const [key, does] of KEYS) {
     write(label(table, 'key', 'b'), key);

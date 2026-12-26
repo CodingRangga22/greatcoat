@@ -162,7 +162,8 @@ export class TravelGraph {
 }
 
 /** Seconds that one edge takes with the coat as it is now, or Infinity when it cannot be used. */
-export function secondsNow(graph, edge, state, { by = 'cart', lining = true, climbing = false } = {}) {
+export function secondsNow(graph, edge, state, { by = 'cart', lining = true, climbing = false, only = null } = {}) {
+  if (only && !only(graph, edge, state)) return Infinity;
   const { coat } = state;
   if (edge.kind === 'lining' || edge.kind === 'wall') {
     if (!lining) return Infinity;
@@ -177,7 +178,7 @@ export function secondsNow(graph, edge, state, { by = 'cart', lining = true, cli
   let seconds = edge[by];
   const p = graph.nodes[edge.a];
   const q = graph.nodes[edge.b];
-  if (openZipBetween(coat, p.x, p.z, q.x, q.z)) {
+  if (openZipBetween(coat, p.x, p.z, q.x, q.z, edge.road)) {
     if (!climbing) return Infinity;
     seconds += DROP_IN_SECONDS + WINCH_OUT_SECONDS;
   }

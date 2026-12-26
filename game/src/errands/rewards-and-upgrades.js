@@ -1,4 +1,10 @@
 // Pins are what the country pays in. Mrs Placket will turn them into six useful things.
+import { warmestHeCanBe } from '../zips/sew-it-open-or-shut-for-good.js';
+import { townOfErrand } from '../towns/what-towns-give-and-say.js';
+
+/** What a joined town adds to every errand of its own. */
+export const PINS_FROM_A_JOINED_TOWN = 2;
+
 export const UPGRADES = [
   { id: 'interlining', name: 'Interlining', price: 14, does: 'Open zips cost him a quarter less warmth.' },
   { id: 'long-needle', name: 'Long Needle', price: 8, does: 'Holes are stitched in one go.' },
@@ -8,11 +14,14 @@ export const UPGRADES = [
   { id: 'tin-whistle', name: 'Tin Whistle', price: 6, does: 'The Reel comes to you from anywhere, at once.' },
 ];
 
-/** Pays for a finished errand. Late work warms him just the same, but earns no pins. */
+/** Pays for a finished errand. Late work warms him just the same, but earns no pins. A town with carts coming in
+ *  has more to give than one that has been cut off. */
 export function payFor(errand, state, late) {
-  const pins = late ? 0 : errand.pins;
+  const joined = state.joined.includes(townOfErrand(errand).id);
+  const pins = late ? 0 : errand.pins + (joined ? PINS_FROM_A_JOINED_TOWN : 0);
   state.pins += pins;
-  state.warmth = Math.min(100, state.warmth + errand.warmth);
+  const before = state.warmth;
+  state.warmth = Math.max(before, Math.min(warmestHeCanBe(state.coat), before + errand.warmth));
   return { pins, warmth: errand.warmth };
 }
 

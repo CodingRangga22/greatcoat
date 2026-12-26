@@ -8,9 +8,9 @@ import { openMetresOfCoat } from '../zips/unzip-the-land-to-get-through.js';
 import { LEARNING_SECONDS } from './banner-and-news.js';
 import { label, show, write } from './label-maker.js';
 
-/** Every pair of landmarks, with the zips shut, one open and all open. `tools/prove-crossings.mjs`
+/** Every pair of landmarks, with the zips shut, one open, all open, all sewn open and all sewn shut. `tools/prove-crossings.mjs`
  *  walks each of these and stops at the first that cannot be made. */
-export const COAT_STATES_PROVED = 3;
+export const COAT_STATES_PROVED = 5;
 export const PROVEN_CROSSINGS = (LANDMARKS.length * (LANDMARKS.length - 1) * COAT_STATES_PROVED) / 2;
 
 /** How much of the country you have done, counted from the state of the game. */

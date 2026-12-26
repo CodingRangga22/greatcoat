@@ -1,6 +1,7 @@
 // Noticing is a skill. Look at an odd thing from close by and it opens something: a new path that the
 // route planner uses at once, a wind to climb on, warmth, or pins.
 import { landmarkById } from '../landmarks/24-landmarks.js';
+import { warmestHeCanBe } from '../zips/sew-it-open-or-shut-for-good.js';
 import { THINGS_TO_NOTICE, thingById } from './72-things-to-notice.js';
 
 const NEAR_ENOUGH = 62;
@@ -47,7 +48,7 @@ export function openWhatItOpens(state, thing) {
   }
   if (thing.opens === 'lift') return 'a rising wind';
   if (thing.opens === 'warm') {
-    state.warmth = Math.min(100, state.warmth + thing.what);
+    state.warmth = Math.max(state.warmth, Math.min(warmestHeCanBe(state.coat), state.warmth + thing.what));
     return `he is ${thing.what} warmer`;
   }
   state.pins += thing.what;

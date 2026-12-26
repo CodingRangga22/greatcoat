@@ -78,7 +78,7 @@ export const seenInThePage = (which) => `(async () => {
   const sheet = new THREE.WebGLRenderTarget(W, H);
   const plain = new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false, toneMapped: false });
   const before = new Map();
-  thing.traverse((o) => { if (o.isMesh) { before.set(o, [o.material, o.renderOrder]); o.material = plain; } });
+  thing.traverse((o) => { if (o.isMesh) { before.set(o, [o.material, o.renderOrder, o.instanceColor]); o.material = plain; o.instanceColor = null; } });
   const words = [...document.querySelectorAll('.paper, .landmark, .button-map')].map((n) => n.getBoundingClientRect()).filter((r) => r.width);
   const count = () => {
     renderer.setRenderTarget(sheet);
@@ -98,7 +98,7 @@ export const seenInThePage = (which) => `(async () => {
   Object.assign(plain, { depthTest: false, transparent: true, needsUpdate: true });
   before.forEach((_, o) => { o.renderOrder = 1e6; });
   const whole = count();
-  before.forEach(([material, order], o) => { o.material = material; o.renderOrder = order; });
+  before.forEach(([material, order, colours], o) => { o.material = material; o.renderOrder = order; o.instanceColor = colours; });
   renderer.setRenderTarget(null);
   sheet.dispose();
   return { share: +((100 * seen.n) / Math.max(1, whole.n)).toFixed(1), tall: +(((whole.bottom - whole.top) / H) * 100).toFixed(1), seen, whole };

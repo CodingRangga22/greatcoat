@@ -1,10 +1,13 @@
 // What happens when the use key is pressed. Every deed changes the state, tells the player in a few words,
 // and makes its sound.
 import { climbOntoThePull, stepOffThePull } from '../zips/ride-the-pull.js';
+import { sewForGood, warmestHeCanBe } from '../zips/sew-it-open-or-shut-for-good.js';
+import { feelTheCold } from '../coat/he-shivers-and-a-road-shuts.js';
 import { deedDone } from '../errands/doing-an-errand.js';
 import { standingHeight } from './solid-things.js';
 
 const STITCHES_FOR_A_HOLE = 3;
+const SEWING_SECONDS = 3;
 
 function finishTheStep(game) {
   const done = deedDone(game.state);
@@ -29,6 +32,22 @@ function stitch(game, hole) {
   if (hole.stitches < needed) return false;
   hole.sewn = true;
   return true;
+}
+
+/** Finishes a zip for good. Hemming it open lowers the warmth that he can reach, and he may feel that at once. */
+export function sewIt(game, zipId, fate) {
+  const { state } = game;
+  const done = sewForGood(state, zipId, fate);
+  if (!done) { game.sound.play('no'); return; }
+  if (state.mender.mode === 'cart') getDownFromTheReel(game);
+  game.busy = { doing: 'mend', seconds: SEWING_SECONDS };
+  game.sound.play('stitch');
+  const name = done.zip.name.toUpperCase();
+  if (fate === 'open') game.news.say(`${name} SEWN OPEN`, `a road for ever, and he can be no warmer than ${warmestHeCanBe(state.coat)}`, 'good', 8);
+  else game.news.say(`${name} SEWN SHUT`, 'nothing across it can ever be cut again', 'good', 8);
+  const cold = feelTheCold(state, done.before, done.after);
+  if (cold) game.hearTheNews([cold]);
+  game.keep();
 }
 
 export function getDownFromTheReel(game) {

@@ -46,5 +46,5 @@ async function takeViews(some) {
 // Two pages share the work when there is plenty of it.
 const half = views.length > 5 ? Math.ceil(views.length / 2) : views.length;
 const pictures = (await Promise.all([views.slice(0, half), views.slice(half)].filter((v) => v.length).map(takeViews))).flat();
-await tile(pictures, Number(columns), Number(wide), to, 86);
+await tile(pictures, Number(columns), Number(wide), to, 70);
 console.log(`${pictures.length} views in ${to}`);

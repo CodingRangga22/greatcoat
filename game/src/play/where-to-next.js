@@ -13,7 +13,7 @@ export function whereToNext(state) {
   if (state.closing) {
     const zip = zipById(state.closing);
     const at = besideThePull(zip, state.coat.openMetres[zip.id]);
-    if (state.coat.openMetres[zip.id] < 30) state.closing = null;
+    if (state.coat.openMetres[zip.id] < 30 || state.coat.sewn[zip.id]) state.closing = null;
     else return { id: `close-${zip.id}`, x: at.x, z: at.z, name: zip.name };
   }
   if (state.pinned) {

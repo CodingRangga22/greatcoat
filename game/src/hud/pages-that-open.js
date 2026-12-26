@@ -1,12 +1,13 @@
-// The few pages in the game: the map, the errands and Mrs Placket's shelf, help, a rest, and the end of the
-// week. One at a time, each worked by keys or by mouse, and Esc always closes it.
+// The few pages in the game: the map, the errands and Mrs Placket's shelf, help, a rest, the choice at a
+// Pull, and the end of the week. One at a time, each worked by keys or by mouse, and Esc always closes it.
 import { WholePattern } from '../map/unfold-the-whole-pattern.js';
 import { errandsPage } from './errands-and-upgrades-page.js';
+import { sewItPage } from './sew-it-page.js';
 import { endingPage } from './how-it-ends-page.js';
 import { helpPage, restPage } from './help-and-rest-pages.js';
 import { label, show } from './label-maker.js';
 
-const SAME_KEY = { map: 'KeyM', errands: 'KeyJ', help: 'KeyH', pause: 'KeyP', ending: 'KeyE' };
+const SAME_KEY = { map: 'KeyM', errands: 'KeyJ', help: 'KeyH', pause: 'KeyP', ending: 'KeyE', sew: 'KeyF' };
 
 export class PagesThatOpen {
   constructor(root) {
@@ -19,7 +20,7 @@ export class PagesThatOpen {
     show(this.card, false);
     addEventListener('keydown', (e) => this.key(e));
     this.mapPage.addEventListener('click', (e) => e.target === this.whole?.canvas && this.whole.click(e));
-    this.writers = { errands: errandsPage, help: helpPage, pause: restPage, ending: endingPage };
+    this.writers = { errands: errandsPage, help: helpPage, pause: restPage, ending: endingPage, sew: sewItPage };
   }
 
   join(game, pattern) {

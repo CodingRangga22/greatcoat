@@ -1,17 +1,23 @@
-// GREATCOAT. The country is a coat, and somebody is wearing it. Unzip it to get through, but leave it open
-// and he gets cold. The files are listed here in the order that they are best read.
+// GREATCOAT. The country is a coat, and somebody is wearing it. Unzip a road, then sew it open or shut for good:
+// that decides which towns are joined, and how warm he can ever be. The files are listed here in the order that they are best read.
 import './coat/the-country-is-a-coat.js';
-import './landmarks/24-landmarks.js';
 import './zips/12-zips.js';
+import './zips/unzip-the-land-to-get-through.js';
+import './zips/sew-it-open-or-shut-for-good.js';
+import './towns/joined-or-cut-off.js';
+import './towns/bunting-carts-and-plank-bridges.js';
+import './routes/three-ways-with-real-times.js';
+import './coat/leave-it-open-and-he-gets-cold.js';
+import './landmarks/24-landmarks.js';
+import './errands/36-errands.js';
+import './towns/8-towns-one-in-each-region.js';
+import './zips/plank-bridges-where-roads-were-cut.js';
+import './routes/say-what-it-does-to-people.js';
 import './zips/buttons-bridge-the-gap.js';
 import './notice/noticing-opens-the-map.js';
 import './notice/72-things-to-notice.js';
-import './errands/36-errands.js';
 import './coat/he-breathes-and-the-land-rises.js';
-import './zips/unzip-the-land-to-get-through.js';
-import './coat/leave-it-open-and-he-gets-cold.js';
 import './coat/he-shivers-and-a-road-shuts.js';
-import './routes/three-ways-with-real-times.js';
 import './zips/ride-the-pull.js';
 import './travel/glide-on-his-breath.js';
 import './travel/cart-has-weight-on-slopes.js';

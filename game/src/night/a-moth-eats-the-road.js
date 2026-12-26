@@ -1,5 +1,5 @@
 // The other cost of an open zip at night: a moth eats a hole in a road near the opening. A hole wrecks a
-// cart's speed, and the planner counts it, until somebody stitches it.
+// cart's speed, and the planner counts it, until somebody stitches it. A hemmed edge is no good to a moth.
 import * as THREE from 'three';
 import { ZIPS, nearestZip } from '../zips/12-zips.js';
 import { ROADS, roadSwallowedAt } from '../routes/roads-cut-by-open-zips.js';
@@ -12,7 +12,7 @@ const AT_MOST = 6;
 
 /** Picks a stretch of road near an open zip and eats it. Returns the new hole, or null. */
 export function aMothEatsTheRoad(state) {
-  const open = ZIPS.filter((z) => state.coat.openMetres[z.id] > 80);
+  const open = ZIPS.filter((z) => state.coat.openMetres[z.id] > 80 && !state.coat.sewn[z.id]);
   if (!open.length || state.holes.filter((h) => !h.sewn).length >= AT_MOST) return null;
   const dice = seededDice(state.seed * 1009 + state.day * 31 + state.holes.length * 7);
   const tasty = [];

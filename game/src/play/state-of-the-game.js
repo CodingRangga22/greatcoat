@@ -15,7 +15,10 @@ export function newGame(seed = 1) {
     warmth: 84,
     pins: 0,
     // Somebody has left the bottom of the Long Zip open, so the first morning shows what a zip is.
-    coat: { openMetres: { ...allZipsShut(), long: 300 }, buttons: buttonsOnTheFirstMorning() },
+    // `sewn` holds what she has finished for good, and `bridged` the zips that the towns have since laid planks over.
+    coat: { openMetres: { ...allZipsShut(), long: 300 }, buttons: buttonsOnTheFirstMorning(), sewn: {}, bridged: [] },
+    /** Which of the 8 towns a cart can reach quickly and safely: worked out afresh whenever the coat changes. */
+    joined: [],
     shutRoads: [],
     jammedZips: [],
     mist: false,
