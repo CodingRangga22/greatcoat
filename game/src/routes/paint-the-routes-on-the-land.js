@@ -247,10 +247,10 @@ export class RoutesPaintedOnTheLand {
   /** Of all the places where each way stands clear, the three that lie furthest apart on the screen. */
   plantTheFlags(ways, walks, lens) {
     lens.updateMatrixWorld(true);
-    // Nobody wants a flag up his nose: keep them to either side of his face.
+    // Nobody wants a flag up his nose, or in his moustache: keep them to either side of his face, or below it.
     const face = new THREE.Vector3(HEAD.x, HEAD.y, HEAD.z).project(lens);
     const cheek = face.z < 1 ? (HEAD.scale * 1.05) / (Math.hypot(HEAD.x - lens.position.x, HEAD.z - lens.position.z) * Math.tan((lens.fov * Math.PI) / 360) * lens.aspect) : 0;
-    const chin = face.y - cheek * lens.aspect * 0.32;
+    const chin = face.y - cheek * lens.aspect * 0.5;
     // Nor may a flag stand in front of the place that it leads to.
     const end = ways[0]?.legs.at(-1);
     const goal = end ? new THREE.Vector3(end.bx, groundHeight(this.coat, end.bx, end.bz) + 12, end.bz).project(lens) : null;
