@@ -19,6 +19,7 @@ import { theReelComes, whistleForTheReel } from '../travel/whistle-for-the-reel.
 import { DistanceCamera } from '../camera/frames-the-distance.js';
 import { aMothEatsTheRoad } from '../night/a-moth-eats-the-road.js';
 import { closeItOrLeaveIt } from '../night/close-it-or-leave-it.js';
+import { TheThirdAnswer } from '../night/or-sew-it-for-good.js';
 import { doTheDeed } from './doing-the-deed.js';
 import { NO_WISH } from './keys-and-mouse.js';
 import { standingHeight } from './solid-things.js';
@@ -35,6 +36,8 @@ const OVER_HER_HEAD = 1.7;
 const SAVE_EVERY = 12;
 const POINTS_FOR = 2.4;
 const WAYS = { way1: 'over', way2: 'through', way3: 'round' };
+/** The same three keys, when the night asks its question. */
+const ANSWERS = { way1: 'close', way2: 'leave', way3: 'sew' };
 
 export class Game {
   /** `news`, `sound` and `pages` are how it talks to the player. */
@@ -45,6 +48,7 @@ export class Game {
     this.glider = newGlider();
     this.ride = newRide();
     this.plan = new PlanWhileYouTravel();
+    this.thirdAnswer = new TheThirdAnswer();
     this.camera = new DistanceCamera(aspect);
     this.speed = 0;
     this.sinceKept = 0;
@@ -148,7 +152,7 @@ export class Game {
   takeKeys(wish) {
     const { state } = this;
     for (const tap of wish.taps) {
-      if (this.dilemma && (tap === 'way1' || tap === 'way2')) this.settleTheDilemma(tap === 'way1');
+      if (this.dilemma && ANSWERS[tap]) this.settleTheDilemma(ANSWERS[tap]);
       else if (WAYS[tap]) {
         if (this.plan.ways.some((w) => w.way === WAYS[tap])) {
           state.chosenWay = WAYS[tap];
@@ -167,8 +171,9 @@ export class Game {
     }
   }
 
-  settleTheDilemma(close) {
-    this.state.closing = close ? this.dilemma.zip : null;
+  settleTheDilemma(answer) {
+    this.state.closing = answer === 'close' ? this.dilemma.zip : null;
+    this.state.offToSew = answer === 'sew' ? this.dilemma.zip : null;
     this.state.leftOpenOn = this.state.day;
     this.sound.play('choose');
     this.dilemma = null;
@@ -225,11 +230,13 @@ export class Game {
       }
     }
     this.dilemma = closeItOrLeaveIt(state);
+    if (this.dilemma) this.thirdAnswer.ask(this);
     state.goal = whereToNext(state);
     if (this.plan.keepUpWith(state, dt)) this.waysChanged?.(this.plan.ways);
     if (this.plan.towns.answered) this.hearFromTheTowns();
     this.reach = whatIsInReach(state, look);
     this.sewable = zipToSew(state);
+    this.thirdAnswer.whenSheGetsThere(this);
     this.camera.follow(state, this.pages.current ? NO_WISH : wish, this.speed, dt, state.seconds, this.pages.current === 'map');
     this.kickUpDust(dt);
     if ((this.sinceKept += dt) > SAVE_EVERY) {

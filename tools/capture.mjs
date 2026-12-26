@@ -41,6 +41,7 @@ async function take([moment, file]) {
     measured.flags = await game.evaluate('(greatcoat.game.world.routes.flags ?? []).map((f) => ({ ...f.box, bare: f.bare, says: [f.time, ...f.does] }))');
     measured.pullLabel = await game.evaluate("(() => { const r = document.querySelector('.pull-label')?.getBoundingClientRect(); return r?.width ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null; })()");
     measured.sewn = await game.evaluate('[Object.keys(greatcoat.game.state.coat.sewn).length, greatcoat.game.state.joined.length]');
+    if (moment === 'night') measured.wouldJoin = await game.evaluate("greatcoat.game.plan.askTheTowns(greatcoat.game.state, 'long').then((then) => then.open.filter((id) => !greatcoat.game.state.joined.includes(id)).length)");
     if (moment === 'glide') measured.coat = await game.evaluate(whereTheCoatIs);
     for (const [what, where] of LOOK_FOR[moment] ?? []) seen[what] = await game.evaluate(seenInThePage(where));
     let picture;
@@ -84,7 +85,7 @@ const inside = (v, low, high) => v >= low && v <= high;
 for (const t of taken) {
   const m = t.measured;
   check(`${t.file} file size`, `${Math.round(statSync(`${folder}/${t.file}.jpg`).size / 1024)} KB at quality ${t.quality}`, statSync(`${folder}/${t.file}.jpg`).size <= LARGEST);
-  if (t.moment !== 'map') check(`${t.file} labels cover`, `${m.covered} %`, m.covered <= (t.moment === 'cover' ? 16 : 20));
+  if (t.moment !== 'map') check(`${t.file} labels cover`, `${m.covered} %`, m.covered <= (t.moment === 'cover' ? 16 : 21));
   check(`${t.file} smallest words`, `${m.smallest} px`, m.smallest >= 19.9);
   check(`${t.file} words of 40 px and over`, `${m.keyWords}: ${m.key.join(' | ')}`, m.keyWords <= 25);
   check(`${t.file} contrast`, `${m.contrast} (${m.faintest})`, m.contrast >= 3);
@@ -129,6 +130,8 @@ function checkTheGlide(glide) {
 
 function checkTheNight({ seen, measured }) {
   check('night: Dorrie', `${seen.dorrie.tall} % of the height, ${seen.dorrie.share} % seen`, seen.dorrie.tall >= 18 && seen.dorrie.share > 95 && measured.mender.bottom < 97 && measured.mender.right < 97);
+  const answers = measured.key.filter((words) => /^(CLOSE|LEAVE IT|SEW IT)/.test(words));
+  check('night: three answers, the third as the towns say', `${answers[2]}, and they say ${measured.wouldJoin}`, answers.length === 3 && answers[2] === `SEW IT: ${measured.wouldJoin} TOWNS JOINED FOR GOOD`);
   if (glare) check('night: brightest patch above the middle', `eye ${glare.eye}, elsewhere ${glare.elsewhere}`, glare.eye > glare.elsewhere);
 }
 

@@ -4,6 +4,7 @@ import { landmarkById } from '../landmarks/24-landmarks.js';
 import { zipById } from '../zips/12-zips.js';
 import { besideThePull } from '../routes/travel-graph.js';
 import { errandInHand, errandsOnOffer } from '../errands/doing-an-errand.js';
+import { zipSheIsOffToSew } from '../night/or-sew-it-for-good.js';
 import { giverOf } from '../errands/who-gives-each-errand.js';
 
 const ARRIVED = 24;
@@ -15,6 +16,11 @@ export function whereToNext(state) {
     const at = besideThePull(zip, state.coat.openMetres[zip.id]);
     if (state.coat.openMetres[zip.id] < 30 || state.coat.sewn[zip.id]) state.closing = null;
     else return { id: `close-${zip.id}`, x: at.x, z: at.z, name: zip.name };
+  }
+  const toSew = zipSheIsOffToSew(state);
+  if (toSew) {
+    const at = besideThePull(toSew, state.coat.openMetres[toSew.id]);
+    return { id: `sew-${toSew.id}`, x: at.x, z: at.z, name: toSew.name };
   }
   if (state.pinned) {
     const l = landmarkById(state.pinned);

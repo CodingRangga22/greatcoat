@@ -20,8 +20,9 @@ export class TaskCard {
     const away = goal ? `${Math.round(Math.hypot(goal.x - state.mender.x, goal.z - state.mender.z)).toLocaleString('en-GB')}\u00a0m` : '';
     const day = `DAY\u00a0${state.day}, ${clockFace(state.hour)}`;
     write(this.kind, now ? `${ERRAND_KINDS[now.errand.kind].name}  ${now.by === null ? day : isLate(state) ? 'LATE' : `BY\u00a0${clockFace(now.by)}`}` : `${day}, ${state.pins} PINS`);
-    if (state.closing || state.pinned) {
-      write(this.title, state.closing ? `Shut ${goal?.name ?? 'the zip'}` : goal?.name ?? '');
+    if (state.closing || state.offToSew || state.pinned) {
+      const doing = state.closing ? 'Shut ' : state.offToSew ? 'Sew ' : '';
+      write(this.title, `${doing}${goal?.name ?? (doing ? 'the zip' : '')}`);
       write(this.next, away);
     } else if (now) {
       write(this.title, now.errand.title);

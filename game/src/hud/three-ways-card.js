@@ -1,7 +1,8 @@
-// Right middle: the three ways with their times, the strongest thing that each does to people, and what it costs
-// him. When their flags can all be seen on the land, the cards fold away. After dark, with a zip left open, the same place asks the night's question instead.
+// Right middle: the three ways, each with its time, its price in warmth and what it does to people. When their flags can all be seen on the land, the cards fold away. After dark, with a
+// zip left open, the same three keys answer the night's question instead.
 import { WAYS } from '../routes/three-ways-with-real-times.js';
 import { clockTime, warmthWord } from '../routes/what-each-way-costs.js';
+import { whatSewingItDoes } from '../night/or-sew-it-for-good.js';
 import { label, show, write } from './label-maker.js';
 
 export class ThreeWaysCard {
@@ -28,7 +29,7 @@ export class ThreeWaysCard {
       return [id, node];
     }));
     this.night = label(hud, 'dilemma');
-    this.nightRows = ['way1', 'way2'].map((tap, n) => {
+    this.nightRows = ['way1', 'way2', 'way3'].map((tap, n) => {
       const row = label(this.night, 'paper choice');
       const number = label(row, 'number');
       write(number, n + 1);
@@ -38,7 +39,7 @@ export class ThreeWaysCard {
     });
   }
 
-  update(plan, chosenWay, dilemma, mode, routes) {
+  update(plan, chosenWay, dilemma, mode, routes, ifSewn, joined) {
     show(this.night, Boolean(dilemma));
     const onTheLand = !dilemma && mode !== 'glide' && routes.allInView;
     for (const [id, node] of Object.entries(this.touch)) {
@@ -53,6 +54,7 @@ export class ThreeWaysCard {
     if (dilemma) {
       write(this.nightRows[0], `CLOSE ${Math.round(dilemma.metres)} M, LOSE ${clockTime(dilemma.seconds)}`);
       write(this.nightRows[1], `LEAVE IT, LOSE ${Math.max(1, Math.round(dilemma.warmth))} WARMTH`);
+      write(this.nightRows[2], whatSewingItDoes(dilemma.zip, ifSewn, joined));
       return;
     }
     for (const { id, row, time, cost, what } of this.rows) {
@@ -61,8 +63,8 @@ export class ThreeWaysCard {
       if (!way) continue;
       row.classList.toggle('chosen', id === chosenWay);
       write(time, clockTime(way.seconds));
-      write(cost, way.effect);
-      write(what, way.warmth ? `${warmthWord(way.warmth).toLowerCase()}, ${way.consequence}` : way.consequence);
+      write(cost, warmthWord(way.warmth));
+      write(what, way.effect === warmthWord(way.warmth) ? way.consequence.toUpperCase() : way.effect);
     }
   }
 }

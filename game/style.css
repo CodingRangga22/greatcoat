@@ -55,8 +55,8 @@ canvas { display: block; }
 .way:nth-child(2) .number { color: #fff7e6; }
 .way .time { font-size: 4.2rem; line-height: 0.95; letter-spacing: 0; }
 .way .name { font: 800 2rem/1 'Bricolage', sans-serif; letter-spacing: 0.01em; align-self: end; padding-bottom: 0.7rem; }
-.way .cost { grid-column: 1 / -1; font-size: 2rem; line-height: 1.05; letter-spacing: 0.04em; color: #2b56b5; white-space: nowrap; margin-top: 0.2rem; }
-.way .what { grid-column: 1 / -1; font-size: 2rem; line-height: 1.05; letter-spacing: 0.01em; margin-top: 0.2rem; }
+.way .cost { grid-column: 1 / -1; font-size: 2rem; line-height: 1.05; letter-spacing: 0.04em; white-space: nowrap; margin-top: 0.2rem; }
+.way .what { grid-column: 1 / -1; font-size: 2rem; line-height: 1.05; letter-spacing: 0.04em; color: #2b56b5; white-space: nowrap; margin-top: 0.2rem; }
 .way:not(.chosen) .what { display: none; }
 .way.chosen { opacity: 1; outline: 0.45rem solid var(--colour); box-shadow: 0 0 0 0.7rem #2c211a; }
 
@@ -65,7 +65,7 @@ canvas { display: block; }
 .flag-touch { position: absolute; pointer-events: auto; cursor: pointer; }
 .speed { right: 14.4rem; bottom: 1.6rem; padding: 0.5rem 1rem; font-size: 2rem; line-height: 1; white-space: nowrap; }
 
-.dilemma { position: absolute; left: 1.6rem; bottom: 6.2rem; width: max-content; display: grid; gap: 1rem; }
+.dilemma { position: absolute; left: 1.6rem; bottom: 6.2rem; width: max-content; display: grid; gap: 1rem; justify-items: start; }
 .choice { position: relative; display: flex; gap: 1rem; align-items: center; padding: 0.25rem 1.2rem 0.25rem 0.7rem; cursor: pointer; }
 .choice .number { --colour: #2b56b5; color: #f6eedd; width: 4.4rem; height: 4.4rem; font-size: 3.3rem; }
 .choice .words { font-size: 4.4rem; line-height: 0.9; letter-spacing: 0.01em; }

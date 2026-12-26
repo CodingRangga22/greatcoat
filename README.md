@@ -61,7 +61,7 @@ No choice can strand you. `node tools/prove-crossings.mjs` checks every pair of 
 
 On the fifth day you decide, at the Sleeper's Chin. Button him up, and he sleeps on. Take the coat in, and everybody helps. Or wake him: he opens both eyes and stands, his head goes up through the clouds, the snow slides off his hat, and the country walks south.
 
-![He gets up: both eyes open, high above the clouds, with everybody cheering on the lookout under his chin](screenshots/4-ending.jpg)
+![He gets up: both eyes open, high above the clouds, with everybody cheering on the lookout under his chin](screenshots/4-night.jpg)
 
 ## Keys
 

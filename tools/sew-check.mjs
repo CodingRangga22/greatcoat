@@ -1,17 +1,22 @@
 // Sews all twelve zips open, and then in another week all twelve shut, with real key presses at each Pull; waits for
 // the morning; closes the game, opens it again and looks whether the coat, the bridges and the towns are the same.
-// node tools/sew-check.mjs
+// Then answers the night's question with the 3 key, and looks whether that leads her to the sewing.
+// node tools/sew-check.mjs           or with one of: open, shut, night
 import { openGame } from './drive-the-browser.mjs';
 
 const results = [];
 const report = (fate) => (what, passed, more = '') => { results.push(Boolean(passed)); console.log(`${passed ? 'PASS' : 'FAIL'}  ${fate}: ${what}${more ? `: ${more}` : ''}`); };
 
+const tapper = (page) => async (code, key) => {
+  for (const type of ['keyDown', 'keyUp']) { await page.send('Input.dispatchKeyEvent', { type, code, key, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) }); await page.sleep(60); }
+};
+/** She is carried to a Pull, to save an hour of walking. Everything after that is done with the keys. */
+const carryHerTo = (page, id) => page.evaluate(`import('./src/zips/ride-the-pull.js').then(async (m) => { const { zipById } = await import('./src/zips/12-zips.js'); const s = greatcoat.game.state; const p = m.pullStands(s, zipById('${id}')); s.mender.mode = 'foot'; s.warmth = Math.max(s.warmth, 70); s.jammedZips = []; Object.assign(s.mender, { x: p.x - p.tz * 9, z: p.z + p.tx * 9, y: 400 }); s.mender.y = p.y; greatcoat.game.busy = null; })`);
+
 async function sewAWholeCoat(fate) {
   const said = report(fate);
   const page = await openGame({ query: '' });
-  const tap = async (code, key) => {
-    for (const type of ['keyDown', 'keyUp']) { await page.send('Input.dispatchKeyEvent', { type, code, key, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) }); await page.sleep(60); }
-  };
+  const tap = tapper(page);
   const begin = async () => {
     await page.waitFor("window.greatcoat && document.querySelector('.start')", 50);
     await tap('Enter', '\r');
@@ -23,8 +28,7 @@ async function sewAWholeCoat(fate) {
     const ids = await page.evaluate("import('./src/zips/12-zips.js').then((m) => m.ZIPS.map((z) => z.id))");
     let foretold = null;
     for (const id of ids) {
-      // She is carried to each Pull, to save an hour of walking. Everything after that is done with the keys.
-      await page.evaluate(`import('./src/zips/ride-the-pull.js').then(async (m) => { const { zipById } = await import('./src/zips/12-zips.js'); const s = greatcoat.game.state; const p = m.pullStands(s, zipById('${id}')); s.mender.mode = 'foot'; s.warmth = Math.max(s.warmth, 70); s.jammedZips = []; Object.assign(s.mender, { x: p.x - p.tz * 9, z: p.z + p.tx * 9, y: 400 }); s.mender.y = p.y; greatcoat.game.busy = null; })`);
+      await carryHerTo(page, id);
       await page.sleep(250);
       await tap('KeyF', 'f');
       await page.waitFor('greatcoat.game.ifSewn', 6);
@@ -58,6 +62,36 @@ async function sewAWholeCoat(fate) {
   } finally { await page.close(); }
 }
 
-await Promise.all([sewAWholeCoat('open'), sewAWholeCoat('shut')]);
+async function answerTheNight() {
+  const said = report('night');
+  const page = await openGame({ query: '' });
+  const tap = tapper(page);
+  try {
+    await page.waitFor("window.greatcoat && document.querySelector('.start')", 50);
+    await tap('Enter', '\r');
+    await page.sleep(500);
+    await page.evaluate("(() => { const s = greatcoat.game.state; s.coat.openMetres.long = 900; s.hour = 21; })()");
+    await page.waitFor('greatcoat.game.dilemma && greatcoat.game.thirdAnswer.ifSewn', 10);
+    await page.sleep(200);
+    const asked = await page.evaluate("[...document.querySelectorAll('.choice .words')].map((n) => n.innerText)");
+    const won = await page.evaluate('greatcoat.game.thirdAnswer.ifSewn.open.filter((id) => !greatcoat.game.state.joined.includes(id)).length');
+    said('three answers, and the third is what the towns say', asked.length === 3 && (won ? asked[2].startsWith(`SEW IT: ${won} TOWN`) : asked[2].startsWith('SEW IT: ')), `${asked.join(' / ')}, ${won} newly joined`);
+    await tap('Digit3', '3');
+    await page.sleep(400);
+    const off = await page.evaluate('({ to: greatcoat.game.state.offToSew, goal: greatcoat.game.state.goal?.id, task: document.querySelector(".task .name").innerText, still: Boolean(greatcoat.game.dilemma) })');
+    said('3 sends her to that Pull', off.to === 'long' && off.goal === 'sew-long' && !off.still, JSON.stringify(off));
+    await carryHerTo(page, 'long');
+    await page.waitFor("greatcoat.game.pages.current === 'sew' && greatcoat.game.ifSewn", 8);
+    said('the sewing opens by itself when she gets there', true);
+    await tap('Digit1', '1');
+    await page.sleep(300);
+    said('and she sews it', await page.evaluate("greatcoat.game.state.coat.sewn.long === 'open' && greatcoat.game.state.offToSew === null"));
+    const errors = [...new Set(page.errors)].filter((e) => !e.includes('X4122'));
+    said('console errors', !errors.length, errors.join(' | ').slice(0, 900) || 'none');
+  } catch (e) { said('stopped early', false, String(e.stack).slice(0, 400)); } finally { await page.close(); }
+}
+
+const parts = { open: () => sewAWholeCoat('open'), shut: () => sewAWholeCoat('shut'), night: answerTheNight };
+for (const name of process.argv[2] ? [process.argv[2]] : Object.keys(parts)) await parts[name]();
 console.log(`${results.filter(Boolean).length} of ${results.length} passed`);
 if (results.includes(false)) process.exitCode = 1;

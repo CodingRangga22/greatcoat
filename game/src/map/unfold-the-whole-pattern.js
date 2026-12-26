@@ -123,6 +123,7 @@ export class WholePattern {
     if (!this.picked) return;
     const { state } = this.game;
     state.pinned = state.pinned === this.picked ? null : this.picked;
+    state.offToSew = null;
     this.game.sound.play('choose');
     this.since = 9;
   }

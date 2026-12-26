@@ -191,6 +191,7 @@ export async function playToTheMoment(game, name) {
   const { state, plan } = game;
   game.camera.settled = false;
   game.step(NO_WISH, TICK);
+  if (game.dilemma) await game.thirdAnswer.ask(game);
   if (state.goal) {
     await plan.ready;
     plan.ways = await plan.ask(state, state.mender, state.goal, 'cart');

@@ -32,7 +32,7 @@ export class EverythingOnScreen {
     this.task.update(state, this.names.goalNamed);
     this.news.update(state, plan, dt);
     this.warmth.update(state, dt);
-    this.ways.update(plan, state.chosenWay, game.dilemma, state.mender.mode, game.world.routes);
+    this.ways.update(plan, state.chosenWay, game.dilemma, state.mender.mode, game.world.routes, game.thirdAnswer.ifSewn, state.joined);
     this.speed.update(state, game.speed);
     this.map.update(state, plan.ways, dt);
     this.strip.update(state);

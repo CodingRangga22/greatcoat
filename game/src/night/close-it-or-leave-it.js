@@ -1,5 +1,5 @@
-// The night's question. With a zip open after dark you can go and shut it, which costs time, or leave it,
-// which costs him warmth by dawn. Both prices are worked out from the coat as it is.
+// The night's question. With a zip open after dark you can go and shut it, which costs time, or leave it, which costs
+// him warmth by dawn, or go and sew it for good, which or-sew-it-for-good.js answers for. Both prices are worked out from the coat as it is.
 import { ZIPS } from '../zips/12-zips.js';
 import { isNight, warmthLostByDawn } from '../coat/leave-it-open-and-he-gets-cold.js';
 import { PULL_SPEED, SPEEDS, STEP_ONTO_PULL_SECONDS } from '../routes/what-each-way-costs.js';
@@ -8,7 +8,7 @@ import { besideThePull } from '../routes/travel-graph.js';
 const WORTH_ASKING = 60;
 
 export function closeItOrLeaveIt(state) {
-  if (!isNight(state.hour) || state.leftOpenOn === state.day || state.closing || state.mender.mode === 'pull') return null;
+  if (!isNight(state.hour) || state.leftOpenOn === state.day || state.closing || state.offToSew || state.mender.mode === 'pull') return null;
   const open = ZIPS.filter((z) => state.coat.openMetres[z.id] > WORTH_ASKING && !state.jammedZips.includes(z.id) && !state.coat.sewn[z.id]);
   if (!open.length) return null;
   const { x, z } = state.mender;

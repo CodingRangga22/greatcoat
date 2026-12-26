@@ -32,6 +32,8 @@ export function newGame(seed = 1) {
     goal: null,
     pinned: null,
     closing: null,
+    /** The zip that she has set out to sew, when she gave the night's third answer. */
+    offToSew: null,
     leftOpenOn: 0,
     bodkin: null,
     ending: null,
