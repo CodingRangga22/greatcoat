@@ -7,6 +7,7 @@ import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { label, show, write } from './label-maker.js';
 
 const AT_MOST = 4;
+const AT_MOST_IN_THE_AIR = 2;
 const TOO_NEAR = 70;
 const TOO_FAR = 1900;
 const spot = new THREE.Vector3();
@@ -78,12 +79,15 @@ export class LandmarkLabels {
     const placed = [];
     for (const one of this.chosen ?? []) {
       one.shown = false;
-      if (placed.length >= AT_MOST) continue;
+      if (placed.length >= (state.mender.mode === 'glide' ? AT_MOST_IN_THE_AIR : AT_MOST)) continue;
       spot.set(one.l.x, one.y, one.l.z).project(camera);
       if (spot.z > 1) continue;
       show(one.node, true);
-      write(one.away, `${Math.round(one.metres / 10) * 10} M`);
-      if (!one.width) { one.width = one.node.offsetWidth; one.height = one.node.offsetHeight; }
+      // Only the place you are bound for says how far off it is.
+      const bound = Boolean(state.goal) && Math.hypot(state.goal.x - one.l.stop[0], state.goal.z - one.l.stop[1]) < 30;
+      write(one.away, bound ? `${Math.round(one.metres / 10) * 10} M` : '');
+      show(one.away, bound);
+      if (one.bound !== bound) { one.bound = bound; one.width = one.node.offsetWidth; one.height = one.node.offsetHeight; }
       const x = Math.min(innerWidth - one.width / 2 - 8, Math.max(one.width / 2 + 8, (spot.x * 0.5 + 0.5) * innerWidth));
       const bottom = (0.5 - spot.y * 0.5) * innerHeight - 6;
       // Try just above the thing, then a little higher each time, on a longer string.

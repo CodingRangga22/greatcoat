@@ -17,8 +17,10 @@ function toothGeometry() {
   outline.quadraticCurveTo(1.9, 1.15, 0.5, 1.1);
   outline.lineTo(-2.6, 1.5);
   outline.closePath();
-  const geometry = new THREE.ExtrudeGeometry(outline, { depth: 1.9, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.28, bevelSegments: 1, curveSegments: 3 });
+  const geometry = new THREE.ExtrudeGeometry(outline, { depth: 1.5, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.28, bevelSegments: 1, curveSegments: 1 });
   geometry.rotateX(-Math.PI / 2);
+  // Low and long, so that you can see over them into the Lining.
+  geometry.scale(0.86, 0.6, 0.86);
   geometry.translate(0, 0.1, 0);
   return geometry;
 }
@@ -26,7 +28,7 @@ function toothGeometry() {
 export function buildZipTeeth() {
   const group = new THREE.Group();
   const geometry = toothGeometry();
-  const material = brassSurface(0.3);
+  const material = brassSurface(0.42);
   const matrix = new THREE.Matrix4();
   const xAxis = new THREE.Vector3();
   const zAxis = new THREE.Vector3();

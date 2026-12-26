@@ -2,14 +2,15 @@
 // It widens with speed, keeps out of the ground, and drifts back behind you when you stop steering it.
 import * as THREE from 'three';
 import { clamp, lerp, settle, turnTowards } from '../coat/smooth-maths.js';
-import { groundHeight } from '../zips/unzip-the-land-to-get-through.js';
+import { nearestZip, placeAlongZip } from '../zips/12-zips.js';
+import { GORGE, groundHeight, howOpen } from '../zips/unzip-the-land-to-get-through.js';
 import { roofOver } from '../play/solid-things.js';
 
 const FRAMING = {
-  foot: { back: 8.2, up: 3.2, look: 1.9, pitch: 0.13, aside: 0.9 },
-  cart: { back: 12.8, up: 4.6, look: 2.1, pitch: 0.15, aside: 2.6 },
+  foot: { back: 8.2, up: 3.2, look: 1.9, pitch: 0.13, aside: 2 },
+  cart: { back: 13.2, up: 4.6, look: 2.1, pitch: 0.15, aside: 2.6 },
   pull: { back: 25, up: 12, look: 6, pitch: 0.2, aside: 4 },
-  glide: { back: 12.5, up: 4.2, look: 0.6, pitch: 0.24, aside: 0 },
+  glide: { back: 12.5, up: 4.2, look: 0.6, pitch: 0.24, aside: 0, tip: 0.74 },
 };
 const FIELD_OF_VIEW = 58;
 const MAP_SHARE = 0.6;
@@ -61,7 +62,7 @@ export class DistanceCamera {
     this.back = settle(this.back, frame.back * this.zoom * (1 + quick * 0.16), snap, dt);
     this.up = settle(this.up, frame.up, snap, dt);
     // She stands a little to the left, which leaves the way ahead open.
-    this.aside = settle(this.aside, mapOut ? 0 : frame.aside, snap, dt);
+    this.aside = settle(this.aside, mapOut ? 0 : frame.aside + this.leanOverTheLip(state, frame), snap === 4 ? 1.4 : snap, dt);
     const sideX = -Math.cos(this.heading) * this.aside;
     const sideZ = Math.sin(this.heading) * this.aside;
     this.focus.set(m.x, this.settled ? settle(this.focus.y, m.y, 9, dt) : m.y, m.z);
@@ -75,8 +76,8 @@ export class DistanceCamera {
     else {
       // Down in the Lining the camera comes in close rather than going up through the wall.
       for (let t = 1; t > 0.2; t -= 0.1) {
-        at.x = lerp(this.focus.x, this.focus.x - Math.sin(this.heading) * flat, t);
-        at.z = lerp(this.focus.z, this.focus.z - Math.cos(this.heading) * flat, t);
+        at.x = lerp(this.focus.x, this.focus.x + sideX - Math.sin(this.heading) * flat, t);
+        at.z = lerp(this.focus.z, this.focus.z + sideZ - Math.cos(this.heading) * flat, t);
         if (groundHeight(state.coat, at.x, at.z, m.y + 6) < at.y - 1) break;
       }
     }
@@ -87,7 +88,7 @@ export class DistanceCamera {
     }
     // Aim well past the mender: it keeps her low in the frame and the country high in it.
     const beyond = 26;
-    this.aim.set(this.focus.x + sideX + Math.sin(this.heading) * beyond, this.focus.y + frame.look + (at.y - this.focus.y) * 0.52 - Math.sin(this.pitch) * beyond * 0.55, this.focus.z + sideZ + Math.cos(this.heading) * beyond);
+    this.aim.set(this.focus.x + sideX + Math.sin(this.heading) * beyond, this.focus.y + frame.look + (at.y - this.focus.y) * 0.52 - Math.sin(this.pitch) * beyond * (frame.tip ?? 0.55), this.focus.z + sideZ + Math.cos(this.heading) * beyond);
     this.lens.lookAt(this.aim);
     // Wider with speed, and wider again from high up, where there is a whole coat to see.
     const wide = FIELD_OF_VIEW + quick * 5 + (m.mode === 'glide' ? clamp((m.y - 140) / 300, 0, 1) * 10 : 0);
@@ -97,6 +98,18 @@ export class DistanceCamera {
     else this.lens.clearViewOffset();
     this.lens.updateProjectionMatrix();
     this.settled = true;
+  }
+
+  /** Beside an open zip the camera leans out over the lip, to look down into the red. */
+  leanOverTheLip(state, frame) {
+    const m = state.mender;
+    if (m.mode !== 'cart' && m.mode !== 'foot') return 0;
+    const near = nearestZip(m.x, m.z);
+    if (!near || Math.abs(near.across) < GORGE.halfWidth || Math.abs(near.across) > 46) return 0;
+    if (howOpen(state.coat.openMetres[near.zip.id], near.s) < 0.6) return 0;
+    const p = placeAlongZip(near.zip, near.s);
+    const right = (p.x - m.x) * -Math.cos(this.heading) + (p.z - m.z) * Math.sin(this.heading) > 0;
+    return right ? frame.back * 0.44 : -frame.back * 0.44 - frame.aside * 2;
   }
 
   resize(aspect) {

@@ -66,6 +66,15 @@ export function finishThePicture(renderer) {
       picture.setSize(width, height);
       glow.forEach((g, n) => g.setSize(Math.ceil(width / (n < 2 ? 4 : 12)), Math.ceil(height / (n < 2 ? 4 : 12))));
     },
+    /** Hands the shaders over to be compiled in the background, for this picture and no other. */
+    startCompiling(scene, camera) {
+      renderer.setRenderTarget(picture);
+      renderer.compile(scene, camera);
+    },
+    async waitUntilCompiled(scene, camera) {
+      renderer.setRenderTarget(picture);
+      await renderer.compileAsync(scene, camera);
+    },
     render(scene, camera) {
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);

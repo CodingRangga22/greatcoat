@@ -13,7 +13,7 @@ const MIST = 26;
 export class RedLightFromTheLining {
   constructor(scene) {
     this.lamps = [0, 1, 2].map(() => {
-      const lamp = new THREE.PointLight('#ff3a3a', 0, 95, 1.3);
+      const lamp = new THREE.PointLight('#ff4a26', 0, 95, 1.3);
       scene.add(lamp);
       return lamp;
     });
@@ -84,7 +84,7 @@ export class RedLightFromTheLining {
         const p = placeAlongZip(best.zip, Math.min(best.open - 16, Math.max(16, best.s + (n - 1) * 46)));
         lamp.position.set(p.x, closedLandHeight(p.x, p.z) - GORGE.depth + 9, p.z);
       }
-      lamp.intensity = settle(lamp.intensity, lit ? 900 * night + 0.01 : 0, 4, dt);
+      lamp.intensity = settle(lamp.intensity, lit ? 230 * night + 0.01 : 0, 4, dt);
     });
     for (let n = 0; n < MIST; n += 1) {
       if (!best) { this.wispSeat.setXYZW(n, 0, -999, 0, 0); continue; }
@@ -96,6 +96,6 @@ export class RedLightFromTheLining {
     this.snowing.value = settle(this.snowing.value, night * (state.warmth < 60 ? 1 : 0.45), 1, dt);
     this.centre.value.set(m.x, m.y + 9, m.z);
     this.lantern.position.set(m.x + Math.sin(m.facing) * 1.6, m.y + 2.6, m.z + Math.cos(m.facing) * 1.6);
-    this.lantern.intensity = 34 * night;
+    this.lantern.intensity = 60 * night;
   }
 }

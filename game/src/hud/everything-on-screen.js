@@ -25,7 +25,7 @@ export class EverythingOnScreen {
     this.task.update(state);
     this.news.update(state, plan, dt);
     this.warmth.update(state, dt);
-    this.ways.update(plan, state.chosenWay, game.dilemma);
+    this.ways.update(plan, state.chosenWay, game.dilemma, state.mender.mode);
     this.map.update(state, plan.ways, dt);
     this.strip.update(state);
     this.prompt.update(game, dt);

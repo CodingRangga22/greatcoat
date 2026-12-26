@@ -17,51 +17,51 @@ canvas { display: block; }
 .kind { font-size: 2rem; letter-spacing: 0.02em; color: #2b56b5; }
 .line { font-size: 2rem; }
 
-.task { left: 1.6rem; top: 1.6rem; width: 29rem; padding: 1.2rem 1.5rem 1.3rem; }
-.task .name { margin: 0.35rem 0 0.4rem; }
+.task { left: 1.6rem; top: 1.6rem; width: 24.6rem; padding: 0.7rem 1.1rem 0.8rem; }
+.task .name { margin: 0.2rem 0 0.25rem; }
 
-.banner { left: 50%; top: 1.6rem; transform: translateX(-50%); max-width: 64rem; width: max-content; text-align: center; padding: 1.1rem 2rem 1.2rem; }
-.banner .big { font: 400 4rem/1.02 'Young Serif', serif; }
-.banner .small { font-size: 2.2rem; margin-top: 0.5rem; }
-.banner.rule { width: 60rem; }
+.banner { left: 50%; top: 1.6rem; transform: translateX(-50%); max-width: 80rem; width: max-content; text-align: center; padding: 0.7rem 1.4rem 0.8rem; }
+.banner .big { font: 400 4rem/0.98 'Young Serif', serif; letter-spacing: -0.025em; }
+.banner .small { font-size: 2.2rem; line-height: 1; margin-top: 0.2rem; }
+.banner .big { white-space: pre-line; }
 .banner.cold { background: #2c211a; color: #f6eedd; }
 .banner.cold::after { border-color: rgba(246, 238, 221, 0.5); }
 .banner.cold .big, .banner.wide .big { font: 800 4.6rem/1 'Bricolage', sans-serif; }
-.noticed { left: 50%; bottom: 7rem; transform: translateX(-50%); max-width: 74rem; width: max-content; text-align: center; background: #f5c22e; padding: 1.2rem 2.2rem; }
+.noticed { left: 50%; bottom: 5.6rem; transform: translateX(-50%); max-width: 96rem; width: max-content; text-align: center; background: #f5c22e; padding: 0.8rem 1.8rem 0.9rem; }
 .noticed .kind { font-size: 4.4rem; color: #2c211a; letter-spacing: 0; }
 
-.warmth { right: 1.6rem; top: 1.6rem; width: 9.4rem; height: 23.6rem; padding: 1rem 0.8rem; text-align: center; }
-.warmth .number { font-size: 4.2rem; line-height: 0.92; }
+.warmth { right: 1.6rem; top: 1.6rem; width: 7.6rem; height: 18.8rem; padding: 0.8rem 0.5rem; text-align: center; }
+.warmth .number { font-size: 4rem; line-height: 0.9; }
 .warmth .word { font-size: 2rem; line-height: 1; }
-.warmth .zip { width: 6rem; height: 14.4rem; margin: 0.5rem auto 0; }
+.warmth .zip { width: 4.6rem; height: 11.6rem; margin: 0.3rem auto 0; }
 
-.ways { position: absolute; right: 1.6rem; top: 26.4rem; width: 26.4rem; display: grid; gap: 0.7rem; }
-.way { position: relative; display: grid; grid-template-columns: 4.2rem auto 1fr; column-gap: 0.9rem; align-items: center; padding: 0.75rem 1.1rem 0.85rem; cursor: pointer; opacity: 0.94; }
+.ways { position: absolute; right: 1.6rem; top: 22.6rem; width: 23rem; display: grid; gap: 0.6rem; }
+.way { position: relative; display: grid; grid-template-columns: 4rem auto 1fr; column-gap: 0.6rem; align-items: center; padding: 0.2rem 0.8rem 0.3rem; cursor: pointer; opacity: 0.94; }
 .way .number, .choice .number { width: 4rem; height: 4rem; border-radius: 50%; background: var(--colour); border: 0.3rem solid #2c211a; display: grid; place-content: center; font-size: 2.6rem; line-height: 1; }
 .way:nth-child(2) .number { color: #fff7e6; }
 .way .time { font-size: 4.4rem; line-height: 0.9; letter-spacing: -0.02em; }
-.way .side .name { font: 800 2rem/1 'Bricolage', sans-serif; }
+.way .side .name { font: 800 2rem/1 'Bricolage', sans-serif; letter-spacing: -0.03em; }
 .way .cost { display: none; }
-.way .what { grid-column: 1 / -1; font-size: 2rem; line-height: 1.02; margin-top: 0.35rem; }
+.way .what { grid-column: 1 / -1; font-size: 2rem; line-height: 1; letter-spacing: -0.04em; white-space: nowrap; }
 .way:not(.chosen) .what { display: none; }
 .way.chosen { opacity: 1; outline: 0.45rem solid var(--colour); box-shadow: 0 0 0 0.7rem #2c211a; }
 
-.dilemma { position: absolute; left: 50%; bottom: 7.4rem; transform: translateX(-50%); width: max-content; display: grid; gap: 1rem; }
-.choice { position: relative; display: flex; gap: 1.4rem; align-items: center; padding: 0.9rem 2.2rem 0.9rem 1.3rem; cursor: pointer; }
-.choice .number { --colour: #f5c22e; width: 5.2rem; height: 5.2rem; font-size: 3.8rem; }
-.choice .words { font-size: 4.4rem; line-height: 1; }
+.dilemma { position: absolute; right: 1.6rem; bottom: 18rem; width: max-content; display: grid; gap: 1rem; }
+.choice { position: relative; display: flex; gap: 1rem; align-items: center; padding: 0.4rem 1.6rem 0.4rem 0.9rem; cursor: pointer; }
+.choice .number { --colour: #f5c22e; width: 4.8rem; height: 4.8rem; font-size: 3.6rem; }
+.choice .words { font-size: 4.4rem; line-height: 1; letter-spacing: -0.035em; }
 
-.button-map { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 17.2rem; height: 17.2rem; border-radius: 50%; box-shadow: 0 0.4rem 1.1rem rgba(44, 33, 26, 0.45); pointer-events: auto; cursor: pointer; }
+.button-map { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 14.2rem; height: 14.2rem; border-radius: 50%; box-shadow: 0 0.4rem 1.1rem rgba(44, 33, 26, 0.45); pointer-events: auto; cursor: pointer; }
 .button-map .face { width: 100%; height: 100%; border-radius: 50%; }
 
-.strip { left: 1.6rem; bottom: 1.6rem; padding: 0.75rem 1.3rem; display: flex; gap: 1.9rem; font-size: 2rem; line-height: 1; white-space: nowrap; }
+.strip { left: 1.6rem; bottom: 1.6rem; padding: 0.55rem 1.1rem; display: flex; gap: 1.2rem; letter-spacing: -0.03em; font-size: 2rem; line-height: 1; white-space: nowrap; }
 .strip .figure { color: #2b56b5; }
 
 .prompt { left: 50%; bottom: 7.2rem; transform: translateX(-50%); display: flex; gap: 1.1rem; align-items: center; padding: 0.9rem 1.8rem; white-space: nowrap; cursor: pointer; }
 .key { display: inline-block; background: #2c211a; color: #f6eedd; border-radius: 0.5rem; padding: 0.35rem 0.9rem; font-size: 2.2rem; line-height: 1.1; min-width: 3.2rem; text-align: center; }
 .prompt .words { font: 400 2.6rem/1 'Young Serif', serif; }
 
-.landmark { position: absolute; left: 0; top: 0; background: #f6eedd; border: 0.2rem solid #2c211a; border-radius: 0.5rem; padding: 0.3rem 0.9rem 0.45rem; display: flex; gap: 0.9rem; align-items: baseline; white-space: nowrap; }
+.landmark { position: absolute; left: 0; top: 0; background: #f6eedd; border: 0.2rem solid #2c211a; border-radius: 0.5rem; padding: 0.1rem 0.7rem 0.25rem; display: flex; gap: 0.7rem; align-items: baseline; white-space: nowrap; }
 .landmark .away { font-size: 2rem; color: #2b56b5; }
 .landmark::after { content: ''; position: absolute; left: 50%; top: 100%; width: 0.3rem; height: var(--string); background: #2c211a; }
 

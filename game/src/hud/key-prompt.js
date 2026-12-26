@@ -22,12 +22,12 @@ export class KeyPrompt {
     const { state, reach, pages } = game;
     const { mode } = state.mender;
     let says = reach && !game.busy ? ['E', reach.say] : null;
-    if (HANDLING[mode] && (this.taught[mode] ?? 0) < TAUGHT_FOR) {
+    if (HANDLING[mode] && !game.taughtAll && (this.taught[mode] ?? 0) < TAUGHT_FOR) {
       this.taught[mode] = (this.taught[mode] ?? 0) + dt;
       says = HANDLING[mode];
     }
     if (mode === 'foot' && !game.walker.grounded && game.walker.airSeconds > 0.4) says = ['SPACE', 'open the handkerchief'];
-    show(this.box, Boolean(says) && !pages.current);
+    show(this.box, Boolean(says) && !pages.current && game.news.noticeFor <= 0);
     if (!says) return;
     write(this.key, says[0]);
     write(this.words, says[1]);

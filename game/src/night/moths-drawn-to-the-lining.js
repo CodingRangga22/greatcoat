@@ -107,7 +107,7 @@ export class MothsDrawnToTheLining {
       moth.there = settle(moth.there, wanted, 0.8, dt);
       moth.model.visible = moth.there > 0.03;
       if (!moth.model.visible || !zip) return;
-      const reach = 11 + n * 5;
+      const reach = 9 + n * 4;
       const turn = clock * (0.42 - n * 0.03) + moth.seed;
       let best = 0;
       let away = 1e9;
@@ -116,11 +116,14 @@ export class MothsDrawnToTheLining {
         const d = Math.hypot(p.x - m.x, p.z - m.z);
         if (d < away) { away = d; best = s; }
       }
-      const at = placeAlongZip(zip, clamp(best + (n - 1) * 13 + Math.sin(turn * 0.7) * 16, 0, state.coat.openMetres[zip.id]));
+      // They keep in front of you, where the lantern is going.
+      const here = placeAlongZip(zip, best);
+      const ahead = here.tx * Math.sin(m.facing) + here.tz * Math.cos(m.facing) < 0 ? -1 : 1;
+      const at = placeAlongZip(zip, clamp(best + ahead * (18 + n * 11) + Math.sin(turn * 0.7) * 9, 0, state.coat.openMetres[zip.id]));
       const x = at.x + Math.cos(turn) * reach;
       const z = at.z + Math.sin(turn) * reach;
-      const y = closedLandHeight(at.x, at.z) - 10 + n * 4.4 + Math.sin(turn * 2.3) * 3 + (1 - moth.there) * 30;
-      this.place(moth, x, y, z, Math.atan2(x - moth.x, z - moth.z), clock);
+      const y = closedLandHeight(at.x, at.z) - 9 + n * 3.4 + Math.sin(turn * 2.3) * 3 + (1 - moth.there) * 30;
+      this.place(moth, x, y, z, Math.atan2(-Math.sin(turn), Math.cos(turn)), clock);
     });
   }
 

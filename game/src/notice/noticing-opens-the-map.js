@@ -43,15 +43,15 @@ export function openWhatItOpens(state, thing) {
   state.noticed.push(thing.id);
   if (thing.opens === 'path') {
     const landmark = landmarkById(thing.what);
-    return `opened a path to ${landmark.name}`;
+    return `path to ${landmark.name}`;
   }
-  if (thing.opens === 'lift') return 'opened a rising wind';
+  if (thing.opens === 'lift') return 'a rising wind';
   if (thing.opens === 'warm') {
     state.warmth = Math.min(100, state.warmth + thing.what);
-    return `warmed him by ${thing.what}`;
+    return `he is ${thing.what} warmer`;
   }
   state.pins += thing.what;
-  return `found ${thing.what} pins`;
+  return `${thing.what} pins`;
 }
 
 /** Paths and winds opened so far, for the map, the planner and the handkerchief. */

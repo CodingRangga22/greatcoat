@@ -34,9 +34,10 @@ export class ThreeWaysCard {
     });
   }
 
-  update(plan, chosenWay, dilemma) {
+  update(plan, chosenWay, dilemma, mode) {
     show(this.night, Boolean(dilemma));
-    show(this.box, !dilemma);
+    // The times are for the road, so they are put away in the air.
+    show(this.box, !dilemma && mode !== 'glide');
     if (dilemma) {
       write(this.nightRows[0], `CLOSE ${Math.round(dilemma.metres)} M, LOSE ${clockTime(dilemma.seconds)}`);
       write(this.nightRows[1], `LEAVE IT, LOSE ${Math.max(1, Math.round(dilemma.warmth))} WARMTH`);

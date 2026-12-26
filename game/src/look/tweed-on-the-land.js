@@ -87,7 +87,7 @@ export function landMaterial(painting, { ribbon = false } = {}) {
           normal = normalize(normal + satin * (viewMatrix * vec4(crease, 0.0, fold, 0.0)).xyz);
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += satin * satinColour * (0.07 + 0.95 * nightAmount) * (0.65 + 0.35 * noise2(vSeam * 0.08));`);
+        totalEmissiveRadiance += satin * satinColour * (0.12 + 0.2 * nightAmount) * (0.55 + 0.6 * noise2(vSeam * 0.08));`);
   };
   material.customProgramCacheKey = () => (ribbon ? 'ribbon' : 'land');
   return material;

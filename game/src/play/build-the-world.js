@@ -37,9 +37,20 @@ import { standTwelvePulls } from '../zips/twelve-pulls-on-their-zips.js';
 import { buildZipRibbons } from '../zips/zip-gorge-ribbon.js';
 import { buildZipTeeth } from '../zips/zip-teeth.js';
 
-export async function buildTheWorld(renderer, progress) {
+const FIRST_MORNING = { hour: 9 };
+
+export async function buildTheWorld(renderer, finish, camera, say) {
   const scene = new THREE.Scene();
   const w = { scene, thicken: hangTheHaze(scene), lights: hangTheLights(scene), sky: paintTheSky(scene, renderer) };
+
+  // The lights and the sky come first, because every shader is compiled to suit them.
+  const { hour } = FIRST_MORNING;
+  w.sky.setHour(hour, w.lights.setHour(hour, { x: 0, y: 0, z: 0 }));
+  w.nightLight = new RedLightFromTheLining(scene);
+  const progress = async (line) => {
+    finish.startCompiling(scene, camera);
+    await say(line);
+  };
 
   await progress('Dyeing the tweed');
   w.painting = paintTheCountry();
@@ -90,7 +101,8 @@ export async function buildTheWorld(renderer, progress) {
   w.stones = new StonesOnShutRoads(scene);
   w.holes = new HolesInTheRoad(scene);
   w.moths = new MothsDrawnToTheLining(scene);
-  w.nightLight = new RedLightFromTheLining(scene);
   w.routes = new RoutesPaintedOnTheLand(scene);
+  await progress('Pressing the seams');
+  await finish.waitUntilCompiled(scene, camera);
   return w;
 }

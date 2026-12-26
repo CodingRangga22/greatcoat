@@ -67,13 +67,19 @@ export function showTheWorld(game, dt) {
   if (moved || !game.roadsShown) world.roads.show(state.coat);
   game.roadsShown = true;
 
-  const look = world.lights.setHour(state.hour, m, m.mode === 'glide' && m.y > 120 ? 520 : 210);
+  const look = world.lights.setHour(state.hour, m, m.mode === 'glide' && m.y > 120 ? 330 : 210);
   world.sky.setHour(state.hour, look);
   const eye = camera.lens.position;
   const high = Math.max(0, eye.y - Math.max(0, closedLandHeight(eye.x, eye.z)) - 30);
   world.thicken(look.haze, HAZE_ON_THE_GROUND / (1 + high / 90));
   lightTheWindows(look.night);
   world.sky.dome.position.copy(eye);
+  // From high up the sheep are smaller than a stitch, and so are the shadows of the teeth.
+  world.sheep.mesh.visible = high < 220;
+  world.grass.mesh.visible = high < 90;
+  world.signs.group.visible = high < 220;
+  world.woods.thin(eye, high > 220);
+  for (const layer of [world.teeth.group, world.ribbons.group]) for (const mesh of layer.children) mesh.castShadow = high < 220;
 
   // He breathes: the country is the fixed thing here, so it is the sea and his head that rise and fall.
   const rise = landRise(state.breathClock);
@@ -95,12 +101,12 @@ export function showTheWorld(game, dt) {
   world.signs.show(state.noticed);
   world.stones.show(state.shutRoads);
   world.holes.show(state.holes);
-  world.moths.update(state, look.night, clock, dt);
+  world.moths.update(state, look.night, clock, dt || 4);
   world.nightLight.update(state, look.night, dt || 0.4);
   world.dust.update(dt, air.sunColour.value, look.night);
   world.routes.update(state.chosenWay, camera.lens, dt || 1);
   world.grass.follow(state.coat, m.x, m.z, moved);
   game.finish.uniforms.cold.value = settle(game.finish.uniforms.cold.value, look.night * 0.5 + (state.warmth < 60 ? 0.35 : 0), 2, dt || 1);
-  game.finish.uniforms.exposure.value = 1.12 + look.night * 0.35;
+  game.finish.uniforms.exposure.value = 1.3 + look.night * 0.12;
   game.drawn = game.finish.render(world.scene, camera.lens);
 }

@@ -26,7 +26,7 @@ function tuftGeometry() {
     const [cx, cz] = [Math.cos(a) * 0.17, Math.sin(a) * 0.17];
     const [sx, sz] = [-Math.sin(a) * w, Math.cos(a) * w];
     position.push(cx - sx, 0, cz - sz, cx + sx, 0, cz + sz, cx + Math.cos(a) * lean, h, cz + Math.sin(a) * lean);
-    colour.push(0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 1.25, 1.25, 1.1);
+    colour.push(0.86, 0.86, 0.8, 0.86, 0.86, 0.8, 1.5, 1.45, 1.1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
@@ -51,7 +51,7 @@ export class GrassNearYourFeet {
     this.mesh.setColorAt(0, new THREE.Color());
     this.held = new Map();
     this.spot = new THREE.Object3D();
-    this.colours = { grass: paint('#93ad55'), deepGrass: paint('#739350'), paleGrass: paint('#b9c26d'), stubble: paint('#dcb65f'), heather: paint('#a386a8'), dune: paint('#c9c07f') };
+    this.colours = { grass: paint('grass'), deepGrass: paint('deepGrass'), paleGrass: paint('paleGrass'), stubble: paint('stubble'), heather: paint('#a386a8'), dune: paint('#c9c07f') };
     this.last = null;
     scene.add(this.mesh);
   }

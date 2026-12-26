@@ -1,7 +1,9 @@
 // The four pictures, each a real moment. The director plays the game to get there: it takes errands, does
 // them, rides Pulls, drives and glides through the same functions that the keys call, then stops the clock.
+import { air } from '../look/haze-between-planes.js';
 import { landmarkById } from '../landmarks/24-landmarks.js';
 import { errandInHand, takeErrand } from '../errands/doing-an-errand.js';
+import { THINGS_TO_NOTICE } from '../notice/72-things-to-notice.js';
 import { NO_WISH } from '../play/keys-and-mouse.js';
 import { doTheDeed } from '../play/doing-the-deed.js';
 import { standingHeight } from '../play/solid-things.js';
@@ -12,7 +14,10 @@ import { climbOntoThePull } from '../zips/ride-the-pull.js';
 const TICK = 1 / 60;
 
 function run(game, seconds, wish = {}) {
-  for (let n = 0; n < Math.round(seconds / TICK); n += 1) game.step({ ...NO_WISH, ...wish, taps: [] }, TICK);
+  for (let n = 0; n < Math.round(seconds / TICK); n += 1) {
+    game.step({ ...NO_WISH, ...wish, taps: [] }, TICK);
+    game.world.dust.update(TICK, air.sunColour.value, 0);
+  }
 }
 
 function goTo(game, x, z, facing = game.state.mender.facing) {
@@ -53,6 +58,14 @@ function clearTheNews(game) {
   game.news.noticeFor = 0;
 }
 
+/** Finds the first thing of a kind that is nearest to a place, and stands and looks at it until it is noticed. */
+function noticeSomething(game, what) {
+  const thing = THINGS_TO_NOTICE.filter((t) => t.opens === what && !game.state.noticed.includes(t.id)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
+  goTo(game, thing.x, thing.z + 7, Math.PI);
+  run(game, 4);
+  return game.state.noticed.includes(thing.id);
+}
+
 const MOMENTS = {
   /** Late afternoon on the western lip of the Long Zip, with the comb for the Sleeper's moustache. */
   cover(game) {
@@ -64,16 +77,18 @@ const MOMENTS = {
     const lip = long.stations.findIndex((p) => p.z < -500) * 4;
     rideOpen(game, 'long', lip + 78);
     const at = placeAlongZip(long, lip - 24);
-    Object.assign(state.cart, { x: at.x + at.tz * 34, z: at.z - at.tx * 34, facing: Math.atan2(at.tx, at.tz) + 0.05 });
+    Object.assign(state.cart, { x: at.x + at.tz * 29, z: at.z - at.tx * 29, facing: Math.atan2(at.tx, at.tz) + 0.02 });
     Object.assign(reel, { y: 0, vx: Math.sin(state.cart.facing) * 8, vz: Math.cos(state.cart.facing) * 8 });
     state.mender.mode = 'cart';
     state.hour = 16.45;
-    state.breathClock = 17.4;
+    state.breathClock = 27;
     run(game, 1.3, { ahead: 1 });
-    run(game, 0.42, { ahead: 1, side: 1 });
+    run(game, 0.3, { ahead: 1, side: 1 });
     state.seconds = 90;
     clearTheNews(game);
-    game.camera.heading = state.cart.facing + 0.02;
+    game.taughtAll = true;
+    game.camera.heading = state.cart.facing - 0.1;
+    game.camera.pitch = 0.27;
     game.camera.settled = false;
   },
 
@@ -83,13 +98,14 @@ const MOMENTS = {
     for (const id of FIRST_DAYS_WORK.slice(0, 4)) doErrand(game, id);
     rideOpen(game, 'long', 760);
     const tower = landmarkById('tower');
-    goTo(game, tower.x + 1.2, tower.z + 2.4, 0.1);
+    goTo(game, tower.x + 0.8, tower.z + 20, 0.06);
     state.hour = 10.2;
     state.pinned = 'market';
     game.pages.open('map');
     run(game, 0.8);
     clearTheNews(game);
-    game.camera.jumpBehind(0.1);
+    game.camera.jumpBehind(0.06);
+    game.camera.pitch = 0.34;
   },
 
   /** High over the hem under the handkerchief, with the whole coat below. */
@@ -97,17 +113,22 @@ const MOMENTS = {
     const { state, walker, glider } = game;
     for (const id of FIRST_DAYS_WORK.slice(0, 5)) doErrand(game, id);
     rideOpen(game, 'long', 1240);
+    noticeSomething(game, 'path');
     takeErrand(state, 'bite-lake');
     goTo(game, 40, 1500, Math.PI);
     state.hour = 12.2;
     state.mender.y = 600;
     walker.grounded = false;
     openHandkerchief(state, walker, glider);
-    Object.assign(state.mender, { x: 60, z: 1880 });
+    Object.assign(state.mender, { x: -20, z: 1960 });
     state.breathClock = 14;
     run(game, 0.9, { side: -0.35 });
+    const noticed = game.news.noticeFor;
     clearTheNews(game);
+    game.news.noticeFor = Math.max(noticed, 1);
+    game.taughtAll = true;
     game.camera.jumpBehind(Math.PI);
+    game.camera.pitch = 0.62;
   },
 
   /** After dark in the Lining, on the evening that Hop Lane shut. */
@@ -124,7 +145,8 @@ const MOMENTS = {
     clearTheNews(game);
     let left = 60 * 60;
     while (state.warmth >= 60 && (left -= 1) > 0) game.step(NO_WISH, TICK);
-    run(game, 1.5, { ahead: 1 });
+    run(game, 1.2, { ahead: 1 });
+    game.camera.pitch = 0.05;
   },
 };
 

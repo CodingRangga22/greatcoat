@@ -76,7 +76,7 @@ export class PeopleOfTheCountry {
     const m = state.mender;
     for (const p of this.people) {
       const away = Math.hypot(p.x - m.x, p.z - m.z);
-      p.model.visible = away < 520;
+      p.model.visible = away < 260;
       if (away > 160) continue;
       if (away < 34) p.facing = turnTowards(p.facing, Math.atan2(m.x - p.x, m.z - p.z), 3, dt);
       p.model.rotation.y = p.facing;

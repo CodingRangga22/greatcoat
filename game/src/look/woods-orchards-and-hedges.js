@@ -181,5 +181,14 @@ export function growTheCountry() {
   const hedgeGreen = [paint('#4f7239'), paint('#5f8040'), paint('#6e8a45')];
   const stitches = hedgeStitches((x, z) => openGround(x, z, 2) && slopeOfTheLand(x, z) < 0.6).map((s, n) => ({ x: s.x, z: s.z, turn: -s.angle, size: 1, colour: hedgeGreen[n % 3] }));
   plant(group, hedgeStitch(), leaf, stitches, 700);
-  return { group, trees: round.length + pines.length, hedges: stitches.length };
+  /** From high up, half of the trees in a far wood look the same as all of them. */
+  const thin = (eye, high) => {
+    for (const mesh of group.children) {
+      if (!mesh.isInstancedMesh) continue;
+      mesh.userData.all ??= mesh.count;
+      const far = high && mesh.boundingSphere.center.distanceTo(eye) > 750;
+      mesh.count = far ? Math.ceil(mesh.userData.all * 0.5) : mesh.userData.all;
+    }
+  };
+  return { group, thin, trees: round.length + pines.length, hedges: stitches.length };
 }

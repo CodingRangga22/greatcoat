@@ -11,7 +11,7 @@ export class CounterStrip {
   constructor(hud) {
     this.strip = label(hud, 'paper strip');
     this.cells = {};
-    for (const name of ['LANDMARKS', 'ZIPS OPEN', 'BUTTONS', 'ERRANDS', 'NOTICED', 'PINS']) {
+    for (const name of ['LANDMARKS', 'ZIPS OPEN', 'BUTTONS', 'ERRANDS', 'NOTICED']) {
       const cell = label(this.strip, 'cell', 'span');
       this.cells[name] = label(cell, 'figure', 'b');
       cell.append(` ${name}`);
@@ -25,7 +25,6 @@ export class CounterStrip {
     put('BUTTONS', BUTTONS.filter((b) => state.coat.buttons[b.id]).length, BUTTONS.length);
     put('ERRANDS', state.errandsDone.length, ERRANDS.length);
     put('NOTICED', state.noticed.length, THINGS_TO_NOTICE.length);
-    put('PINS', state.pins);
     this.strip.title = `${Math.round(openMetresOfCoat(state.coat))} m open to the sky`;
   }
 }

@@ -121,6 +121,12 @@ export class TravelGraph {
     return laid;
   }
 
+  nearestPlace(x, z) {
+    let best = 0;
+    for (let j = 0; j < this.groundCount; j += 1) if (Math.hypot(this.nodes[j].x - x, this.nodes[j].z - z) < Math.hypot(this.nodes[best].x - x, this.nodes[best].z - z)) best = j;
+    return best;
+  }
+
   /** Lets a route begin or end anywhere: joins a loose place to the web, runs the work, then unpicks it. */
   withVisitor(x, z, work) {
     const existing = this.byPlace.get(`${Math.round(x)},${Math.round(z)},`);
@@ -133,7 +139,7 @@ export class TravelGraph {
       const near = nearestOnLine(road.line, x, z);
       if (near.away < 260 && (!onRoad || near.away < onRoad.away)) onRoad = { ...near, road };
     }
-    if (!this.tieIn(i)) this.tieIn(i, 900, 4);
+    let tied = this.tieIn(i) || this.tieIn(i, 900, 4);
     if (onRoad && onRoad.away > 2 && dryWalk(x, z, onRoad.x, onRoad.z)) {
       const j = this.node(onRoad.x, onRoad.z, { visitor: true });
       this.edge(i, j, 'grass');
@@ -142,8 +148,10 @@ export class TravelGraph {
         .sort((m, n) => m.gap - n.gap)[0].e;
       this.edge(j, ends.a, onRoad.road.kind, { road: onRoad.road.id });
       this.edge(j, ends.b, onRoad.road.kind, { road: onRoad.road.id });
+      tied += 1;
     }
-    const result = work(i);
+    // Out over the sea there is nothing to stand on, so the journey is reckoned from the nearest dry place.
+    const result = work(tied ? i : this.nearestPlace(x, z));
     for (const e of this.edges.splice(edges)) {
       for (const end of [e.a, e.b]) this.touching[end] = this.touching[end].filter((k) => k !== e);
     }

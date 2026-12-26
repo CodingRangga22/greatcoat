@@ -23,7 +23,7 @@ export async function openGame({ query = '', width = 1280, height = 800, port = 
   const executable = browsers.find(existsSync);
   const browser = spawn(executable, [
     '--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`,
-    `--window-size=${width},${height}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+    `--window-size=${width},${height}`, '--no-first-run', '--no-proxy-server', '--no-default-browser-check', '--disable-extensions',
     '--force-device-scale-factor=1', '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion',
     '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', 'about:blank',

@@ -32,7 +32,7 @@ export class BannerAndNews {
   }
 
   notice(thing, opened) {
-    write(this.noticedWord, `NOTICED: ${opened}`);
+    write(this.noticedWord, `NOTICED: ${opened.toUpperCase()}`);
     write(this.noticedWhat, thing.truth);
     write(this.noticedOpened, '');
     show(this.noticedOpened, false);
@@ -43,7 +43,7 @@ export class BannerAndNews {
   standing(state, plan) {
     const m = state.mender;
     if (m.mode === 'glide' && plan.crossable === LANDMARKS.length && m.y - groundHeight(state.coat, m.x, m.z) > HIGH_ENOUGH_TO_SEE) return { line: `${wholeCoat} KM², ALL OF IT CROSSABLE`, more: '', kind: 'wide' };
-    if (state.seconds < LEARNING_SECONDS) return { line: 'THE COUNTRY IS A COAT. UNZIP IT TO GET THROUGH.', more: 'Leave it open and he gets cold.', kind: 'rule' };
+    if (state.seconds < LEARNING_SECONDS) return { line: 'THE COUNTRY IS A COAT.\nUNZIP IT TO GET THROUGH.', more: 'Leave it open and he gets cold.', kind: 'rule' };
     return null;
   }
 

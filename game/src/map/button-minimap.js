@@ -24,8 +24,11 @@ export class ButtonMinimap {
     b.beginPath();
     b.arc(r, r, r - 9, 0, 7);
     b.clip();
-    const fast = state.mender.mode === 'foot' ? 0.21 : 0.15;
-    drawTheMap(b, this.pattern, state, ways, { width: SIZE, height: SIZE, x: state.mender.x, z: state.mender.z, scale: fast, bold: 0.86 });
+    // Closer on foot, and the whole coat from the air.
+    const m = state.mender;
+    const scale = m.mode === 'glide' ? 0.05 : m.mode === 'foot' ? 0.21 : 0.15;
+    const middle = m.mode === 'glide' ? { x: -45, z: 0 } : m;
+    drawTheMap(b, this.pattern, state, ways, { width: SIZE, height: SIZE, x: middle.x, z: middle.z, scale, bold: m.mode === 'glide' ? 0.5 : 0.86, icons: m.mode !== 'glide' });
     b.restore();
     // The horn rim.
     b.lineWidth = 13;
