@@ -1,8 +1,8 @@
 // Turns the 8 m height grid into the drawn land, split into tiles so that what is behind you costs nothing.
 import * as THREE from 'three';
 import { EDGES } from '../coat/the-country-is-a-coat.js';
-import { CELL, COLUMNS, ROWS, landGrid } from '../coat/land-height-from-the-coat.js';
 import { nearestZip } from '../zips/12-zips.js';
+import { CELL, COLUMNS, ROWS, landGrid } from '../coat/land-height-from-the-coat.js';
 
 const TILE = 56;
 

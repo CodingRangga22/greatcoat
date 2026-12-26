@@ -1,11 +1,11 @@
 // Every road and lane, and the one question that matters about each: is it cut? An open zip cuts any
 // road that crosses it, unless a fastened button carries the road over.
-import { howOpen, openZipBetween } from '../zips/unzip-the-land-to-get-through.js';
 import { nearestZip } from '../zips/12-zips.js';
+import { howOpen, openZipBetween } from '../zips/unzip-the-land-to-get-through.js';
 
 const SURVEY = [
   { id: 'tape-south', name: 'Tape Measure Road', kind: 'tape', line: [[176, -158], [128, -40], [92, 78], [170, 215], [262, 345], [352, 470], [428, 508], [520, 628], [580, 760], [596, 900], [560, 1040], [545, 1140], [540, 1246]] },
-  { id: 'tape-west', name: 'Tape Road West', kind: 'tape', line: [[176, -158], [80, -96], [-15, -90], [-180, -108], [-420, -170], [-550, -400], [-662, -590], [-790, -492], [-944, -285], [-1100, -75], [-1260, 140], [-1400, 326], [-1462, 372]] },
+  { id: 'tape-west', name: 'Tape Road West', kind: 'tape', line: [[176, -158], [80, -96], [-15, -90], [-50, -92], [-76, -118], [-94, -162], [-140, -204], [-232, -230], [-322, -218], [-420, -170], [-550, -400], [-662, -590], [-790, -492], [-944, -285], [-1100, -75], [-1260, 140], [-1400, 326], [-1462, 372]] },
   { id: 'tape-east', name: 'Tape Road East', kind: 'tape', line: [[176, -158], [330, -330], [560, -540], [700, -745], [850, -687], [1060, -560], [1240, -460], [1390, -376], [1382, -200], [1366, 60], [1350, 330], [1398, 566]] },
   { id: 'hop', name: 'Hop Lane', kind: 'lane', line: [[-318, -412], [-200, -462], [-62, -486], [90, -520], [186, -640], [204, -800], [186, -918]] },
   { id: 'mill', name: 'Mill Lane', kind: 'lane', line: [[-292, -868], [-180, -866], [-62, -856], [70, -880], [186, -918]] },

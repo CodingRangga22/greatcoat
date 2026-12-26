@@ -1,9 +1,9 @@
 // Dorrie on her own two boots: she takes a moment to get going and a moment to stop, hills cost her speed
 // and breath, walls are climbed hand over hand, water is waded, and a jump is a real jump.
-import { clamp, settle, turnTowards } from '../coat/smooth-maths.js';
-import { keepOutOfWalls, standingHeight } from '../play/solid-things.js';
 import { SPEEDS } from '../routes/what-each-way-costs.js';
 import { surfaceUnder, waterOver } from './what-is-underfoot.js';
+import { clamp, settle, turnTowards } from '../coat/smooth-maths.js';
+import { keepOutOfWalls, standingHeight } from '../play/solid-things.js';
 
 const GRAVITY = 19;
 const JUMP = 7.4;

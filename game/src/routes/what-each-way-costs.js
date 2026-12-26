@@ -1,8 +1,8 @@
 // How fast each surface lets you go. The cart, the boots and the route planner all use these numbers, so a
 // time shown on a route is a time that can really be driven.
-import { slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
-import { roadsNewlyCut } from './roads-cut-by-open-zips.js';
 import { warmthLostByDawn } from '../coat/leave-it-open-and-he-gets-cold.js';
+import { roadsNewlyCut } from './roads-cut-by-open-zips.js';
+import { slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
 
 /** Metres each second at full pelt. The Lining is over twice as fast as a lane,
  * which is why anybody would ever unzip anything. */
@@ -33,7 +33,7 @@ export function consequenceOfOpening(state, zip, openTo) {
   const now = state.coat.openMetres[zip.id];
   if (openTo < now - 5) return 'shuts the zip behind you';
   const cut = roadsNewlyCut(state.coat, zip.id, openTo);
-  if (cut.length) return `cuts ${cut[0]}${cut.length > 1 ? ` and ${cut.length - 1} more` : ''}`;
+  if (cut.length) return cut.length > 1 ? `cuts ${cut.length} roads` : `cuts ${cut[0]}`;
   return openTo > now + 5 ? 'opens no road, cuts no road' : 'the zip is open already';
 }
 

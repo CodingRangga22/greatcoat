@@ -1,23 +1,23 @@
 // The game itself: holds the state, and moves it on by one moment at a time. Pictures taken for a shot run
 // through exactly this.
 import { metresInsideTheCoat } from '../coat/the-country-is-a-coat.js';
-import { DistanceCamera } from '../camera/frames-the-distance.js';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
-import { aMothEatsTheRoad } from '../night/a-moth-eats-the-road.js';
 import { lookForSomethingOdd, openWhatItOpens } from '../notice/noticing-opens-the-map.js';
-import { PlanWhileYouTravel } from '../routes/plan-while-you-travel.js';
+import { openMetresOfCoat } from '../zips/unzip-the-land-to-get-through.js';
+import { newRide, rideThePull } from '../zips/ride-the-pull.js';
 import { roadById } from '../routes/roads-cut-by-open-zips.js';
+import { PlanWhileYouTravel } from '../routes/plan-while-you-travel.js';
 import { bodkinGetsBored } from '../story/bodkin-opens-zips.js';
 import { dawnNews } from '../story/five-days-to-first-frost.js';
+import { letTheHoursGoBy } from './hours-go-by.js';
 import { newReel, rollWithWeight } from '../travel/cart-has-weight-on-slopes.js';
 import { canOpenHandkerchief, glideOnHisBreath, newGlider, openHandkerchief } from '../travel/glide-on-his-breath.js';
 import { newWalker, walkWithWeight } from '../travel/on-foot-with-weight.js';
 import { theReelComes, whistleForTheReel } from '../travel/whistle-for-the-reel.js';
-import { newRide, rideThePull } from '../zips/ride-the-pull.js';
-import { openMetresOfCoat } from '../zips/unzip-the-land-to-get-through.js';
-import { doTheDeed } from './doing-the-deed.js';
+import { DistanceCamera } from '../camera/frames-the-distance.js';
+import { aMothEatsTheRoad } from '../night/a-moth-eats-the-road.js';
 import { closeItOrLeaveIt } from '../night/close-it-or-leave-it.js';
-import { letTheHoursGoBy } from './hours-go-by.js';
+import { doTheDeed } from './doing-the-deed.js';
 import { NO_WISH } from './keys-and-mouse.js';
 import { writeItDown } from './save-and-carry-on.js';
 import { whatIsInReach } from './what-is-in-reach.js';
@@ -25,6 +25,7 @@ import { whereToNext } from './where-to-next.js';
 
 const VISIT = 34;
 const SAVE_EVERY = 12;
+const POINTS_FOR = 2.4;
 const WAYS = { way1: 'over', way2: 'through', way3: 'round' };
 
 export class Game {
@@ -39,6 +40,8 @@ export class Game {
     this.camera = new DistanceCamera(aspect);
     this.speed = 0;
     this.sinceKept = 0;
+    /** Seconds for which Dorrie still points out the way that was just chosen. */
+    this.pointing = 0;
     this.takeUp(state);
   }
 
@@ -111,6 +114,7 @@ export class Game {
       else if (WAYS[tap]) {
         if (this.plan.ways.some((w) => w.way === WAYS[tap])) {
           state.chosenWay = WAYS[tap];
+          this.pointing = POINTS_FOR;
           this.sound.play('choose');
         }
       } else if (tap === 'whistle') whistleForTheReel(this);
@@ -135,6 +139,7 @@ export class Game {
     const { state, walker, reel, glider, ride } = this;
     const m = state.mender;
     const steering = this.pages.current || this.busy ? { ...NO_WISH, taps: [] } : wish;
+    this.pointing = Math.max(0, this.pointing - dt);
     if (this.busy && (this.busy.seconds -= dt) <= 0) this.busy = null;
     if (!this.pages.current) this.takeKeys(wish);
 

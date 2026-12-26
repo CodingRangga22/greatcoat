@@ -1,11 +1,11 @@
 // When he shivers, loose stones come down across a lane and stay there until dawn. They are really in the
 // way: cart, boots and planner all go round.
 import * as THREE from 'three';
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { hashOf } from '../coat/smooth-maths.js';
-import { addPost } from '../play/solid-things.js';
 import { roadById } from '../routes/roads-cut-by-open-zips.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
+import { hashOf } from '../coat/the-grain-of-the-cloth.js';
 import { Workbench } from './build-shapes.js';
+import { addPost } from '../play/solid-things.js';
 
 const APART = 13;
 

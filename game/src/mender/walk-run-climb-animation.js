@@ -32,10 +32,11 @@ function climbPose(stride) {
 const POSES = {
   jump: { ...REST, lean: 0.12, armLX: -0.7, armRX: -0.7, armLZ: 0.9, armRZ: -0.9, legLX: -0.7, legRX: 0.25, kneeL: 1.1, kneeR: 0.6, neckX: -0.1 },
   drive: { ...REST, hipsY: 0.44, lean: 0.12, armLX: -0.98, armRX: -0.98, armLZ: 0.1, armRZ: -0.1, elbowL: -0.42, elbowR: -0.42, legLX: -1.35, legRX: -1.35, kneeL: 1.02, kneeR: 1.02, legSpread: 0.12, neckX: -0.08 },
+  point: { ...REST, hipsY: 0.44, lean: 0.02, twist: -0.18, armLX: -0.98, armLZ: 0.1, armRX: -0.5, armRZ: -1.42, elbowL: -0.42, elbowR: -0.08, legLX: -1.35, legRX: -1.35, kneeL: 1.02, kneeR: 1.02, legSpread: 0.12, neckX: -0.06 },
   ride: { ...REST, hipsY: 0.76, lean: 0.22, armLX: -1.1, armRX: -1.1, armLZ: 0.2, armRZ: -0.2, elbowL: -0.4, elbowR: -0.4, legLX: -0.3, legRX: 0.25, kneeL: 0.4, kneeR: 0.25, neckX: -0.12 },
   glide: { ...REST, lean: 0.42, armLX: -2.75, armRX: -2.75, armLZ: 0.42, armRZ: -0.42, elbowL: -0.12, elbowR: -0.12, legLX: 0.42, legRX: 0.62, kneeL: 0.5, kneeR: 0.28, neckX: -0.36 },
   mend: { ...REST, hipsY: 0.5, lean: 0.55, armLX: -1.0, armRX: -1.2, elbowL: -0.7, elbowR: -0.5, legLX: -1.3, legRX: 0.12, kneeL: 1.4, kneeR: 1.5, neckX: 0.12 },
-  map: { ...REST, armLX: -1.12, armRX: -1.12, armLZ: 0.36, armRZ: -0.36, elbowL: -0.5, elbowR: -0.5, neckX: 0.2, lean: 0.03 },
+  map: { ...REST, armLX: -0.72, armRX: -0.72, armLZ: 0.42, armRZ: -0.42, elbowL: -0.72, elbowR: -0.72, neckX: 0.26, lean: 0.03 },
 };
 
 export class MenderAnimation {

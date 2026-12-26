@@ -1,7 +1,7 @@
 // Hip Pocket Market: a ring of striped awnings round Mrs Placket's big tent, with bunting to every pole.
 import * as THREE from 'three';
-import { TAU } from '../coat/smooth-maths.js';
 import { setOnTheLand } from './set-on-the-land.js';
+import { TAU } from '../coat/smooth-maths.js';
 
 const STRIPES = [['cobalt', '#fbf3df'], ['tape', '#fbf3df'], ['#3f8f86', '#fbf3df'], ['#c98a3c', '#fbf3df']];
 

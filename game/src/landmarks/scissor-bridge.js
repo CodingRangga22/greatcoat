@@ -1,8 +1,8 @@
 // Scissor Bridge: two steel blades on one brass rivet, with cobalt handles. They open at four hours of the day.
 import * as THREE from 'three';
+import { setOnTheLand } from './set-on-the-land.js';
 import { between } from '../coat/smooth-maths.js';
 import { Workbench } from '../look/build-shapes.js';
-import { setOnTheLand } from './set-on-the-land.js';
 
 function halfOfThePair(side) {
   const b = new Workbench();

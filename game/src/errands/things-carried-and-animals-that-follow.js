@@ -1,10 +1,10 @@
 // What an errand puts into the world: the thing to be found, the parcel in the basket, and the animal that
 // trots behind you all the way home.
 import * as THREE from 'three';
+import { errandInHand } from './doing-an-errand.js';
 import { settle, turnTowards } from '../coat/smooth-maths.js';
 import { Workbench } from '../look/build-shapes.js';
 import { standingHeight } from '../play/solid-things.js';
-import { errandInHand } from './doing-an-errand.js';
 
 const FOUR_LEGS = (b, colour, wide, long, high) => {
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.post(0.08, 0.07, high, colour, { at: [x * wide, high / 2, z * long], sides: 6 });
@@ -86,7 +86,7 @@ export class ThingsCarried {
   constructor(scene, reelBody) {
     this.scene = scene;
     this.parcel = parcel();
-    this.parcel.position.set(0.45, 2.1, -1.75);
+    this.parcel.position.set(0.46, 1.3, -2.68);
     reelBody.add(this.parcel);
     this.shown = null;
     this.animal = null;

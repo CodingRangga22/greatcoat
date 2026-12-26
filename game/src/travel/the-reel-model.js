@@ -1,5 +1,5 @@
-// The Reel as an object: a plank deck slung between two great cotton reels, a sprung seat, a tiller, a lamp,
-// a wicker basket and a tin mug. The reels turn as far as the ground says they should.
+// The Reel as an object: a plank deck slung between two great cotton reels, a high sprung seat, a tiller,
+// a lamp and two low baskets behind. The reels turn as far as the ground says they should.
 import * as THREE from 'three';
 import { Workbench } from '../look/build-shapes.js';
 
@@ -33,7 +33,7 @@ function cottonReel(radius, width, thread, dark) {
 export function buildTheReel() {
   const cart = new THREE.Group();
   cart.name = 'The Reel';
-  const rear = cottonReel(1.05, 1.75, '#f3e6c8', '#d9c69b');
+  const rear = cottonReel(1.05, 1.75, '#e2a33a', '#b87a1f');
   rear.position.set(0, 1.05, -1.25);
   const front = cottonReel(0.74, 1.35, '#3f7f86', '#2f646a');
   front.position.set(0, 0.74, 1.6);
@@ -49,33 +49,37 @@ export function buildTheReel() {
   // Seat on two coil springs.
   for (const side of [-0.28, 0.28]) {
     const coil = [];
-    for (let n = 0; n <= 28; n += 1) coil.push([side + Math.cos(n * 0.9) * 0.09, 1.3 + n * 0.0125, -0.42 + Math.sin(n * 0.9) * 0.09]);
+    for (let n = 0; n <= 28; n += 1) coil.push([side + Math.cos(n * 0.9) * 0.09, 1.3 + n * 0.028, -0.42 + Math.sin(n * 0.9) * 0.09]);
     b.rope(coil, 0.018, 'silver', { finish: 'steel', steps: 60, sides: 5 });
   }
-  b.box(0.95, 0.13, 0.6, 'leather', { at: [0, 1.71, -0.42] });
-  b.box(0.95, 0.52, 0.11, 'leather', { at: [0, 2.0, -0.76], turned: [-0.16, 0, 0] });
-  for (let n = 0; n < 5; n += 1) b.ball(0.028, 'brass', { at: [-0.36 + n * 0.18, 2.2, -0.725], finish: 'brass', sides: 6 });
+  b.box(0.95, 0.13, 0.6, 'leather', { at: [0, 2.13, -0.42] });
+  b.box(0.95, 0.34, 0.11, 'leather', { at: [0, 2.33, -0.74], turned: [-0.16, 0, 0] });
+  for (let n = 0; n < 5; n += 1) b.ball(0.028, 'brass', { at: [-0.36 + n * 0.18, 2.42, -0.7], finish: 'brass', sides: 6 });
   // Tiller.
-  b.rope([[0, 1.25, 1.2], [0, 1.9, 0.9], [0, 2.18, 0.52]], 0.045, 'brass', { finish: 'brass' });
-  b.rope([[-0.4, 2.16, 0.42], [-0.2, 2.2, 0.52], [0.2, 2.2, 0.52], [0.4, 2.16, 0.42]], 0.04, WOOD);
-  // Front board with a lamp.
-  b.box(1.35, 0.42, 0.08, 'cobalt', { at: [0, 1.5, 1.28], turned: [0.35, 0, 0] });
+  b.box(0.9, 0.1, 0.34, WOOD, { at: [0, 1.66, 0.42] });
+  b.box(0.1, 0.42, 0.1, 'brass', { at: [0, 1.44, 0.42], finish: 'brass' });
+  b.rope([[0, 1.25, 1.2], [0, 2.1, 0.95], [0, 2.56, 0.52]], 0.045, 'brass', { finish: 'brass' });
+  b.rope([[-0.4, 2.54, 0.42], [-0.2, 2.58, 0.52], [0.2, 2.58, 0.52], [0.4, 2.54, 0.42]], 0.04, WOOD);
+  // A splash board of three bent planks with a brass edge, and a lamp on it.
+  for (let n = 0; n < 3; n += 1) b.box(1.35 - n * 0.09, 0.15, 0.07, n % 2 ? WOOD : PALE_WOOD, { at: [0, 1.38 + n * 0.15, 1.24 + n * 0.055], turned: [0.35, 0, 0] });
+  b.rope([[-0.6, 1.72, 1.4], [0, 1.8, 1.42], [0.6, 1.72, 1.4]], 0.035, 'brass', { finish: 'brass' });
   b.post(0.15, 0.19, 0.24, 'brass', { at: [0.52, 1.82, 1.42], turned: [Math.PI / 2, 0, 0], finish: 'brass' });
   b.ball(0.14, '#ffe2a0', { at: [0.52, 1.82, 1.52], size: [1, 1, 0.5], finish: 'glow' });
-  // The basket behind, with a blanket and a bobbin in it.
-  b.turned([[0.36, 0], [0.45, 0.42], [0.49, 0.46], [0.43, 0.46], [0.34, 0.05]], '#b98b4f', { at: [-0.45, 1.72, -1.75], sides: 18 });
-  b.turned([[0.36, 0], [0.45, 0.42], [0.49, 0.46], [0.43, 0.46], [0.34, 0.05]], '#a87c42', { at: [0.45, 1.72, -1.75], sides: 18 });
-  b.ball(0.4, '#efe0bb', { at: [-0.45, 2.12, -1.75], size: [1, 0.5, 1] });
-  b.post(0.13, 0.13, 0.4, 'satin', { at: [0.42, 2.24, -1.75], turned: [0.3, 0, 0.35] });
-  for (const e of [-0.22, 0.22]) b.post(0.19, 0.19, 0.045, PALE_WOOD, { at: [0.42 - Math.sin(0.35) * e, 2.24 + e, -1.75 + e * 0.29], turned: [0.3, 0, 0.35] });
-  b.rope([[-1.0, 1.78, -2.1], [0, 1.72, -2.16], [1.0, 1.78, -2.1]], 0.05, WOOD);
-  b.box(1.95, 0.07, 0.8, WOOD, { at: [0, 1.68, -1.75] });
+  // Two baskets hang low behind the big reel, one with a blanket and one with a bobbin. The load goes there
+  // too, so that nothing comes between you and Dorrie.
+  b.rope([[-1.16, 1.05, -1.25], [-1.05, 0.98, -2.2], [-0.8, 0.94, -2.95]], 0.05, WOOD);
+  b.rope([[1.16, 1.05, -1.25], [1.05, 0.98, -2.2], [0.8, 0.94, -2.95]], 0.05, WOOD);
+  b.box(1.95, 0.07, 0.86, WOOD, { at: [0, 0.98, -2.68] });
+  for (const [side, colour] of [[-1, '#b98b4f'], [1, '#a87c42']]) b.turned([[0.36, 0], [0.45, 0.42], [0.49, 0.46], [0.43, 0.46], [0.34, 0.05]], colour, { at: [side * 0.46, 1.02, -2.68], sides: 18 });
+  b.ball(0.4, '#efe0bb', { at: [-0.46, 1.42, -2.68], size: [1, 0.5, 1] });
+  b.post(0.13, 0.13, 0.36, 'satin', { at: [0.42, 1.5, -2.68], turned: [0.3, 0, 0.35] });
+  for (const e of [-0.2, 0.2]) b.post(0.19, 0.19, 0.045, PALE_WOOD, { at: [0.42 - Math.sin(0.35) * e, 1.5 + e, -2.68 + e * 0.29], turned: [0.3, 0, 0.35] });
   // Whip mast with a scrap of tape for a pennant.
-  b.post(0.018, 0.03, 1.9, WOOD, { at: [-0.95, 2.75, -1.95], turned: [-0.12, 0, 0], sides: 6 });
-  b.add(new THREE.PlaneGeometry(0.75, 0.26, 6, 1).translate(0.38, 0, 0), 'tape', { at: [-0.95, 3.55, -2.06], turned: [0, Math.PI / 2 + 0.3, 0] });
+  b.post(0.018, 0.03, 2.3, WOOD, { at: [-0.95, 2.1, -2.75], turned: [-0.12, 0, 0], sides: 6 });
+  b.add(new THREE.PlaneGeometry(0.75, 0.26, 6, 1).translate(0.38, 0, 0), 'tape', { at: [-0.95, 3.1, -2.88], turned: [0, Math.PI / 2 + 0.3, 0] });
   body.add(b.finish());
   cart.add(body);
-  return { cart, body, rear, front, seat: new THREE.Vector3(0, 1.34, -0.4) };
+  return { cart, body, rear, front, seat: new THREE.Vector3(0, 1.75, -0.4) };
 }
 
 /** Poses the cart from its physics. */

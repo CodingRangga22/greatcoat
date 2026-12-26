@@ -1,8 +1,10 @@
 // The 12 zips as data, laid out every 4 m along smooth lines. s is metres from the end that opens first.
-import { clamp } from '../coat/smooth-maths.js';
 
 export const SECTION = 4;
 export const CORRIDOR = 30;
+
+/** Metres from one brass tooth to the next: what you see on the lips and hear under the Pull. */
+export const TOOTH_PITCH = 2.4;
 
 const longZipLine = [];
 for (let z = 1400; z >= -1180; z -= 20) longZipLine.push([70 * Math.sin(z / 420), z]);
@@ -75,7 +77,7 @@ export const metresOfZip = ZIPS.reduce((sum, z) => sum + z.length, 0);
 
 /** The place `s` metres along a zip, with the direction it runs in. */
 export function placeAlongZip(zip, s) {
-  const at = clamp(s / SECTION, 0, zip.stations.length - 1.0001);
+  const at = Math.min(zip.stations.length - 1.0001, Math.max(0, s / SECTION));
   const i = Math.floor(at);
   const t = at - i;
   const a = zip.stations[i];

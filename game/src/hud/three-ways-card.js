@@ -1,10 +1,14 @@
 // Right middle: the three ways with their times, what each costs him, and the one plain thing that each will
 // do. After dark, with a zip left open, the same place asks the night's question instead.
-import { clockTime } from '../routes/what-each-way-costs.js';
 import { WAYS } from '../routes/three-ways-with-real-times.js';
+import { clockTime } from '../routes/what-each-way-costs.js';
 import { label, show, write } from './label-maker.js';
 
-export const warmthWord = (warmth) => (Math.abs(warmth) < 0.5 ? 'NO COLD' : `${warmth > 0 ? '+' : '−'}${Math.max(1, Math.round(Math.abs(warmth)))} WARM`);
+/** What a way does to him, in plain words. */
+export function warmthWord(warmth) {
+  if (Math.abs(warmth) < 0.5) return 'STAYS WARM';
+  return `${warmth > 0 ? 'WARMS HIM' : 'COSTS'} ${Math.max(1, Math.round(Math.abs(warmth)))}${warmth > 0 ? '' : ' WARMTH'}`;
+}
 
 export class ThreeWaysCard {
   constructor(hud, choose) {
@@ -15,10 +19,9 @@ export class ThreeWaysCard {
       const number = label(row, 'number');
       write(number, way.number);
       const time = label(row, 'time');
-      const side = label(row, 'side');
-      const name = label(side, 'name');
+      const name = label(row, 'name');
       write(name, way.name);
-      const cost = label(side, 'cost');
+      const cost = label(row, 'cost');
       const what = label(row, 'what');
       row.addEventListener('click', () => choose(`way${way.number}`));
       return { id, row, time, cost, what };

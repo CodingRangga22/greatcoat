@@ -1,11 +1,12 @@
 // The people you meet: Hob Selvedge, Mrs Placket, Old Tuck, Bodkin, and a neighbour at every other stop.
 // They turn to look at you, and wave when they have something that wants doing.
 import * as THREE from 'three';
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { hashOf, turnTowards } from '../coat/smooth-maths.js';
 import { LANDMARKS, landmarkById } from '../landmarks/24-landmarks.js';
-import { Workbench } from '../look/build-shapes.js';
 import { ERRANDS } from './36-errands.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
+import { hashOf } from '../coat/the-grain-of-the-cloth.js';
+import { turnTowards } from '../coat/smooth-maths.js';
+import { Workbench } from '../look/build-shapes.js';
 
 /** One person: a coat shaped like a bell, a head, arms and a hat. */
 export function makePerson({ coat = '#4c6b74', trim = '#f1e8d6', hat = 'flat', hatColour = '#6b4a33', wide = 1, tall = 1, beard = null, extra = null }) {

@@ -1,9 +1,9 @@
 // Roads as real strips of ground. The Tape Measure Road is printed with its own true metres; lanes are pale
 // tailor's chalk. Where a zip has opened under a road, that part of the road is gone.
 import * as THREE from 'three';
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { ROADS, piecesOf, roadSwallowedAt } from '../routes/roads-cut-by-open-zips.js';
 import { nearestZip } from '../zips/12-zips.js';
+import { ROADS, piecesOf, roadSwallowedAt } from '../routes/roads-cut-by-open-zips.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { PAINT } from './palette.js';
 
 const TAPE_REPEAT = 100;

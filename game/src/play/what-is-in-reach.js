@@ -1,11 +1,11 @@
 // One key does whatever makes sense here. This works out what that is, in order of importance, and says so
 // in a few words before the key is pressed.
-import { errandsOnOffer, deedInReach, facingTheRightWay } from '../errands/doing-an-errand.js';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
-import { holeInReach } from '../night/a-moth-eats-the-road.js';
 import { BUTTONS } from '../zips/buttons-bridge-the-gap.js';
 import { pullInReach } from '../zips/ride-the-pull.js';
 import { frostIsNear } from '../story/five-days-to-first-frost.js';
+import { holeInReach } from '../night/a-moth-eats-the-road.js';
+import { errandsOnOffer, deedInReach, facingTheRightWay } from '../errands/doing-an-errand.js';
 
 const CART_REACH = 4.6;
 const TALKING_DISTANCE = 9;

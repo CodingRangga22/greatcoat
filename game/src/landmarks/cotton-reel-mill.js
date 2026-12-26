@@ -1,9 +1,9 @@
 // Cotton Reel Mill: a wooden reel stood on end, wound with cream thread, with four cloth sails and a belt of
 // red thread that drives the little wheel beside it.
 import * as THREE from 'three';
+import { cottage, setOnTheLand } from './set-on-the-land.js';
 import { surface } from '../look/palette.js';
 import { Workbench } from '../look/build-shapes.js';
-import { cottage, setOnTheLand } from './set-on-the-land.js';
 
 const WOOD = '#d8a765';
 const HUB = [0, 45, 19];

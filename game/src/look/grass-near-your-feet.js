@@ -2,11 +2,11 @@
 // round in a ring, so the country is never without grass and never pays for more than it shows.
 import * as THREE from 'three';
 import { metresInsideTheCoat, regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
-import { closedLandHeight, lakeAt } from '../coat/land-height-from-the-coat.js';
-import { hashOf } from '../coat/smooth-maths.js';
-import { roadUnder } from '../travel/what-is-underfoot.js';
 import { nearestZip } from '../zips/12-zips.js';
 import { howOpen } from '../zips/unzip-the-land-to-get-through.js';
+import { roadUnder } from '../travel/what-is-underfoot.js';
+import { closedLandHeight, lakeAt } from '../coat/land-height-from-the-coat.js';
+import { hashOf } from '../coat/the-grain-of-the-cloth.js';
 import { fieldAt } from './fields-and-hedges.js';
 import { air } from './haze-between-planes.js';
 import { paint } from './palette.js';
@@ -44,6 +44,8 @@ export class GrassNearYourFeet {
         float sway = sin(airTime * 2.3 + instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23);
         transformed.xz += vec2(0.13, 0.08) * sway * transformed.y;`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
+      // A blade is lit like the ground it grows from, whichever side of it you see.
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     };
     this.mesh = new THREE.InstancedMesh(tuftGeometry(), material, SIDE * SIDE);
     this.mesh.frustumCulled = false;

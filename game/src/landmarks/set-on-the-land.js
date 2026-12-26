@@ -1,10 +1,10 @@
 // Sets a landmark on the land: finds its ground, turns it to face the right way, and registers the solid
 // parts in the same local measurements that the model is built in.
 import * as THREE from 'three';
+import { landmarkById } from './24-landmarks.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { Workbench } from '../look/build-shapes.js';
 import { addBlock, addPost } from '../play/solid-things.js';
-import { landmarkById } from './24-landmarks.js';
 
 /** `build(bench, solid, group)` models it. It may return a function to be called every frame. */
 export function setOnTheLand(id, { turn = 0, dx = 0, dz = 0, y } = {}, build) {

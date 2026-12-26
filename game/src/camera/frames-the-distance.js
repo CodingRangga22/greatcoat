@@ -1,9 +1,9 @@
 // The camera walks behind and always gives the horizon the top third, so a landmark is never out of sight.
 // It widens with speed, keeps out of the ground, and drifts back behind you when you stop steering it.
 import * as THREE from 'three';
-import { clamp, lerp, settle, turnTowards } from '../coat/smooth-maths.js';
 import { nearestZip, placeAlongZip } from '../zips/12-zips.js';
 import { GORGE, groundHeight, howOpen } from '../zips/unzip-the-land-to-get-through.js';
+import { clamp, lerp, settle, turnTowards } from '../coat/smooth-maths.js';
 import { roofOver } from '../play/solid-things.js';
 
 const FRAMING = {
@@ -30,6 +30,10 @@ export class DistanceCamera {
     this.settled = false;
     this.aside = 0;
     this.mapOpen = 0;
+    /** Which side the open zip is on, seen from behind her: 1 right, -1 left, 0 when there is none near. */
+    this.lipSide = 0;
+    /** A place to stand and look from, for a picture: { at, to, fov }. */
+    this.tripod = null;
     this.width = aspect;
   }
 
@@ -96,6 +100,12 @@ export class DistanceCamera {
     this.mapOpen = settle(this.mapOpen, mapOut ? 1 : 0, snap === 4 ? 6 : snap, dt);
     if (this.mapOpen > 0.002) this.lens.setViewOffset(this.width, 1, (MAP_SHARE / 2) * this.width * this.mapOpen, 0, this.width, 1);
     else this.lens.clearViewOffset();
+    if (this.tripod) {
+      const { at: stand, to, fov } = this.tripod;
+      at.set(...stand);
+      this.lens.lookAt(...to);
+      this.lens.fov = fov;
+    }
     this.lens.updateProjectionMatrix();
     this.settled = true;
   }
@@ -103,12 +113,14 @@ export class DistanceCamera {
   /** Beside an open zip the camera leans out over the lip, to look down into the red. */
   leanOverTheLip(state, frame) {
     const m = state.mender;
+    this.lipSide = 0;
     if (m.mode !== 'cart' && m.mode !== 'foot') return 0;
     const near = nearestZip(m.x, m.z);
     if (!near || Math.abs(near.across) < GORGE.halfWidth || Math.abs(near.across) > 46) return 0;
     if (howOpen(state.coat.openMetres[near.zip.id], near.s) < 0.6) return 0;
     const p = placeAlongZip(near.zip, near.s);
     const right = (p.x - m.x) * -Math.cos(this.heading) + (p.z - m.z) * Math.sin(this.heading) > 0;
+    this.lipSide = right ? 1 : -1;
     return right ? frame.back * 0.3 : -frame.back * 0.3 - frame.aside * 2;
   }
 

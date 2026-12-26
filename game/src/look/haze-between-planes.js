@@ -10,6 +10,8 @@ export const air = {
   hazeColour: { value: new THREE.Color('#f3d9b1') },
   hazePerMetre: { value: 0.0004 },
   night: { value: 0 },
+  /** How white the turf is: he shivers, and the frost settles. */
+  frost: { value: 0 },
   cloudShade: { value: 0.34 },
 };
 

@@ -1,7 +1,7 @@
 // The Maker's Label: a white cloth cliff 104 m wide, stitched to the collar, with the washing instructions.
 import * as THREE from 'three';
-import { BOLD, SERIF, paintedSurface, writeLines } from '../look/painted-signs.js';
 import { setOnTheLand } from './set-on-the-land.js';
+import { BOLD, SERIF, paintedSurface, writeLines } from '../look/painted-signs.js';
 
 const WIDE = 104;
 const TALL = 54;

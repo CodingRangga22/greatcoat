@@ -1,7 +1,11 @@
 // Dorrie Darn, the mender: a silver thimble for a hat, a needle as long as she is, red thread at the hip,
 // cobalt dungarees. Built from separate limbs so that she can walk, climb and lean.
 import * as THREE from 'three';
+import { dimpledWall } from '../look/thimble-with-dimples.js';
 import { Workbench } from '../look/build-shapes.js';
+
+/** Outline of the thimble above its rim, [radius, height]. */
+const CUP = [[0.238, 0.1], [0.212, 0.26], [0.188, 0.345], [0.13, 0.39], [0, 0.402]];
 
 const COBALT = 'cobalt';
 const WOOL = '#f3e4c4';
@@ -81,15 +85,11 @@ function makeHead() {
       b.ball(0.036, 'satin', { at: [s * 0.225, -0.19, -0.03], sides: 8 });
     }
     b.ball(0.212, HAIR, { at: [0, 0.2, -0.035], size: [1, 1, 0.94] });
-    // The thimble: a rolled rim, a tapering cup and rows of dimples.
-    b.turned([[0.262, 0], [0.285, 0.018], [0.282, 0.05], [0.245, 0.066], [0.236, 0.1], [0.212, 0.26], [0.188, 0.345], [0.13, 0.39], [0, 0.402]], 'silver', { at: [0, 0.265, -0.01], turned: [-0.08, 0, 0], finish: 'steel', sides: 28 });
-    for (let row = 0; row < 4; row += 1) {
-      for (let n = 0; n < 14; n += 1) {
-        const a = ((n + (row % 2) / 2) / 14) * Math.PI * 2;
-        const r = 0.234 - row * 0.011;
-        b.ball(0.016, '#7f878d', { at: [Math.sin(a) * r, 0.39 + row * 0.055, Math.cos(a) * r - 0.02], sides: 5 });
-      }
-    }
+    // The thimble: a rolled rim, a tapering cup and rows of dimples pressed into it.
+    const crown = { at: [0, 0.265, -0.01], turned: [-0.08, 0, 0], finish: 'steel' };
+    b.turned([[0.262, 0], [0.292, 0.016], [0.29, 0.054], [0.246, 0.07], [0.238, 0.1]], 'silver', { ...crown, sides: 28 });
+    b.add(dimpledWall(CUP, { from: 0.1, to: 0.345, across: 15, rows: 4, deep: 0.1, fine: 5 }), null, crown);
+    b.turned(CUP.slice(2), 'silver', { ...crown, sides: 28 });
   });
 }
 

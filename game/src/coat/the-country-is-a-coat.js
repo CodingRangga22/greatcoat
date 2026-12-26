@@ -1,6 +1,9 @@
 // The whole country is one shape: a greatcoat seen from above, collar to the north, hem to the south.
 // Metres. x runs east, z runs south, the origin is the Great Buckle. Everything else asks this file.
-import { clamp, hashOf, smoothMin, valueNoise } from './smooth-maths.js';
+import { hashOf, smoothMin, valueNoise } from './the-grain-of-the-cloth.js';
+
+/** A share of the way, held between 0 and 1. */
+const share = (t) => Math.min(1, Math.max(0, t));
 
 export const EDGES = { minX: -1840, maxX: 1760, minZ: -1600, maxZ: 1560 };
 const HEM_Z = 1500;
@@ -9,14 +12,17 @@ const HEM_Z = 1500;
 function panelDistance(x, z, ax, az, ar, bx, bz, br) {
   const dx = bx - ax;
   const dz = bz - az;
-  const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
+  const t = share(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz));
   return Math.hypot(x - ax - dx * t, z - az - dz * t) - (ar + (br - ar) * t);
 }
 
 const frayedHem = (x) => HEM_Z - 16 * valueNoise(x / 34, 7) - (hashOf(Math.floor(x / 23), 3) > 0.55 ? 20 : 0);
 
 export function bodyDistance(x, z) {
-  return Math.max(panelDistance(x, z, 0, -900, 600, 0, 1050, 790), z - frayedHem(x));
+  // The fraying belongs to the edge: 70 m inland the hem is straight again, so the land is smooth.
+  const frayed = 1 - share((HEM_Z - 24 - z) / 46);
+  const hem = HEM_Z - 20 + (frayedHem(x) - HEM_Z + 20) * frayed;
+  return Math.max(panelDistance(x, z, 0, -900, 600, 0, 1050, 790), z - hem);
 }
 
 export function leftSleeveDistance(x, z) {

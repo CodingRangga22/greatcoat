@@ -1,6 +1,6 @@
 // Bottom right: the same map seen through a horn button. North is up, as it is on the paper.
-import { label, sharpCanvas } from '../hud/label-maker.js';
 import { drawTheMap } from './map-drawn-from-the-same-coat.js';
+import { label, sharpCanvas } from '../hud/label-maker.js';
 
 const SIZE = 172;
 const EVERY = 0.12;

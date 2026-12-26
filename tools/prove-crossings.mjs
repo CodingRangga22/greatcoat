@@ -2,7 +2,7 @@
 // solved by the game's own planner and then walked step by step to check that no leg is wet or cut.
 import { LANDMARKS, landmarkById } from '../game/src/landmarks/24-landmarks.js';
 import { ZIPS } from '../game/src/zips/12-zips.js';
-import { furthestPull, openZipBetween } from '../game/src/zips/unzip-the-land-to-get-through.js';
+import { allZipsShut, furthestPull, openZipBetween } from '../game/src/zips/unzip-the-land-to-get-through.js';
 import { TravelGraph, dryWalk, legsTo, timesFrom } from '../game/src/routes/travel-graph.js';
 import { newGame } from '../game/src/play/state-of-the-game.js';
 import { metresInsideTheCoat } from '../game/src/coat/the-country-is-a-coat.js';
@@ -11,7 +11,11 @@ const graph = new TravelGraph();
 const allFastened = (state) => { for (const id of Object.keys(state.coat.buttons)) state.coat.buttons[id] = true; };
 
 export const COAT_STATES = {
-  'all shut': () => newGame(),
+  'all shut': () => {
+    const state = newGame();
+    state.coat.openMetres = allZipsShut();
+    return state;
+  },
   'Long Zip open, buttons fastened': () => {
     const state = newGame();
     allFastened(state);

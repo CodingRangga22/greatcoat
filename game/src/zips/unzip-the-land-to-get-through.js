@@ -1,9 +1,9 @@
 // THE RULE. A zip is a closed seam in the land. Ride its Pull and the land behind it opens into a gorge
 // 44 m wide and 26 m deep. The same function shapes the drawn gorge and the ground you stand on.
+import { CORRIDOR, ZIPS, nearestZip } from './12-zips.js';
+import { strapHeightAt } from './buttons-bridge-the-gap.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { between, clamp, ease01 } from '../coat/smooth-maths.js';
-import { strapHeightAt } from './buttons-bridge-the-gap.js';
-import { CORRIDOR, ZIPS, nearestZip } from './12-zips.js';
 
 /** A Pull stops short of the last teeth, or it would come off in your hand. */
 export const furthestPull = (zip) => zip.length - 14;

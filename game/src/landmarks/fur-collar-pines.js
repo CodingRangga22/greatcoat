@@ -1,6 +1,6 @@
 // Fur Collar Pines: the tallest trees on the coat, standing so close that they lie like fur when it blows.
-import { hashOf } from '../coat/smooth-maths.js';
 import { setOnTheLand } from './set-on-the-land.js';
+import { hashOf } from '../coat/the-grain-of-the-cloth.js';
 
 export const growTheFurCollarPines = () => setOnTheLand('pines', {}, (b, solid) => {
   const greens = ['#3d5f4a', '#4b7056', '#355545'];

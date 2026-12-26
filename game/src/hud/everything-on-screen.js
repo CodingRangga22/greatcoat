@@ -29,7 +29,7 @@ export class EverythingOnScreen {
     this.map.update(state, plan.ways, dt);
     this.strip.update(state);
     this.prompt.update(game, dt);
-    this.names.update(state, camera.lens, Boolean(pages.current), dt);
+    this.names.update(state, camera.lens, Boolean(pages.current), Boolean(game.dilemma), dt);
     this.hud.classList.toggle('map-open', pages.current === 'map');
     pages.update(dt);
   }

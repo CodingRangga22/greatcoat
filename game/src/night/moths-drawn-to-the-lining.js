@@ -1,10 +1,10 @@
 // Moths. After dark the red light of an open zip draws them up out of the hedges, each the size of a cart.
 // One of them will eat a hole in a road near the opening before morning. This file is where they fly.
 import * as THREE from 'three';
+import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { between, clamp, settle } from '../coat/smooth-maths.js';
 import { Workbench } from '../look/build-shapes.js';
-import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
 
 const MOTHS = 5;
 
@@ -48,7 +48,7 @@ function paintedWing() {
   }
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.34 });
+  return new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.62 });
 }
 
 function buildAMoth(wingSurface) {
@@ -122,7 +122,7 @@ export class MothsDrawnToTheLining {
       const at = placeAlongZip(zip, clamp(best + ahead * (24 + n * 13) + Math.sin(turn * 0.7) * 9, 0, state.coat.openMetres[zip.id]));
       const x = at.x + Math.cos(turn) * reach;
       const z = at.z + Math.sin(turn) * reach;
-      const y = closedLandHeight(at.x, at.z) - 14 + n * 3.2 + Math.sin(turn * 2.3) * 3 + (1 - moth.there) * 30;
+      const y = closedLandHeight(at.x, at.z) - 9 + n * 2.4 + Math.sin(turn * 2.3) * 3 + (1 - moth.there) * 30;
       this.place(moth, x, y, z, Math.atan2(-Math.sin(turn), Math.cos(turn)), clock);
     });
   }

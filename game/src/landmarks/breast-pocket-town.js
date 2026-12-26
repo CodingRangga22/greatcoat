@@ -1,6 +1,6 @@
 // Breast Pocket Town: thirty warm houses in a pocket, ringed round a bobbin steeple, under a flap of turf.
-import { hashOf } from '../coat/smooth-maths.js';
 import { cottage, setOnTheLand } from './set-on-the-land.js';
+import { hashOf } from '../coat/the-grain-of-the-cloth.js';
 
 export const raiseBreastPocketTown = () => setOnTheLand('town', {}, (b, solid) => {
   const roofs = ['#a8683a', '#c98a3c', '#4d7f7c', '#8a5a3a', '#6d7f4a', '#b87a45'];

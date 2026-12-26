@@ -1,10 +1,10 @@
 // One Pull for each of the 12 zips, standing wherever its zip has been left. The one being ridden leans
 // and swings its tab; a jammed one hangs its head.
 import * as THREE from 'three';
-import { settle } from '../coat/smooth-maths.js';
 import { ZIPS } from './12-zips.js';
-import { buildThePull } from './brass-pull-model.js';
 import { pullStands, strapHop } from './ride-the-pull.js';
+import { buildThePull } from './brass-pull-model.js';
+import { settle } from '../coat/smooth-maths.js';
 
 export function standTwelvePulls() {
   const group = new THREE.Group();

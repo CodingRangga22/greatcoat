@@ -1,16 +1,17 @@
 // Everything that grows: round woolly trees, dark collar pines, orchard rows, and hedges like great stitches.
 import * as THREE from 'three';
 import { EDGES, metresInsideTheCoat, regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
-import { LAKES, closedLandHeight, slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
-import { hashOf, seededDice, valueNoise } from '../coat/smooth-maths.js';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { nearestZip } from '../zips/12-zips.js';
 import { roadUnder } from '../travel/what-is-underfoot.js';
-import { addPost } from '../play/solid-things.js';
+import { LAKES, closedLandHeight, slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
+import { hashOf, valueNoise } from '../coat/the-grain-of-the-cloth.js';
 import { fieldAt, hedgeStitches } from './fields-and-hedges.js';
-import { mergeParts, tint } from './build-shapes.js';
-import { paint } from './palette.js';
+import { seededDice } from '../coat/smooth-maths.js';
 import { air } from './haze-between-planes.js';
+import { paint } from './palette.js';
+import { mergeParts, tint } from './build-shapes.js';
+import { addPost } from '../play/solid-things.js';
 
 const CLEAR = { watch: 62, tower: 70, buckle: 74, mill: 62, town: 105, market: 88, sweet: 60, label: 62, 'moth-lake': 134, sunflowers: 82, thimble: 46, pincushion: 95, harbour: 60, orchard: 40, elbow: 150, falls: 74, chin: 60 };
 
@@ -30,30 +31,20 @@ export function openGround(x, z, margin = 0) {
 }
 
 /** A crown like a ball of wool: lumpy, darker underneath, on a short trunk. */
-function woollyTree(detail) {
-  const crown = new THREE.IcosahedronGeometry(1, detail);
+function woollyTree() {
+  const crown = new THREE.SphereGeometry(1, 11, 8);
   const p = crown.attributes.position;
+  const shades = [];
   for (let i = 0; i < p.count; i += 1) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-    const puff = 1 + 0.13 * Math.sin(x * 5.1 + 1) * Math.sin(y * 4.7) + 0.1 * Math.sin(z * 6.3 + y * 3);
+    const puff = 1 + 0.12 * Math.sin(x * 5.1 + 1) * Math.sin(y * 4.7) + 0.1 * Math.sin(z * 6.3 + y * 3);
+    shades.push((0.6 + 0.42 * Math.min(1, Math.max(0, (y + 0.85) / 1.6))) * (0.45 + 0.55 * puff));
     p.setXYZ(i, x * puff, y * puff * 0.92 + 1.25, z * puff);
   }
   crown.computeVertexNormals();
-  // Smooth the facets by taking most of the light direction from the ball itself.
-  const n = crown.attributes.normal;
-  const v = new THREE.Vector3();
-  const w = new THREE.Vector3();
-  for (let i = 0; i < p.count; i += 1) {
-    v.set(p.getX(i), p.getY(i) - 1.25, p.getZ(i)).normalize();
-    w.fromBufferAttribute(n, i).lerp(v, 0.72).normalize();
-    n.setXYZ(i, w.x, w.y, w.z);
-  }
   tint(crown, '#ffffff');
   const c = crown.attributes.color;
-  for (let i = 0; i < p.count; i += 1) {
-    const shade = 0.62 + 0.4 * Math.min(1, Math.max(0, (p.getY(i) - 0.4) / 1.6));
-    c.setXYZ(i, shade, shade, shade);
-  }
+  shades.forEach((shade, i) => c.setXYZ(i, shade, shade, shade));
   crown.deleteAttribute('uv');
   const trunk = new THREE.CylinderGeometry(0.11, 0.17, 0.7, 6, 1, true).translate(0, 0.25, 0);
   trunk.deleteAttribute('uv');
@@ -83,9 +74,9 @@ function collarPine() {
 }
 
 function hedgeStitch() {
-  const shape = new THREE.CapsuleGeometry(1.25, 11.5, 3, 8).rotateZ(Math.PI / 2);
+  const shape = new THREE.CapsuleGeometry(1.3, 9.4, 4, 9).rotateZ(Math.PI / 2);
   const p = shape.attributes.position;
-  for (let i = 0; i < p.count; i += 1) p.setY(i, p.getY(i) * (1 + 0.16 * Math.sin(p.getX(i) * 1.9)) + 0.75);
+  for (let i = 0; i < p.count; i += 1) p.setY(i, p.getY(i) * (1 + 0.16 * Math.sin(p.getX(i) * 1.9)) + 0.7);
   shape.computeVertexNormals();
   shape.deleteAttribute('uv');
   return tint(shape, '#ffffff');
@@ -174,20 +165,22 @@ export function growTheCountry() {
     pines.push({ x, z, size: 4 + dice() * 4.2, turn: dice() * 6.28, colour: (snowy ? paint('#a9bfb6') : paint('pine')).multiplyScalar(0.85 + dice() * 0.35) });
   }
   const leaf = swayingMaterial();
-  plant(group, woollyTree(1), leaf, round);
+  plant(group, woollyTree(), leaf, round);
   plant(group, collarPine(), leaf, pines);
   for (const t of [...round, ...pines]) addPost(t.x, t.z, t.size * 0.17, -50, closedLandHeight(t.x, t.z) + t.size * 1.4);
 
-  const hedgeGreen = [paint('#4f7239'), paint('#5f8040'), paint('#6e8a45')];
+  const hedgeGreen = [paint('#3f6431'), paint('#4a7036'), paint('#58793a')];
   const stitches = hedgeStitches((x, z) => openGround(x, z, 2) && slopeOfTheLand(x, z) < 0.6).map((s, n) => ({ x: s.x, z: s.z, turn: -s.angle, size: 1, colour: hedgeGreen[n % 3] }));
   plant(group, hedgeStitch(), leaf, stitches, 700);
-  /** From high up, half of the trees in a far wood look the same as all of them. */
+  /** From high up, a quarter of the trees in a far wood look the same as all of them. */
   const thin = (eye, high) => {
     for (const mesh of group.children) {
       if (!mesh.isInstancedMesh) continue;
       mesh.userData.all ??= mesh.count;
-      const far = high && mesh.boundingSphere.center.distanceTo(eye) > 750;
-      mesh.count = far ? Math.ceil(mesh.userData.all * 0.5) : mesh.userData.all;
+      const far = high && mesh.boundingSphere.center.distanceTo(eye) > 600;
+      // Nor can you tell, from up there, whether each of them has a shadow.
+      mesh.castShadow = !high;
+      mesh.count = far ? Math.ceil(mesh.userData.all * 0.25) : mesh.userData.all;
     }
   };
   return { group, thin, trees: round.length + pines.length, hedges: stitches.length };

@@ -85,6 +85,9 @@ export async function openGame({ query = '', width = 1280, height = 800, port = 
     const end = Date.now() + seconds * 1000;
     while (Date.now() < end) {
       if (await evaluate(expression).catch(() => false)) return true;
+      // A script that has fallen over will never be ready, so there is no use in waiting for it.
+      const fallen = errors.find((e) => /^(Type|Reference|Syntax|Range)Error/.test(e));
+      if (fallen) throw new Error(fallen);
       await sleep(100);
     }
     throw new Error(`waited ${seconds} s for ${expression}; errors: ${errors.slice(0, 4).join(' | ')}`);

@@ -36,7 +36,7 @@ export const ERRANDS = [
   { id: 'apple-pig', kind: 'fetch', title: 'Fetch the pig home', who: 'the orchard', load: 'the pig', at: 'ticket', to: 'orchard', by: 19, warmth: 6, pins: 6, says: 'He bought a ticket. We do not know how.' },
   { id: 'apple-lane', kind: 'mend', title: 'Mend Apple Lane', who: 'the orchard', road: 'apple', x: -1100, z: -358, by: 19, warmth: 4, pins: 4, says: 'It was a small hole. Then Bodkin helped.' },
   { id: 'cufflink', kind: 'find', title: 'Find the cufflink', who: 'the orchard', load: 'the cufflink', x: -1330, z: 170, to: 'orchard', by: 18, warmth: 5, pins: 5, says: 'Silver, round, the size of a door. You cannot miss it. We did.' },
-  { id: 'collar-stud', kind: 'button', title: 'See to the Collar Stud', who: 'the Beacon', at: 'beacon', button: 'collar-stud', by: 20, warmth: 7, pins: 6, says: 'First Frost comes over the collar. Make sure of it.' },
+  { id: 'collar-stud', kind: 'button', title: 'See to the Collar Stud', who: 'the Beacon', at: 'beacon', button: 'collar-stud', by: 23, warmth: 7, pins: 6, says: 'First Frost comes over the collar. Make sure of it.' },
 ];
 
 export const errandById = (id) => ERRANDS.find((e) => e.id === id);

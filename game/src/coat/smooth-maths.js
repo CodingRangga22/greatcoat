@@ -1,4 +1,4 @@
-// Small numbers shared by everything: blends, repeatable noise and a seeded dice roll.
+// Small numbers shared by everything: blends, turns and a seeded dice roll.
 export const clamp = (v, low, high) => (v < low ? low : v > high ? high : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const ease01 = (t) => {
@@ -17,40 +17,6 @@ export const turnTowards = (angle, target, perSecond, dt) => {
   if (d < -Math.PI) d += TAU;
   return angle + d * (1 - Math.exp(-perSecond * dt));
 };
-
-export function smoothMin(a, b, k) {
-  const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1);
-  return b + (a - b) * h - k * h * (1 - h);
-}
-
-/** A repeatable number from 0 to 1 for a pair of whole numbers. */
-export function hashOf(i, j) {
-  let h = (Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263)) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-export function valueNoise(x, z) {
-  const i = Math.floor(x);
-  const j = Math.floor(z);
-  const u = ease01(x - i);
-  const v = ease01(z - j);
-  return lerp(lerp(hashOf(i, j), hashOf(i + 1, j), u), lerp(hashOf(i, j + 1), hashOf(i + 1, j + 1), u), v);
-}
-
-export function rollingNoise(x, z, octaves = 3) {
-  let sum = 0;
-  let size = 0.5;
-  let total = 0;
-  for (let o = 0; o < octaves; o += 1) {
-    sum += size * valueNoise(x + o * 17.3, z - o * 9.1);
-    total += size;
-    size *= 0.5;
-    x *= 2.03;
-    z *= 2.03;
-  }
-  return sum / total;
-}
 
 /** A dice roller that gives the same rolls for the same seed. */
 export function seededDice(seed) {

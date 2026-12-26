@@ -1,8 +1,8 @@
 // What happens when the use key is pressed. Every deed changes the state, tells the player in a few words,
 // and makes its sound.
+import { climbOntoThePull, stepOffThePull } from '../zips/ride-the-pull.js';
 import { deedDone } from '../errands/doing-an-errand.js';
 import { standingHeight } from './solid-things.js';
-import { climbOntoThePull, stepOffThePull } from '../zips/ride-the-pull.js';
 
 const STITCHES_FOR_A_HOLE = 3;
 

@@ -1,14 +1,13 @@
 // Riding the Pull. Lean forward and the zip opens behind you; lean back and it closes again. Forty tons of
 // brass takes a while to gather speed and a while to stop. Every tooth that goes by is a click.
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { clamp } from '../coat/smooth-maths.js';
-import { PULL_SPEED } from '../routes/what-each-way-costs.js';
-import { besideThePull } from '../routes/travel-graph.js';
-import { standingHeight } from '../play/solid-things.js';
-import { ZIPS, placeAlongZip, zipById } from './12-zips.js';
+import { TOOTH_PITCH, ZIPS, placeAlongZip, zipById } from './12-zips.js';
 import { BUTTONS } from './buttons-bridge-the-gap.js';
 import { furthestPull } from './unzip-the-land-to-get-through.js';
-import { TOOTH_PITCH } from './zip-teeth.js';
+import { PULL_SPEED } from '../routes/what-each-way-costs.js';
+import { besideThePull } from '../routes/travel-graph.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
+import { clamp } from '../coat/smooth-maths.js';
+import { standingHeight } from '../play/solid-things.js';
 
 const LEAN = 20;
 const REACH = 17;

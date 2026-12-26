@@ -1,7 +1,7 @@
 // The Sleeper's breathing, very low and a long way off, in step with the land. Louder near the collar.
 import { landRise, outBreath } from '../coat/he-breathes-and-the-land-rises.js';
-import { clamp } from '../coat/smooth-maths.js';
 import { NOSTRILS } from '../landmarks/sleeping-face-on-the-horizon.js';
+import { clamp } from '../coat/smooth-maths.js';
 
 export class HisBreathing {
   constructor(c, noise, out) {

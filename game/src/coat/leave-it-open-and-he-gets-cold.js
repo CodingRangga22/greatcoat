@@ -1,8 +1,8 @@
 // The price of an open zip. Every open metre lets the cold in, most of all at night. A buttoned gap is
 // warmer than a bare one, and a coat shut by day warms him up again.
-import { clamp } from './smooth-maths.js';
-import { openMetresOfCoat } from '../zips/unzip-the-land-to-get-through.js';
 import { buttonsHoldingTheColdBack } from '../zips/buttons-bridge-the-gap.js';
+import { openMetresOfCoat } from '../zips/unzip-the-land-to-get-through.js';
+import { clamp } from './smooth-maths.js';
 
 export const NIGHT_FROM = 20;
 export const NIGHT_TO = 6;

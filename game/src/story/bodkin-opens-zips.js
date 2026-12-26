@@ -1,11 +1,11 @@
 // Bodkin, the other mender. He is eleven. Twice a day he rides somebody's zip open to see what is inside,
 // and then goes off to look at something else. The metres he leaves open are yours to shut.
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { seededDice, turnTowards } from '../coat/smooth-maths.js';
-import { makePerson } from '../errands/people-of-the-country.js';
-import { besideThePull } from '../routes/travel-graph.js';
 import { ZIPS } from '../zips/12-zips.js';
 import { furthestPull } from '../zips/unzip-the-land-to-get-through.js';
+import { besideThePull } from '../routes/travel-graph.js';
+import { makePerson } from '../errands/people-of-the-country.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
+import { seededDice, turnTowards } from '../coat/smooth-maths.js';
 
 const HOURS_HE_IS_BORED = [11, 17];
 const NOT_WHILE_NEAR = 160;

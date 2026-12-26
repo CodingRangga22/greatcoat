@@ -1,9 +1,9 @@
 // The Reel: 400 kilos of cart on two cotton reels. It gathers way slowly, runs down hills by itself, slides
 // on wet grass, bites on tape, and winches itself out of a gorge on its own thread.
-import { clamp, settle } from '../coat/smooth-maths.js';
-import { keepOutOfWalls, standingHeight } from '../play/solid-things.js';
 import { SPEEDS } from '../routes/what-each-way-costs.js';
 import { surfaceUnder, waterOver } from './what-is-underfoot.js';
+import { clamp, settle } from '../coat/smooth-maths.js';
+import { keepOutOfWalls, standingHeight } from '../play/solid-things.js';
 
 const GRIP = { tape: 9, lane: 7, path: 6, grass: 2.7, lining: 3.4 };
 const PUSH = 7.5;

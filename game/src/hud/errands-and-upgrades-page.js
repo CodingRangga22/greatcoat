@@ -1,9 +1,10 @@
 // What wants doing, three at a time, and at the market the six things that pins will buy.
-import { errandInHand, errandsOnOffer, takeErrand } from '../errands/doing-an-errand.js';
+import { landmarkById } from '../landmarks/24-landmarks.js';
 import { ERRAND_KINDS } from '../errands/errand-kinds.js';
 import { UPGRADES, buyUpgrade } from '../errands/rewards-and-upgrades.js';
-import { landmarkById } from '../landmarks/24-landmarks.js';
 import { clockFace } from '../play/hours-go-by.js';
+import { errandInHand, errandsOnOffer, takeErrand } from '../errands/doing-an-errand.js';
+import { progressOf } from './counter-strip.js';
 import { label, write } from './label-maker.js';
 
 const AT_THE_MARKET = 40;
@@ -52,6 +53,13 @@ export function errandsPage(card, game, pages) {
         pages.write();
       }, owned);
     }
+  }
+  write(label(card, 'heading second'), 'Done so far');
+  const sofar = label(card, 'sofar');
+  for (const [figure, word] of progressOf(state)) {
+    const cell = label(sofar, 'cell', 'span');
+    write(label(cell, 'figure', 'b'), figure);
+    write(label(cell, 'word', 'span'), word);
   }
   write(label(card, 'foot'), 'Press a number, or Esc to go on');
   return choices;

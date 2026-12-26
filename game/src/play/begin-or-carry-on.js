@@ -1,6 +1,6 @@
 // The cover of the game: the title over the living country, and one or two ways in.
-import { label, write } from '../hud/label-maker.js';
 import { whereWeLeftOff } from './save-and-carry-on.js';
+import { label, write } from '../hud/label-maker.js';
 
 export function openTheCover(opening, game, begin) {
   const kept = whereWeLeftOff();

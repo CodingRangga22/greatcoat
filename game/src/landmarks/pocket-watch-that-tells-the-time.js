@@ -1,9 +1,9 @@
 // The Pocket Watch: 76 m of brass and enamel, half sunk in a field, leaning back. It shows the true hour of
 // the game, and its hands are how most of the Chest knows when to have tea.
 import * as THREE from 'three';
-import { brassSurface, surface } from '../look/palette.js';
-import { SERIF, paintedSurface } from '../look/painted-signs.js';
 import { setOnTheLand } from './set-on-the-land.js';
+import { SERIF, paintedSurface } from '../look/painted-signs.js';
+import { brassSurface, surface } from '../look/palette.js';
 
 const R = 38;
 

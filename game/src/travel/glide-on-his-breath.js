@@ -1,11 +1,11 @@
 // The Handkerchief. Jump and hold it open: it sinks slowly, turns by leaning, and climbs on three winds.
 // They are his out-breath, the warm air over an open zip, and the rising winds that you have noticed.
+import { nearestZip } from '../zips/12-zips.js';
 import { outBreath } from '../coat/he-breathes-and-the-land-rises.js';
+import { windsThatRise } from '../notice/noticing-opens-the-map.js';
+import { howOpen } from '../zips/unzip-the-land-to-get-through.js';
 import { clamp, settle } from '../coat/smooth-maths.js';
 import { keepOutOfWalls, standingHeight } from '../play/solid-things.js';
-import { nearestZip } from '../zips/12-zips.js';
-import { howOpen } from '../zips/unzip-the-land-to-get-through.js';
-import { windsThatRise } from '../notice/noticing-opens-the-map.js';
 
 const CRUISE = 15;
 const SINK = 2.1;

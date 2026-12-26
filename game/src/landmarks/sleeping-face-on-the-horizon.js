@@ -1,13 +1,14 @@
-// The Sleeper. One sculpted head, 760 m wide, asleep behind the collar with his eyes shut and his face to
+// The Sleeper. One sculpted head, 860 m wide, asleep behind the collar with his eyes shut and his face to
 // the country. Brows, moustache and hat are laid on top. He is on the horizon wherever you stand.
 import * as THREE from 'three';
-import { mergeParts, tint } from '../look/build-shapes.js';
-import { clamp, hashOf, smoothMin } from '../coat/smooth-maths.js';
+import { hashOf, smoothMin } from '../coat/the-grain-of-the-cloth.js';
+import { clamp } from '../coat/smooth-maths.js';
 import { paint } from '../look/palette.js';
+import { mergeParts, tint } from '../look/build-shapes.js';
 
-export const HEAD = { x: 0, z: -1960, y: 158, scale: 340 };
+export const HEAD = { x: 0, z: -1960, y: 226, scale: 384 };
 
-// The sculpture is made of soft lumps, in units of 340 m. x is his left, y is up, z faces the country.
+// The sculpture is made of soft lumps, in units of 384 m. x is his left, y is up, z faces the country.
 const LUMPS = [
   { at: [0, 0.05, 0], size: [0.99, 0.9, 0.8], soft: 0 },
   { at: [-0.5, -0.12, 0.42], size: [0.37, 0.3, 0.34], soft: 0.16 },
@@ -56,7 +57,7 @@ function skinAlong(wx, wy, wz) {
 }
 
 function sculptTheFace() {
-  const geometry = new THREE.SphereGeometry(1, 220, 150);
+  const geometry = new THREE.SphereGeometry(1, 176, 120);
   const p = geometry.attributes.position;
   const colours = new Float32Array(p.count * 3);
   const normals = geometry.attributes.normal;
@@ -153,7 +154,7 @@ function combTheBrows() {
 }
 
 function knitTheHat() {
-  const crown = new THREE.SphereGeometry(1, 180, 40, 0, Math.PI * 2, 0, Math.PI * 0.52);
+  const crown = new THREE.SphereGeometry(1, 120, 28, 0, Math.PI * 2, 0, Math.PI * 0.52);
   const p = crown.attributes.position;
   for (let i = 0; i < p.count; i += 1) {
     const a = Math.atan2(p.getZ(i), p.getX(i));
@@ -163,7 +164,7 @@ function knitTheHat() {
   }
   crown.computeVertexNormals();
   crown.deleteAttribute('uv');
-  const brim = new THREE.TorusGeometry(1, 0.1, 14, 200).rotateX(Math.PI / 2);
+  const brim = new THREE.TorusGeometry(1, 0.1, 10, 130).rotateX(Math.PI / 2);
   const b = brim.attributes.position;
   for (let i = 0; i < b.count; i += 1) {
     const a = Math.atan2(b.getZ(i), b.getX(i));
@@ -183,6 +184,28 @@ function knitTheHat() {
   return [tint(crown, 'hat'), tint(brim, '#d9a94e'), tint(bobble, '#f0e2c2')];
 }
 
+/** When he is cold enough to shiver he half opens one eye, his left, and looks at you with it. */
+function oneEyeHalfOpen() {
+  const parts = [];
+  const [ex, ey, ez] = [EYES[1], 0.205, 0.63];
+  const put = (geometry, colour, size, at = [ex, ey, ez], tip = 0) => {
+    geometry.rotateX(tip).scale(...size).translate(...at);
+    geometry.deleteAttribute('uv');
+    parts.push(tint(geometry, colour));
+  };
+  put(new THREE.SphereGeometry(1, 40, 24), '#fff6e2', [0.176, 0.112, 0.168]);
+  const look = [ex - 0.03, ey - 0.028, ez + 0.128];
+  put(new THREE.SphereGeometry(1, 30, 18), '#3f7f9a', [0.072, 0.072, 0.045], look);
+  put(new THREE.SphereGeometry(1, 24, 14), '#1b1410', [0.036, 0.04, 0.03], [look[0], look[1], look[2] + 0.022]);
+  put(new THREE.SphereGeometry(1, 12, 8), '#ffffff', [0.013, 0.013, 0.01], [look[0] - 0.022, look[1] + 0.012, look[2] + 0.044]);
+  // The heavy upper lid, and the dark line of lashes along its edge.
+  put(new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), 'skin', [0.196, 0.138, 0.196], [ex, ey + 0.004, ez], 0.12);
+  put(new THREE.TorusGeometry(1, 0.055, 8, 40, Math.PI).rotateX(Math.PI / 2), '#4a2a24', [0.194, 0.12, 0.194], [ex, ey + 0.004, ez], 0.12);
+  const eye = new THREE.Mesh(mergeParts(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: 0xffffff, emissiveIntensity: 0.05 }));
+  eye.visible = false;
+  return eye;
+}
+
 export function sculptTheSleeper() {
   const face = sculptTheFace();
   const all = mergeParts([face, ...combTheMoustache(), ...combTheBrows(), ...knitTheHat()]);
@@ -192,6 +215,8 @@ export function sculptTheSleeper() {
   head.position.set(HEAD.x, HEAD.y, HEAD.z);
   head.rotation.set(-0.06, 0, 0.055);
   head.name = 'The Sleeper';
+  head.userData.eye = oneEyeHalfOpen();
+  head.add(head.userData.eye);
   // He is so large that the air takes less of him than it takes of a hill.
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `

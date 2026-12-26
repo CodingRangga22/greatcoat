@@ -2,11 +2,12 @@
 // the light for the hour, and passes the picture on to be finished.
 import * as THREE from 'three';
 import { landRise, outBreath } from '../coat/he-breathes-and-the-land-rises.js';
+import { SHIVER_BELOW } from '../coat/he-shivers-and-a-road-shuts.js';
+import { poseTheReel } from '../travel/the-reel-model.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { clamp, settle } from '../coat/smooth-maths.js';
-import { lightTheWindows } from '../look/build-shapes.js';
 import { air } from '../look/haze-between-planes.js';
-import { poseTheReel } from '../travel/the-reel-model.js';
+import { lightTheWindows } from '../look/build-shapes.js';
 
 const HAZE_ON_THE_GROUND = 0.00036;
 const seat = new THREE.Vector3();
@@ -20,11 +21,14 @@ function poseTheMender(game, dt, clock) {
   d.position.set(m.x, m.y, m.z);
   d.rotation.set(0, m.facing, 0);
   if (m.mode === 'cart') {
-    doing = 'drive';
+    doing = game.pointing > 0 ? 'point' : 'drive';
     world.reelModel.body.localToWorld(seat.copy(world.reelModel.seat));
     d.position.copy(seat);
     d.quaternion.copy(world.reelModel.cart.quaternion);
     d.rotateZ(-reel.roll * 0.5);
+    // Driving along the lip of an open zip, she cannot help looking down into it.
+    game.looksAside = settle(game.looksAside ?? 0, game.camera.lipSide * 0.62, 3, dt);
+    d.rotateY(-game.looksAside);
     about = { turn: reel.steer };
   } else if (m.mode === 'pull') {
     doing = 'ride';
@@ -91,6 +95,8 @@ export function showTheWorld(game, dt) {
   world.sleeper.position.y = world.sleeper.userData.rest ??= world.sleeper.position.y;
   world.sleeper.position.y -= rise * 1.6;
   world.breath.show(state.breathClock);
+  air.frost.value = settle(air.frost.value, state.warmth < SHIVER_BELOW ? 0.9 * look.night : 0, 0.6, dt || 9);
+  world.sleeper.userData.eye.visible = look.night > 0.3 && state.warmth < SHIVER_BELOW;
 
   poseTheReel(world.reelModel, state.cart, reel);
   world.reelModel.cart.updateMatrixWorld(true);

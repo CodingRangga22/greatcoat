@@ -1,7 +1,8 @@
 // How high the closed land stands. Worked out once on an 8 m grid; the drawn terrain and the ground
 // under Dorrie's boots read the same grid the same way, so what you see is what you stand on.
 import { EDGES, bodyDistance, metresInsideTheCoat } from './the-country-is-a-coat.js';
-import { between, clamp, lerp, nearestOnLine, rollingNoise, valueNoise } from './smooth-maths.js';
+import { rollingNoise, valueNoise } from './the-grain-of-the-cloth.js';
+import { between, clamp, lerp, nearestOnLine } from './smooth-maths.js';
 
 export const CELL = 8;
 export const COLUMNS = (EDGES.maxX - EDGES.minX) / CELL + 1;

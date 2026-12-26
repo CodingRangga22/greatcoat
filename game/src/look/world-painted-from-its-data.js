@@ -2,10 +2,11 @@
 // wears it as a texture and the paper map prints the same canvas, so the map cannot disagree.
 import * as THREE from 'three';
 import { EDGES, bodyDistance, metresInsideTheCoat, regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
-import { LAKES, POCKETS, closedLandHeight, slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
-import { between, rollingNoise, valueNoise } from '../coat/smooth-maths.js';
 import { ROADS } from '../routes/roads-cut-by-open-zips.js';
+import { LAKES, POCKETS, closedLandHeight, slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
+import { rollingNoise, valueNoise } from '../coat/the-grain-of-the-cloth.js';
 import { fieldAt } from './fields-and-hedges.js';
+import { between } from '../coat/smooth-maths.js';
 import { PAINT } from './palette.js';
 
 export const PICTURE = { width: 2048, height: Math.round((2048 * (EDGES.maxZ - EDGES.minZ)) / (EDGES.maxX - EDGES.minX)) };
@@ -27,8 +28,9 @@ function groundColour(x, z, out) {
   if (field) {
     out.set(rgb[field.crop]);
     for (let k = 0; k < 3; k += 1) out[k] *= field.shade;
-    furrows = ['stubble', 'tweed', 'plough'].includes(field.crop) ? 1 : 0.5;
+    furrows = ['stubble', 'tweed', 'plough', 'russet'].includes(field.crop) ? 1 : 0.62;
     if (field.toEdge < 5) blend(out, rgb.deepGrass, 0.55 * (1 - field.toEdge / 5));
+    if (region === 'hem') blend(out, rgb.sand, 0.75 * (1 - between(26, 62, inside)));
     if (region === 'skirts' && valueNoise(x / 31, z / 31) > 0.74) blend(out, rgb.stubble, 0.45);
   } else if (region === 'collar') {
     out.set(rgb.deepGrass);

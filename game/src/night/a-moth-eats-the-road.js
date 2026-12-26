@@ -1,11 +1,11 @@
 // The other cost of an open zip at night: a moth eats a hole in a road near the opening. A hole wrecks a
 // cart's speed, and the planner counts it, until somebody stitches it.
 import * as THREE from 'three';
+import { ZIPS, nearestZip } from '../zips/12-zips.js';
+import { ROADS, roadSwallowedAt } from '../routes/roads-cut-by-open-zips.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { seededDice } from '../coat/smooth-maths.js';
 import { Workbench } from '../look/build-shapes.js';
-import { ROADS, roadSwallowedAt } from '../routes/roads-cut-by-open-zips.js';
-import { ZIPS, nearestZip } from '../zips/12-zips.js';
 
 const NEAR = 118;
 const AT_MOST = 6;

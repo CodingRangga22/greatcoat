@@ -1,10 +1,10 @@
 // The few pages in the game: the map, the errands and Mrs Placket's shelf, help, a rest, and the end of the
 // week. One at a time, each worked by keys or by mouse, and Esc always closes it.
 import { WholePattern } from '../map/unfold-the-whole-pattern.js';
-import { label, show } from './label-maker.js';
 import { errandsPage } from './errands-and-upgrades-page.js';
 import { endingPage } from './how-it-ends-page.js';
 import { helpPage, restPage } from './help-and-rest-pages.js';
+import { label, show } from './label-maker.js';
 
 const SAME_KEY = { map: 'KeyM', errands: 'KeyJ', help: 'KeyH', pause: 'KeyP', ending: 'KeyE' };
 

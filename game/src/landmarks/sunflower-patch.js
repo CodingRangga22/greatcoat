@@ -1,8 +1,8 @@
 // The Sunflower Patch: a square of blue gingham from some other garment, sewn on with rope, and planted.
 import * as THREE from 'three';
-import { hashOf } from '../coat/smooth-maths.js';
-import { paintedSurface } from '../look/painted-signs.js';
 import { setOnTheLand } from './set-on-the-land.js';
+import { hashOf } from '../coat/the-grain-of-the-cloth.js';
+import { paintedSurface } from '../look/painted-signs.js';
 
 const HALF = 50;
 

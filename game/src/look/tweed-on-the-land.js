@@ -12,6 +12,7 @@ uniform vec4 countryEdges;
 uniform float airTime;
 uniform float cloudShade;
 uniform float nightAmount;
+uniform float frostAmount;
 uniform vec3 soilColour, woolColour, canvasColour, satinColour;
 varying vec3 vPlace;
 varying float vCut;
@@ -28,10 +29,18 @@ vec3 meadowColour(vec2 p, float metres) {
   float zigzag = abs(fract(p.y / 26.0) - 0.5) * 26.0;
   float stripe = sin((p.x + zigzag) * 1.047);
   float width = fwidth(p.x + zigzag);
-  colour *= 1.0 + furrows * near * 0.17 * stripe * (1.0 - smoothstep(1.2, 3.4, width));
+  colour *= 1.0 + furrows * near * 0.13 * stripe * (1.0 - smoothstep(1.2, 3.4, width));
+  // The weave of the coat itself: a herringbone broad enough to be seen from the next hill.
+  float bones = abs(fract(p.y / 64.0) - 0.5) * 64.0;
+  float wide = fwidth(p.x + bones);
+  float twill = smoothstep(-0.35, 0.35, sin((p.x + bones) * 0.4833)) * 2.0 - 1.0;
+  float weave = furrows * (1.0 - smoothstep(4.0, 9.0, wide)) * (1.0 - smoothstep(900.0, 2600.0, metres));
+  colour *= 1.0 + weave * 0.27 * twill;
   float tuft = noise2(p * 0.9) * 0.6 + noise2(p * 3.1) * 0.4;
   colour *= mix(1.0, 0.84 + 0.32 * tuft, 1.0 - smoothstep(40.0, 240.0, metres));
   colour *= 0.93 + 0.14 * noise2(p / 23.0);
+  float settled = smoothstep(0.62, 0.3, noise2(p / 17.0) * 0.7 + noise2(p / 3.1) * 0.3);
+  colour = mix(colour, vec3(0.72, 0.8, 0.95) * (0.86 + 0.14 * twill * weave), frostAmount * (0.35 + 0.6 * settled));
   return colour;
 }
 /** The Lining is cut in lengths of 24 m, each seam pressed flat and stitched on both sides. */
@@ -67,6 +76,7 @@ export function landMaterial(painting, { ribbon = false } = {}) {
       airTime: air.time,
       cloudShade: air.cloudShade,
       nightAmount: air.night,
+      frostAmount: air.frost,
       soilColour: { value: paint('soil') },
       woolColour: { value: paint('wool') },
       canvasColour: { value: paint('canvas') },

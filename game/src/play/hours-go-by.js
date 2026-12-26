@@ -1,8 +1,8 @@
 // The clock of the country. An hour of day lasts 36 s and an hour of night 24 s; each dawn puts right what
 // the cold did, and counts one day off the five that are left before First Frost.
+import { breatheOn } from '../coat/he-breathes-and-the-land-rises.js';
 import { chillOrWarmHim, isNight } from '../coat/leave-it-open-and-he-gets-cold.js';
 import { dawnPutsItRight, feelTheCold } from '../coat/he-shivers-and-a-road-shuts.js';
-import { breatheOn } from '../coat/he-breathes-and-the-land-rises.js';
 
 export const SECONDS_IN_AN_HOUR = { day: 36, night: 24 };
 const DAWN = 6;

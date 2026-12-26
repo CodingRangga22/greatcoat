@@ -1,9 +1,9 @@
 // The night's question. With a zip open after dark you can go and shut it, which costs time, or leave it,
 // which costs him warmth by dawn. Both prices are worked out from the coat as it is.
-import { isNight, warmthLostByDawn } from '../coat/leave-it-open-and-he-gets-cold.js';
-import { besideThePull } from '../routes/travel-graph.js';
-import { PULL_SPEED, SPEEDS, STEP_ONTO_PULL_SECONDS } from '../routes/what-each-way-costs.js';
 import { ZIPS } from '../zips/12-zips.js';
+import { isNight, warmthLostByDawn } from '../coat/leave-it-open-and-he-gets-cold.js';
+import { PULL_SPEED, SPEEDS, STEP_ONTO_PULL_SECONDS } from '../routes/what-each-way-costs.js';
+import { besideThePull } from '../routes/travel-graph.js';
 
 const WORTH_ASKING = 60;
 

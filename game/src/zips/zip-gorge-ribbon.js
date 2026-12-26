@@ -1,9 +1,9 @@
 // The drawn gorge. Each zip is a ribbon of cross-sections, one every 4 m and 24 points wide. As the Pull
 // passes, only the sections in the fold are reshaped, using the very function that you walk on.
 import * as THREE from 'three';
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { GORGE, dropIntoTheLining, howOpen } from './unzip-the-land-to-get-through.js';
 import { SECTION, ZIPS } from './12-zips.js';
+import { GORGE, dropIntoTheLining, howOpen } from './unzip-the-land-to-get-through.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 
 const HALF = 12;
 const POINTS = HALF * 2;

@@ -1,9 +1,9 @@
-// Every 40 s a cloud leaves the Sleeper's nose, lit by the same sun as the fields, and rolls out over his
-// collar. It is the out-breath that lifts a handkerchief, so watching it tells you when to jump.
+// Every 40 s a cloud leaves the Sleeper's nose, lit by the same sun as the fields, and drifts away to one
+// side in the sun. It is the out-breath that lifts a handkerchief, so watching it tells you when to jump.
 import * as THREE from 'three';
+import { BREATH_SECONDS } from './he-breathes-and-the-land-rises.js';
 import { NOSTRILS } from '../landmarks/sleeping-face-on-the-horizon.js';
 import { air } from '../look/haze-between-planes.js';
-import { BREATH_SECONDS } from './he-breathes-and-the-land-rises.js';
 
 const PUFFS = 34;
 
@@ -25,10 +25,11 @@ export function breatheOutACloud() {
       void main() {
         float age = fract(breath - seed.x) * ${(BREATH_SECONDS / 26).toFixed(3)};
         vAge = age; vAt = position.xy * 2.0; vSeed = seed.w;
-        float spread = 14.0 + age * 118.0;
-        vec3 at = nose + vec3(seed.y * spread * 1.5 + sign(seed.y) * 30.0 * (1.0 - age) + age * 46.0, -26.0 + seed.z * spread * 0.32 + age * age * 44.0, 14.0 + age * 330.0 + seed.z * 30.0);
+        float spread = 5.0 + age * 74.0;
+        // One long wisp from the side of his nose, carried off on the air and clear of the moustache.
+        vec3 at = nose + vec3(-52.0 - 610.0 * age + seed.y * spread, 4.0 + 30.0 * sin(age * 4.4) + 70.0 * age * age + seed.z * spread * 0.42, 40.0 + age * 150.0 + seed.z * 20.0);
         vec4 seen = viewMatrix * vec4(at, 1.0);
-        seen.xy += position.xy * (32.0 + age * 135.0) * seed.w;
+        seen.xy += position.xy * (20.0 + age * 104.0) * seed.w * vec2(1.35, 0.8);
         gl_Position = projectionMatrix * seen;
         if (age > 1.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`,
@@ -40,7 +41,7 @@ export function breatheOutACloud() {
         float lit = clamp(0.56 + 0.55 * (vAt.y * 0.75 + vAt.x * sign(sunDirection.x) * 0.6), 0.0, 1.0);
         vec3 c = mix(vec3(0.6, 0.64, 0.79), vec3(1.1, 1.02, 0.9) * (0.35 + 0.72 * sunColour), lit);
         float body = 1.0 - smoothstep(0.35, 1.0, r);
-        gl_FragColor = vec4(c, body * 0.42 * smoothstep(0.0, 0.1, vAge) * (1.0 - smoothstep(0.45, 1.0, vAge)));
+        gl_FragColor = vec4(c, body * 0.34 * smoothstep(0.02, 0.2, vAge) * (1.0 - smoothstep(0.45, 1.0, vAge)));
       }`,
   });
   const cloud = new THREE.Mesh(g, material);

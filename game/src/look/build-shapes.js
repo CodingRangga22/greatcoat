@@ -58,9 +58,10 @@ export class Workbench {
 
   add(geometry, colour, { at = [0, 0, 0], turned = [0, 0, 0], size = 1, finish = 'matt' } = {}) {
     const scale = typeof size === 'number' ? one.set(size, size, size) : one.set(...size);
-    spot.compose(new THREE.Vector3(...at), spin.setFromEuler(turn.set(...turned)), scale);
+    spot.compose(new THREE.Vector3(...at), spin.setFromEuler(turn.set(turned[0], turned[1], turned[2], turned[3] ?? 'XYZ')), scale);
     geometry.applyMatrix4(spot);
-    this.piles[finish].push(tint(geometry, colour));
+    // A shape that brings its own colours keeps them.
+    this.piles[finish].push(colour === null ? geometry : tint(geometry, colour));
     return this;
   }
 

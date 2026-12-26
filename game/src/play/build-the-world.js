@@ -1,14 +1,25 @@
 // Puts the country together, one layer at a time, and says which layer it is on. Everything here is made from
 // the same few data files; nothing is loaded.
 import * as THREE from 'three';
-import { breatheOutACloud } from '../coat/his-breath-as-a-cloud.js';
+import { Bodkin } from '../story/bodkin-opens-zips.js';
+import { DustAndTracks } from '../travel/dust-and-tracks.js';
+import { buildTheHandkerchief } from '../travel/handkerchief-model.js';
+import { buildTheReel } from '../travel/the-reel-model.js';
+import { HolesInTheRoad } from '../night/a-moth-eats-the-road.js';
+import { MothsDrawnToTheLining } from '../night/moths-drawn-to-the-lining.js';
+import { RedLightFromTheLining } from '../night/red-light-from-the-lining.js';
 import { PeopleOfTheCountry } from '../errands/people-of-the-country.js';
 import { ThingsCarried } from '../errands/things-carried-and-animals-that-follow.js';
-import { raiseAll24 } from '../landmarks/raise-all-24.js';
+import { printThePattern } from '../map/map-drawn-from-the-same-coat.js';
 import { sculptTheSleeper } from '../landmarks/sleeping-face-on-the-horizon.js';
+import { buildDorrie } from '../mender/dorrie-darn.js';
+import { paperInHerHands } from '../mender/paper-pattern-in-her-hands.js';
+import { MenderAnimation } from '../mender/walk-run-climb-animation.js';
+import { raiseAll24 } from '../landmarks/raise-all-24.js';
+import { breatheOutACloud } from '../coat/his-breath-as-a-cloud.js';
 import { buildTheFarms } from '../look/farms-along-the-lanes.js';
+import { buildTheVillages } from '../look/villages-in-the-skirts.js';
 import { GrassNearYourFeet } from '../look/grass-near-your-feet.js';
-import { hangTheHaze } from '../look/haze-between-planes.js';
 import { hangTheLights } from '../look/light-of-the-hour.js';
 import { layTheRoads } from '../look/roads-laid-on-the-land.js';
 import { fillTheSea } from '../look/sea-with-foam-from-the-coat.js';
@@ -19,23 +30,13 @@ import { buildTheLand } from '../look/terrain-from-the-height-grid.js';
 import { landMaterial } from '../look/tweed-on-the-land.js';
 import { growTheCountry } from '../look/woods-orchards-and-hedges.js';
 import { paintTheCountry } from '../look/world-painted-from-its-data.js';
-import { printThePattern } from '../map/map-drawn-from-the-same-coat.js';
-import { buildDorrie } from '../mender/dorrie-darn.js';
-import { paperInHerHands } from '../mender/paper-pattern-in-her-hands.js';
-import { MenderAnimation } from '../mender/walk-run-climb-animation.js';
-import { HolesInTheRoad } from '../night/a-moth-eats-the-road.js';
-import { MothsDrawnToTheLining } from '../night/moths-drawn-to-the-lining.js';
-import { RedLightFromTheLining } from '../night/red-light-from-the-lining.js';
 import { putOutTheSigns } from '../notice/signs-of-something-odd.js';
 import { RoutesPaintedOnTheLand } from '../routes/paint-the-routes-on-the-land.js';
-import { Bodkin } from '../story/bodkin-opens-zips.js';
-import { DustAndTracks } from '../travel/dust-and-tracks.js';
-import { buildTheHandkerchief } from '../travel/handkerchief-model.js';
-import { buildTheReel } from '../travel/the-reel-model.js';
 import { buildStrapsAndButtons } from '../zips/strap-and-button-models.js';
 import { standTwelvePulls } from '../zips/twelve-pulls-on-their-zips.js';
 import { buildZipRibbons } from '../zips/zip-gorge-ribbon.js';
 import { buildZipTeeth } from '../zips/zip-teeth.js';
+import { hangTheHaze } from '../look/haze-between-planes.js';
 
 const FIRST_MORNING = { hour: 9 };
 
@@ -78,8 +79,9 @@ export async function buildTheWorld(renderer, finish, camera, say) {
   await progress('Planting the pockets');
   w.woods = growTheCountry();
   w.farms = buildTheFarms();
+  w.villages = buildTheVillages();
   w.signs = putOutTheSigns();
-  scene.add(w.woods.group, w.farms.group, w.signs.group);
+  scene.add(w.woods.group, w.farms.group, w.villages.group, w.signs.group);
   w.grass = new GrassNearYourFeet(scene);
   w.sheep = new SheepThatGraze(scene);
 

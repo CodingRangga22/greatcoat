@@ -1,16 +1,19 @@
 // Three ways to wherever you are going, worked out from the coat as it is this minute:
 // 1 OVER leaves the coat alone, 2 THROUGH rides a zip, 3 ROUND goes past something nobody has noticed yet.
 import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
-import { furthestPull } from '../zips/unzip-the-land-to-get-through.js';
 import { THINGS_TO_NOTICE } from '../notice/72-things-to-notice.js';
+import { furthestPull } from '../zips/unzip-the-land-to-get-through.js';
 import { PULL_SPEED, STEP_ONTO_PULL_SECONDS, consequenceOfOpening, warmthOfOpening } from './what-each-way-costs.js';
-import { besideThePull, dryWalk, legsTo, timesFrom } from './travel-graph.js';
+import { besideThePull, dryWalk, legsTo, secondsNow, timesFrom } from './travel-graph.js';
 
 export const WAYS = {
   over: { number: 1, name: 'OVER', colour: '#fff7e6' },
   through: { number: 2, name: 'THROUGH', colour: '#d42a42' },
   round: { number: 3, name: 'ROUND', colour: '#f5c22e' },
 };
+
+/** How much slower OVER's own road looks to ROUND. */
+const SHUN = 2.4;
 
 const withZipAt = (state, zip, openTo) => ({ ...state, coat: { ...state.coat, openMetres: { ...state.coat.openMetres, [zip.id]: openTo } } });
 const sum = (legs) => legs.reduce((m, l) => m + Math.hypot(l.bx - l.ax, l.bz - l.az), 0);
@@ -21,7 +24,7 @@ function goOver(graph, state, from, goal, by) {
     const search = timesFrom(graph, from, state, { by, lining: false, climbing });
     if (search.best[goal] < Infinity) {
       const legs = legsTo(graph, search, goal);
-      const shut = state.shutRoads.length ? 'goes round the shut road' : 'cuts nothing, stays warm';
+      const shut = state.shutRoads.length ? 'goes round the shut road' : 'cuts nothing';
       return { way: 'over', seconds: search.best[goal], warmth: 0, legs, consequence: climbing ? 'climbs in and out of the gap' : shut, search };
     }
   }
@@ -81,26 +84,35 @@ function goThrough(graph, state, from, goal, by) {
   };
 }
 
-/** 3 ROUND: a longer way that passes the most convenient thing not yet noticed. */
+/** The stretches of road and grass that a search used to reach a place. */
+function stretchesTo(search, place) {
+  const used = [];
+  for (let at = place; search.cameBy[at]; at = search.cameBy[at].from) used.push(search.cameBy[at].edge);
+  return used;
+}
+
+/** 3 ROUND: another road for another reason. Every stretch that OVER uses is made to look slow, so that this
+ *  really parts from it, and then it goes past the handiest thing that nobody has noticed. */
 function goRound(graph, state, from, goal, over, by) {
-  const search = over.search;
-  const climbing = over.consequence.startsWith('climbs');
-  const home = timesFrom(graph, goal, state, { by, lining: false, climbing });
+  const how = { by, lining: false, climbing: over.consequence.startsWith('climbs') };
+  const looksSlow = new Map(stretchesTo(over.search, goal).map((e) => [e, secondsNow(graph, e, state, how) * SHUN]));
+  const out = timesFrom(graph, from, state, how, looksSlow);
+  const home = timesFrom(graph, goal, state, how, looksSlow);
   let best = null;
   for (const thing of THINGS_TO_NOTICE) {
     if (state.noticed.includes(thing.id)) continue;
     graph.nodes.forEach((n, i) => {
-      if (n.floor) return;
-      const d = Math.hypot(n.x - thing.x, n.z - thing.z);
-      if (d > 75) return;
-      const total = search.best[i] + home.best[i];
-      if (total < over.seconds * 1.04 + 4 || total === Infinity) return;
-      if (!best || total < best.total) best = { total, i, thing };
+      if (n.floor || Math.hypot(n.x - thing.x, n.z - thing.z) > 75) return;
+      const looks = out.best[i] + home.best[i];
+      if (looks < Infinity && (!best || looks < best.looks)) best = { looks, i, thing };
     });
   }
   if (!best) return null;
+  const stretches = [...stretchesTo(out, best.i), ...stretchesTo(home, best.i)];
+  const seconds = stretches.reduce((sum, e) => sum + secondsNow(graph, e, state, how), 0);
+  if (seconds < over.seconds + 1) return null;
   const back = legsTo(graph, home, best.i).reverse().map((l) => ({ ...l, ax: l.bx, az: l.bz, bx: l.ax, bz: l.az }));
-  return { way: 'round', seconds: best.total, warmth: 0, legs: [...legsTo(graph, search, best.i), ...back], consequence: `passes ${best.thing.seen}`, thing: best.thing.id };
+  return { way: 'round', seconds, warmth: 0, legs: [...legsTo(graph, out, best.i), ...back], consequence: `passes ${best.thing.seen}`, thing: best.thing.id };
 }
 
 /** The answer to "how do I get there?" for one goal, or for a goal somewhere loose on the land. */

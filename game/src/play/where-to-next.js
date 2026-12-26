@@ -1,9 +1,9 @@
 // Decides what the three ways lead to: the landmark pinned on the map, or else the next step of the errand.
+import { landmarkById } from '../landmarks/24-landmarks.js';
+import { zipById } from '../zips/12-zips.js';
+import { besideThePull } from '../routes/travel-graph.js';
 import { errandInHand, errandsOnOffer } from '../errands/doing-an-errand.js';
 import { giverOf } from '../errands/people-of-the-country.js';
-import { landmarkById } from '../landmarks/24-landmarks.js';
-import { besideThePull } from '../routes/travel-graph.js';
-import { zipById } from '../zips/12-zips.js';
 
 const ARRIVED = 24;
 

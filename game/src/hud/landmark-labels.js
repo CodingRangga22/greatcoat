@@ -1,9 +1,9 @@
 // Names on the horizon: at most four landmarks at once, each with its distance, never on top of each other,
 // of Dorrie, of the Sleeper's face or of anything else written on the screen.
 import * as THREE from 'three';
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { HEAD } from '../landmarks/sleeping-face-on-the-horizon.js';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
+import { HEAD } from '../landmarks/sleeping-face-on-the-horizon.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { label, show, write } from './label-maker.js';
 
 const AT_MOST = 4;
@@ -60,7 +60,7 @@ export class LandmarkLabels {
     this.taken = boxes;
   }
 
-  update(state, camera, hidden, dt) {
+  update(state, camera, hidden, choice, dt) {
     this.since += dt;
     const choosing = this.since > 0.4 || dt === 0;
     if (choosing) {
@@ -78,7 +78,7 @@ export class LandmarkLabels {
     const placed = [];
     for (const one of this.chosen ?? []) {
       one.shown = false;
-      if (placed.length >= (state.mender.mode === 'glide' ? AT_MOST_IN_THE_AIR : AT_MOST)) continue;
+      if (placed.length >= (state.mender.mode === 'glide' || choice ? AT_MOST_IN_THE_AIR - choice : AT_MOST)) continue;
       spot.set(one.l.x, one.y, one.l.z).project(camera);
       if (spot.z > 1) continue;
       show(one.node, true);

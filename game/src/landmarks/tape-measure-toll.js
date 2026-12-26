@@ -1,7 +1,7 @@
 // Tape Measure Toll: the round steel case that the yellow road is pulled out of, and Hob Selvedge's booth.
 import * as THREE from 'three';
-import { BOLD, paintedSurface, writeLines } from '../look/painted-signs.js';
 import { cottage, setOnTheLand } from './set-on-the-land.js';
+import { BOLD, paintedSurface, writeLines } from '../look/painted-signs.js';
 
 export const setUpTheToll = () => setOnTheLand('toll', { turn: -0.18 }, (b, solid, group) => {
   const lying = [0, 0, Math.PI / 2];

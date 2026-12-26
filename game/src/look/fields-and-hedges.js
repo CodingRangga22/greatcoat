@@ -1,11 +1,12 @@
 // How each region is farmed: the size and lie of its fields, what grows in them, where hedges run.
 import { regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
-import { hashOf } from '../coat/smooth-maths.js';
+import { hashOf } from '../coat/the-grain-of-the-cloth.js';
 
 const FARMING = {
-  chest: { angle: 0.32, long: 168, wide: 96, grows: ['grass', 'stubble', 'tweed', 'paleGrass', 'grass', 'stubble', 'deepGrass', 'plough'], hedges: 0.9 },
+  chest: { angle: 0.32, long: 150, wide: 88, grows: ['stubble', 'grass', 'tweed', 'paleGrass', 'stubble', 'russet', 'deepGrass', 'plough'], hedges: 1 },
   hip: { angle: -0.24, long: 210, wide: 128, grows: ['paleGrass', 'stubble', 'grass', 'stubble', 'paleGrass'], hedges: 0.55 },
-  skirts: { angle: 0.12, long: 320, wide: 210, grows: ['grass', 'deepGrass', 'grass', 'paleGrass'], hedges: 0.25 },
+  skirts: { angle: 0.12, long: 215, wide: 128, grows: ['stubble', 'grass', 'russet', 'paleGrass', 'deepGrass', 'stubble', 'tweed', 'grass'], hedges: 0.62 },
+  hem: { angle: 0.12, long: 190, wide: 116, grows: ['stubble', 'grass', 'russet', 'paleGrass', 'stubble', 'deepGrass', 'tweed'], hedges: 0.62 },
   'left-sleeve': { angle: -0.93, long: 150, wide: 82, grows: ['grass', 'deepGrass', 'paleGrass', 'grass'], hedges: 0.6 },
 };
 

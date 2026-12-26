@@ -1,7 +1,7 @@
 // Whistle, and the Reel comes. It rolls itself over from close by; with a tin whistle it comes from anywhere.
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { metresInsideTheCoat } from '../coat/the-country-is-a-coat.js';
 import { groundHeight } from '../zips/unzip-the-land-to-get-through.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 
 const HEARS_FROM = 320;
 const ROLLS_AT = 24;

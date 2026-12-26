@@ -1,6 +1,6 @@
 // Wind with a blanket over it. It rises with speed and height, and goes close and muffled in the Lining.
-import { clamp } from '../coat/smooth-maths.js';
 import { inTheLining } from '../zips/unzip-the-land-to-get-through.js';
+import { clamp } from '../coat/smooth-maths.js';
 
 export class WindThroughWool {
   constructor(c, noise, out) {

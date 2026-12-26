@@ -1,12 +1,13 @@
-// The brass teeth: one every 4 m down both lips. Shut, they lock together over the seam. Open, they stand
+// The brass teeth: one every 2.4 m down both lips. Shut, they lock together over the seam. Open, they stand
 // along the two edges of the gorge.
 import * as THREE from 'three';
+import { TOOTH_PITCH, ZIPS, placeAlongZip } from './12-zips.js';
+import { GORGE, dropIntoTheLining, howOpen, toothSpread } from './unzip-the-land-to-get-through.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { brassSurface } from '../look/palette.js';
-import { ZIPS, placeAlongZip } from './12-zips.js';
-import { GORGE, dropIntoTheLining, howOpen, toothSpread } from './unzip-the-land-to-get-through.js';
 
-export const TOOTH_PITCH = 4;
+/** Teeth on each side of one length of zip: 600 m. */
+const A_LENGTH = 250;
 
 /** One tooth: a rooted block with a rounded head that reaches over the seam. */
 function toothGeometry(fine) {
@@ -17,10 +18,10 @@ function toothGeometry(fine) {
   outline.quadraticCurveTo(1.9, 1.15, 0.5, 1.1);
   outline.lineTo(-2.6, 1.5);
   outline.closePath();
-  const geometry = new THREE.ExtrudeGeometry(outline, { depth: fine ? 0.9 : 1.5, bevelEnabled: true, bevelThickness: fine ? 0.6 : 0.3, bevelSize: fine ? 0.34 : 0.28, bevelSegments: fine ? 2 : 1, curveSegments: fine ? 3 : 1 });
+  const geometry = new THREE.ExtrudeGeometry(outline, { depth: fine ? 0.9 : 2.1, bevelEnabled: fine, bevelThickness: fine ? 0.6 : 0.3, bevelSize: fine ? 0.34 : 0.28, bevelSegments: 1, curveSegments: fine ? 3 : 1 });
   geometry.rotateX(-Math.PI / 2);
   // Low and long, so that you can see over them into the Lining.
-  geometry.scale(0.66, 0.5, 0.66);
+  geometry.scale(0.37, 0.4, 0.37);
   geometry.translate(0, 0.1, 0);
   return geometry;
 }
@@ -35,14 +36,19 @@ export function buildZipTeeth() {
   const zAxis = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
 
-  const rows = ZIPS.map((zip) => {
+  // Each zip is cut into lengths, so that only the teeth beside you are the finely made ones.
+  const rows = ZIPS.flatMap((zip) => {
     const perSide = Math.floor(zip.length / TOOTH_PITCH);
-    const mesh = new THREE.InstancedMesh(geometry, material, perSide * 2);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    group.add(mesh);
-    return { zip, perSide, mesh, shownOpen: -1 };
+    return Array.from({ length: Math.ceil(perSide / A_LENGTH) }, (_, k) => {
+      const from = k * A_LENGTH;
+      const to = Math.min(perSide, from + A_LENGTH);
+      const mesh = new THREE.InstancedMesh(geometry, material, (to - from) * 2);
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      group.add(mesh);
+      return { zip, mesh, from, to, shownOpen: -1 };
+    });
   });
 
   function seat(row, n, side, openMetres) {
@@ -57,7 +63,7 @@ export function buildZipTeeth() {
     zAxis.crossVectors(xAxis, up);
     matrix.makeBasis(xAxis, up, zAxis);
     matrix.setPosition(x, closedLandHeight(x, z) - dropIntoTheLining(side * (GORGE.halfWidth * open + 1), open) - 0.15, z);
-    row.mesh.setMatrixAt(n * 2 + (side > 0 ? 1 : 0), matrix);
+    row.mesh.setMatrixAt((n - row.from) * 2 + (side > 0 ? 1 : 0), matrix);
   }
 
   return {
@@ -69,15 +75,16 @@ export function buildZipTeeth() {
         const openMetres = coat.openMetres[row.zip.id];
         if (openMetres === row.shownOpen) continue;
         const first = row.shownOpen < 0;
-        const low = first ? 0 : Math.max(0, Math.floor((Math.min(openMetres, row.shownOpen) - 40) / TOOTH_PITCH));
-        const high = first ? row.perSide - 1 : Math.min(row.perSide - 1, Math.ceil((Math.max(openMetres, row.shownOpen) + 6) / TOOTH_PITCH));
+        const low = first ? row.from : Math.max(row.from, Math.floor((Math.min(openMetres, row.shownOpen) - 40) / TOOTH_PITCH));
+        const high = first ? row.to - 1 : Math.min(row.to - 1, Math.ceil((Math.max(openMetres, row.shownOpen) + 6) / TOOTH_PITCH));
+        row.shownOpen = openMetres;
+        if (low > high) continue;
         for (let n = low; n <= high; n += 1) {
           seat(row, n, -1, openMetres);
           seat(row, n, 1, openMetres);
         }
-        row.shownOpen = openMetres;
         row.mesh.instanceMatrix.clearUpdateRanges();
-        row.mesh.instanceMatrix.addUpdateRange(low * 32, (high - low + 1) * 32);
+        row.mesh.instanceMatrix.addUpdateRange((low - row.from) * 32, (high - low + 1) * 32);
         row.mesh.instanceMatrix.needsUpdate = true;
         if (first) row.mesh.computeBoundingSphere();
       }

@@ -8,6 +8,7 @@ const HANDLING = {
   glide: ['W S', 'to dive and climb, A D to lean'],
 };
 const TAUGHT_FOR = 9;
+const STEP_DOWN_FOR = 6;
 
 export class KeyPrompt {
   constructor(hud, press) {
@@ -21,10 +22,11 @@ export class KeyPrompt {
   update(game, dt) {
     const { state, reach, pages } = game;
     const { mode } = state.mender;
-    let says = reach && !game.busy ? ['E', reach.say] : null;
-    if (HANDLING[mode] && !game.taughtAll && (this.taught[mode] ?? 0) < TAUGHT_FOR) {
+    const known = reach?.deed === 'get down' && (game.taughtAll || (this.taught.cart ?? 0) >= TAUGHT_FOR + STEP_DOWN_FOR);
+    let says = reach && !game.busy && !known ? ['E', reach.say] : null;
+    if (HANDLING[mode] && !game.taughtAll) {
       this.taught[mode] = (this.taught[mode] ?? 0) + dt;
-      says = HANDLING[mode];
+      if (this.taught[mode] < TAUGHT_FOR) says = HANDLING[mode];
     }
     if (mode === 'foot' && !game.walker.grounded && game.walker.airSeconds > 0.4) says = ['SPACE', 'open the handkerchief'];
     show(this.box, Boolean(says) && !pages.current && game.news.noticeFor <= 0);

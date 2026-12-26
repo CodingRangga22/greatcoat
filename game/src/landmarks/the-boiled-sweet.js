@@ -1,8 +1,8 @@
 // The Boiled Sweet: an amber dome 34 m tall in a twist of waxed paper. At sunset it holds the light.
 import * as THREE from 'three';
+import { setOnTheLand } from './set-on-the-land.js';
 import { TAU } from '../coat/smooth-maths.js';
 import { paint } from '../look/palette.js';
-import { setOnTheLand } from './set-on-the-land.js';
 
 export const unwrapTheBoiledSweet = () => setOnTheLand('sweet', { turn: 0.7 }, (b, solid, group) => {
   const shape = new THREE.SphereGeometry(1, 64, 40);

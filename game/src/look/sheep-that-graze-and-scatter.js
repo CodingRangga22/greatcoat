@@ -1,9 +1,9 @@
 // Sheep. They graze, they wander, and they get out of the way of a cart at the last possible moment.
 import * as THREE from 'three';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
+import { openGround } from './woods-orchards-and-hedges.js';
 import { seededDice, turnTowards } from '../coat/smooth-maths.js';
 import { mergeParts, tint } from './build-shapes.js';
-import { openGround } from './woods-orchards-and-hedges.js';
 
 const FLOCKS = [[-150, -300], [240, -420], [-260, 250], [250, 640], [-150, 840], [90, 1180], [-400, 700], [-900, -350], [-1180, 80], [1000, -720], [1320, -260], [-190, -770]];
 const EACH = 9;

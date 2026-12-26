@@ -1,13 +1,13 @@
 // Farms and haystacks: a cottage every so often along the lanes, with smoke, stacks and somebody's washing.
 import * as THREE from 'three';
-import { closedLandHeight, slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
 import { regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
-import { hashOf } from '../coat/smooth-maths.js';
-import { cottage } from '../landmarks/set-on-the-land.js';
-import { addBlock, addPost } from '../play/solid-things.js';
 import { ROADS } from '../routes/roads-cut-by-open-zips.js';
-import { Workbench } from './build-shapes.js';
+import { cottage } from '../landmarks/set-on-the-land.js';
+import { closedLandHeight, slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
+import { hashOf } from '../coat/the-grain-of-the-cloth.js';
 import { openGround } from './woods-orchards-and-hedges.js';
+import { Workbench } from './build-shapes.js';
+import { addBlock, addPost } from '../play/solid-things.js';
 
 const ROOFS = ['#a8683a', '#4d7f7c', '#c98a3c', '#5b7a4a', '#8a5a3a'];
 const WALLS = ['#f3e7cd', '#ead6b0', '#e8e6d8'];

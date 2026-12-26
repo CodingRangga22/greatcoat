@@ -1,6 +1,7 @@
 // Left Cuff Orchard: apple trees in rings on low chalk terraces, with ladders left where they were wanted.
-import { TAU, hashOf } from '../coat/smooth-maths.js';
 import { cottage, setOnTheLand } from './set-on-the-land.js';
+import { hashOf } from '../coat/the-grain-of-the-cloth.js';
+import { TAU } from '../coat/smooth-maths.js';
 
 export const plantTheOrchard = () => setOnTheLand('orchard', {}, (b, solid) => {
   const leaves = ['#7f9a4e', '#6f8f46', '#93a855', '#cf8a3a'];

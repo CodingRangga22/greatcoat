@@ -2,10 +2,11 @@
 // distance field. Zips, buttons, roads, shut lanes and routes are drawn from the live state on top.
 import { EDGES, metresInsideTheCoat } from '../coat/the-country-is-a-coat.js';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
-import { ROADS } from '../routes/roads-cut-by-open-zips.js';
 import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
 import { BUTTONS } from '../zips/buttons-bridge-the-gap.js';
 import { openedPaths } from '../notice/noticing-opens-the-map.js';
+import { ROADS } from '../routes/roads-cut-by-open-zips.js';
+import { drawLandmark } from './little-picture-of-each-landmark.js';
 
 const PATTERN_WIDTH = 1100;
 export const PATTERN_SCALE = PATTERN_WIDTH / (EDGES.maxX - EDGES.minX);
@@ -18,7 +19,7 @@ export function printThePattern(paintedCanvas) {
   canvas.height = PATTERN_HEIGHT;
   const b = canvas.getContext('2d');
   b.drawImage(paintedCanvas, 0, 0, PATTERN_WIDTH, PATTERN_HEIGHT);
-  b.fillStyle = 'rgba(244, 233, 206, 0.38)';
+  b.fillStyle = 'rgba(244, 233, 206, 0.2)';
   b.fillRect(0, 0, PATTERN_WIDTH, PATTERN_HEIGHT);
   const image = b.getImageData(0, 0, PATTERN_WIDTH, PATTERN_HEIGHT);
   const px = image.data;
@@ -53,7 +54,7 @@ export function printThePattern(paintedCanvas) {
 
 /** Draws one piece of the pattern. `view` says which world place is at which point, and how big a metre is. */
 export function drawTheMap(b, pattern, state, ways, view) {
-  const { width, height, x, z, scale, bold = 1, names = [], icons = true } = view;
+  const { width, height, x, z, scale, bold = 1, names = [], icons = true, pins = false } = view;
   const at = (wx, wz) => [width / 2 + (wx - x) * scale, height / 2 + (wz - z) * scale];
   b.fillStyle = '#f0e4c8';
   b.fillRect(0, 0, width, height);
@@ -111,32 +112,19 @@ export function drawTheMap(b, pattern, state, ways, view) {
     for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) dot(ox * 2 * bold, oz * 2 * bold, 1.1 * bold, on ? '#f1e8d6' : '#4a3425');
   }
 
-  for (const way of [...ways].sort((p, q) => (p.way === state.chosenWay ? 1 : 0) - (q.way === state.chosenWay ? 1 : 0))) {
-    const walk = [];
+  // The three ways, the chosen one last, so that it lies on top.
+  const inOrder = [...ways].sort((p, q) => (p.way === state.chosenWay ? 1 : 0) - (q.way === state.chosenWay ? 1 : 0));
+  const walks = new Map(inOrder.map((way) => {
     const shift = ((way.number - 2) * 5.2 * bold) / scale;
-    for (const l of way.legs) { walk.push([l.ax + shift, l.az + shift * 0.4]); walk.push([l.bx + shift, l.bz + shift * 0.4]); }
-    line(walk, '#2c211a', (way.way === state.chosenWay ? 7 : 5.4) * bold);
-    line(walk, way.colour, (way.way === state.chosenWay ? 4.6 : 3.2) * bold);
+    return [way, way.legs.flatMap((l) => [[l.ax + shift, l.az + shift * 0.4], [l.bx + shift, l.bz + shift * 0.4]])];
+  }));
+  for (const way of inOrder) {
+    line(walks.get(way), '#2c211a', (way.way === state.chosenWay ? 9.4 : 7.6) * bold);
+    line(walks.get(way), way.colour, (way.way === state.chosenWay ? 6 : 4.6) * bold);
   }
 
-  if (icons) {
-    for (const l of LANDMARKS) {
-      const [px, pz] = at(l.x, l.z);
-      const seen = state.visited.includes(l.id);
-      b.fillStyle = '#2c211a';
-      b.beginPath();
-      b.moveTo(px, pz - 8 * bold);
-      b.lineTo(px + 7 * bold, pz + 5 * bold);
-      b.lineTo(px - 7 * bold, pz + 5 * bold);
-      b.fill();
-      b.fillStyle = seen ? '#2b56b5' : '#fff7e6';
-      b.beginPath();
-      b.moveTo(px, pz - 4.6 * bold);
-      b.lineTo(px + 4 * bold, pz + 3.2 * bold);
-      b.lineTo(px - 4 * bold, pz + 3.2 * bold);
-      b.fill();
-    }
-  }
+  if (icons) for (const l of LANDMARKS) drawLandmark(b, l.id, ...at(l.x, l.z), 21 * bold, state.visited.includes(l.id));
+  if (pins) for (const way of inOrder) stickAPin(b, at(...standsAlone(way, inOrder)), way, 10.5 * bold);
   for (const hole of state.holes) {
     if (hole.sewn) continue;
     const [px, pz] = at(hole.x, hole.z);
@@ -172,6 +160,36 @@ export function drawTheMap(b, pattern, state, ways, view) {
   }
   drawSomeone(b, at(state.cart.x, state.cart.z), null, '#c98f4e', 4.4 * bold);
   drawSomeone(b, at(state.mender.x, state.mender.z), state.mender.facing, '#2b56b5', 7.4 * bold);
+}
+
+/** The place on a way that is furthest from both of the others: that is where its number goes. */
+function standsAlone(way, all) {
+  const steps = (w) => w.legs.flatMap((l) => { const n = Math.max(1, Math.round(Math.hypot(l.bx - l.ax, l.bz - l.az) / 60)); return Array.from({ length: n }, (_, k) => [l.ax + ((l.bx - l.ax) * k) / n, l.az + ((l.bz - l.az) * k) / n]); });
+  const others = all.filter((w) => w !== way).flatMap(steps);
+  let best = { room: -1, place: [way.legs[0].ax, way.legs[0].az] };
+  for (const [x, z] of steps(way)) {
+    if (z > 1050) continue; // the prices lie over the hem
+    const room = Math.min(...others.map(([ox, oz]) => Math.hypot(ox - x, oz - z))) - 0.6 * Math.max(0, 260 - Math.min(...LANDMARKS.map((l) => Math.hypot(l.x - x, l.z - z))));
+    if (room > best.room) best = { room, place: [x, z] };
+  }
+  return best.place;
+}
+
+/** A numbered pin head in the colour of its way. */
+function stickAPin(b, [px, pz], way, r) {
+  b.fillStyle = '#2c211a';
+  b.beginPath();
+  b.arc(px, pz, r + 2.6, 0, 7);
+  b.fill();
+  b.fillStyle = way.colour;
+  b.beginPath();
+  b.arc(px, pz, r, 0, 7);
+  b.fill();
+  b.fillStyle = way.number === 2 ? '#fff7e6' : '#2c211a';
+  b.font = `800 ${r * 1.6}px 'Bricolage'`;
+  b.textAlign = 'center';
+  b.textBaseline = 'middle';
+  b.fillText(String(way.number), px, pz + r * 0.1);
 }
 
 /** A round token, with a nose in the direction that it faces. */

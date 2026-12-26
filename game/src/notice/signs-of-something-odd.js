@@ -1,10 +1,10 @@
 // What the 72 things look like from a road: steam rising, birds going round, a glint, a red thread hanging
 // from nothing, a warm stone in a knitted cosy. Once noticed, a thing settles down.
 import * as THREE from 'three';
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { Workbench } from '../look/build-shapes.js';
-import { air } from '../look/haze-between-planes.js';
 import { THINGS_TO_NOTICE } from './72-things-to-notice.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
+import { air } from '../look/haze-between-planes.js';
+import { Workbench } from '../look/build-shapes.js';
 
 const STEAM_EACH = 7;
 const BIRDS_EACH = 6;

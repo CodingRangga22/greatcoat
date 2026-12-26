@@ -69,23 +69,23 @@ void main() {
   vec3 up = normalize(vec3((ripple - rx) * still * 1.5, 1.0, (ripple - rz) * still * 1.5));
   vec3 way = normalize(cameraPosition - vPlace);
   float glance = pow(clamp(1.0 - dot(up, way), 0.0, 1.0), 4.0);
-  vec3 colour = mix(shallow, deep, smoothstep(2.0, 110.0, offshore));
+  vec3 colour = mix(shallow, deep, smoothstep(6.0, 150.0, offshore));
   colour *= (0.55 + 0.45 * max(dot(up, sunDirection), 0.0)) * mix(vec3(1.0), sunColour, 0.45) * mix(1.0, 0.35, nightAmount);
   vec3 bounced = reflect(-way, up);
-  colour = mix(colour, mix(skyEdge, skyTop, clamp(bounced.y * 1.6, 0.0, 1.0)), 0.12 + 0.6 * glance);
+  colour = mix(colour, mix(skyEdge, skyTop, clamp(bounced.y * 1.6, 0.0, 1.0)), 0.08 + 0.3 * glance);
   colour += sunColour * pow(max(dot(bounced, sunDirection), 0.0), 220.0) * 2.2;
   float lapping = 5.0 + 3.0 * sin(airTime * 0.5 + p.x * 0.02 + p.y * 0.017);
   float foam = smoothstep(lapping + 2.5, lapping, offshore + 5.0 * (noise2(p / 6.0) - 0.5));
   float rollers = smoothstep(0.93, 1.0, sin(offshore * 0.21 + airTime * 0.55 + 2.0 * noise2(p / 40.0))) * smoothstep(75.0, 18.0, offshore) * 0.55 * calm;
   colour = mix(colour, vec3(0.96, 0.95, 0.9) * mix(1.0, 0.45, nightAmount), clamp(max(foam * calm * 0.9, rollers * noise2(p / 14.0)), 0.0, 1.0));
-  gl_FragColor = vec4(throughTheHaze(colour, vFar), 1.0);
+  gl_FragColor = vec4(throughTheHaze(colour, vFar * 0.5), 1.0);
 }`;
 
 export function fillTheSea(sky) {
   const shared = {
     coast: { value: coastTexture() },
     countryEdges: { value: new THREE.Vector4(EDGES.minX, EDGES.minZ, EDGES.maxX, EDGES.maxZ) },
-    shallow: { value: paint('#63b5b0') }, deep: { value: paint('#2f7f92') },
+    shallow: { value: paint('#52e0d0') }, deep: { value: paint('#0f9cc0') },
     skyTop: sky.dome.material.uniforms.skyTop, skyEdge: sky.dome.material.uniforms.skyEdge,
     sunDirection: air.sunDirection, sunColour: air.sunColour, airTime: air.time, nightAmount: air.night,
     hazeColour: air.hazeColour, hazePerMetre: air.hazePerMetre,

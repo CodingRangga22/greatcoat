@@ -1,7 +1,7 @@
 // Pincushion Hill: a plum velvet dome drawn in with cord, stuck with glass-headed pins as tall as steeples.
 import * as THREE from 'three';
-import { TAU } from '../coat/smooth-maths.js';
 import { setOnTheLand } from './set-on-the-land.js';
+import { TAU } from '../coat/smooth-maths.js';
 
 const R = 47;
 const TALL = 32;

@@ -1,10 +1,10 @@
 // The 9 buttons as things: a horn disc 26 m across with rain in its four holes, on a stitched leather
 // strap. Done up, it bridges the Long Zip. Undone, it lies back on the western side, waiting.
 import * as THREE from 'three';
+import { BUTTONS, STRAP } from './buttons-bridge-the-gap.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { settle } from '../coat/smooth-maths.js';
 import { FINISHES, mergeParts, tint } from '../look/build-shapes.js';
-import { BUTTONS, STRAP } from './buttons-bridge-the-gap.js';
 
 /** Lays a flat shape over the land beside a button. The shape's x runs across the zip and its z along it. */
 function layOverTheLand(geometry, b, shift) {

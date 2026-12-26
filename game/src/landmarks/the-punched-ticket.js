@@ -1,8 +1,8 @@
 // The Ticket: a railway ticket 92 m long, stuck in the ground on its edge and punched twice. The wind
 // whistles through the holes, low note first.
 import * as THREE from 'three';
-import { BOLD, SERIF, paintedSurface, writeLines } from '../look/painted-signs.js';
 import { setOnTheLand } from './set-on-the-land.js';
+import { BOLD, SERIF, paintedSurface, writeLines } from '../look/painted-signs.js';
 
 const WIDE = 92;
 const TALL = 46;

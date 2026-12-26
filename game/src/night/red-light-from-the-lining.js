@@ -1,11 +1,11 @@
 // Night in an open zip: the satin gives back a red glow from below, snow drifts in over the lips, and when he
 // has turned over the mist lies in the bottom.
 import * as THREE from 'three';
+import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
+import { GORGE } from '../zips/unzip-the-land-to-get-through.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { settle } from '../coat/smooth-maths.js';
 import { air } from '../look/haze-between-planes.js';
-import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
-import { GORGE } from '../zips/unzip-the-land-to-get-through.js';
 
 const FLAKES = 520;
 const MIST = 26;
