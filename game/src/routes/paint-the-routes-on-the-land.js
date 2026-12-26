@@ -8,7 +8,7 @@ import { metresInsideTheCoat } from '../coat/the-country-is-a-coat.js';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { HEAD } from '../landmarks/sleeping-face-on-the-horizon.js';
 import { settle } from '../coat/smooth-maths.js';
-import { CHOSEN, FlagOnAPin } from './flag-with-time-and-price.js';
+import { FlagOnAPin, LARGER, SUNK, clothIn } from './flag-with-time-and-price.js';
 
 const LANE_APART = 3.6;
 const BESIDE_THE_TAPE = 6.7;
@@ -23,20 +23,44 @@ const FANNED = 36;
 const STEEPEST = 4;
 const spot = new THREE.Vector3();
 /** Flags stand between these distances along their way, and at least so far from the other ways. */
-const FLAG = { nearest: 9, furthest: 150, apart: 1.2 };
+const FLAG = { nearest: 6, furthest: 150, apart: 1.2 };
 /** Points of clear air between one flag and the next, and how far apart, across half the picture, is far enough. */
 const ROOM = 34;
 const WIDEST_USE = 0.6;
 /** How much of the height of the picture a flag takes, pin and all, where 2 is the whole of it. */
 const FLAG_AND_PIN = 0.24;
+/** Points of clear air that large flags need before they grow, and those they may shrink to before they give way: a
+ *  little more than makes a flag ask for a longer pin. */
+const ROOM_TO_GROW = 16;
+const ROOM_TO_STAY = 6;
+/** Seconds that they wait after giving way before they grow again, so that they never flutter. */
+const REST = 1;
+/** After this many tries the best set so far will do, so that nobody has to wait for a flag. */
+const MOST_TRIES = 12000;
 /** Seen from further off than this, all three would stand on one spot. */
 const TOO_FAR = 420;
 
 /** How wide and how high a Pull stands, handle and all, in metres. */
 const PULL = { halfWidth: 9, tall: 22 };
 
+/** The strips that his face is cut into; how wide, how far down and how far up it goes, in his own size; how many
+ *  looks are taken at each strip; and how far it bulges. */
+const FACE = { strips: 12, halfWidth: 1.12, down: 0.4, up: 0.5, looks: 12, front: 0.5 };
+/** How wide and tall Dorrie stands, and the Reel under her, in metres. */
+const HER = { halfWidth: 0.9, tall: 2.1, inTheReel: 3.45 };
+/** Longer pins to try, in points, and metres to either side of a Pull's foot, where a flag would hide what it leads to. */
+const LIFTS = [0, 45, 60, 75, 90, 105, 120, 135];
+/** Anywhere else a pin may be pushed a little further into the ground, to bring the cloth down below his chin. */
+const PUSHED_IN = [0, -2, -4, -6, -8];
+const BESIDE_THE_FOOT = [0, 1.5, 3, 5, 7, 9, -1.5, -3, -5, -7];
+/** The room that the name of the place you are bound for needs over its roof, in points: half its width, and its height. */
+const ITS_NAME = { halfWidth: 100, tall: 62 };
+
 /** The tab that stands up from the middle of a Pull, by which anybody knows it for one. */
 const handleOf = ({ left, right, top, bottom }) => ({ left: left + (right - left) * 0.32, right: right - (right - left) * 0.32, top, bottom: top + (bottom - top) * 0.57 });
+
+/** Do two parts of the screen come nearer to one another than this? */
+const meet = (a, b, room) => a.left < b.right + room && b.left < a.right + room && a.top < b.bottom + room && b.top < a.bottom + room;
 
 /** Every order in which three ways can lie side by side, from left to right. */
 const ORDERS = [[-1, 0, 1], [-1, 1, 0], [0, -1, 1], [0, 1, -1], [1, -1, 0], [1, 0, -1]];
@@ -196,6 +220,12 @@ export class RoutesPaintedOnTheLand {
     /** True while all three flags can be seen, so that nothing else need say what they say. */
     this.allInView = false;
     this.sinceLooked = 9;
+    /** How much larger than usual the flags are drawn just now. */
+    this.scale = 1;
+    this.rest = 0;
+    this.face = [];
+    this.strip = 0;
+    this.mender = null;
     scene.add(this.group);
   }
 
@@ -216,10 +246,10 @@ export class RoutesPaintedOnTheLand {
       }
       one.mesh.geometry.dispose();
       one.mesh.geometry = layChalk(walks[n], coat);
-      one.flag.size = way.way === chosenWay ? CHOSEN : 1;
+      one.flag.chosen = way.way === chosenWay;
       one.flag.write(way);
     });
-    this.plantTheFlags(ways, walks, lens);
+    this.plantTheFlags(ways, walks, lens, from);
     for (const [name, one] of this.painted) {
       one.live = ways.some((w) => w.way === name);
       one.mesh.visible = one.live;
@@ -247,19 +277,85 @@ export class RoutesPaintedOnTheLand {
     return { left: across - halfWidth * metre, right: across + halfWidth * metre, top: foot - tall * metre, bottom: foot };
   }
 
-  /** Of all the places where each way stands clear, the three that lie furthest apart on the screen. */
-  plantTheFlags(ways, walks, lens) {
+  /** Cuts his face into upright strips, and finds how much of each the hills and trees before it leave to be seen. */
+  lookAtHisFace(eye) {
+    this.face = Array.from({ length: FACE.strips }, (_, which) => this.lookAtOneStrip(eye, which));
+  }
+
+  /** What can be seen of one strip, or null if that is nothing. */
+  lookAtOneStrip(eye, which) {
+    const wide = (HEAD.scale * FACE.halfWidth * 2) / FACE.strips;
+    const x = HEAD.x + (which + 0.5 - FACE.strips / 2) * wide;
+    const z = HEAD.z + HEAD.scale * FACE.front * Math.sqrt(Math.max(0, 1 - ((x - HEAD.x) / HEAD.scale) ** 2));
+    const heights = Array.from({ length: FACE.looks }, (__, k) => HEAD.y + HEAD.scale * (-FACE.down + (k * (FACE.down + FACE.up)) / (FACE.looks - 1)));
+    const seen = heights.map((y) => nothingInTheWay(this.coat, eye, x, y, z));
+    // What shows for a moment between two leaves is not yet his face.
+    const k = seen.findIndex((yes, i) => yes && (seen[i + 1] ?? true));
+    if (k < 0) return null;
+    // Between the last look that met something and the first that did not, three more find where he begins.
+    let [low, y] = [heights[k - 1] ?? heights[0], heights[k]];
+    for (let n = 0; n < 3; n += 1) { const middle = (low + y) / 2; if (nothingInTheWay(this.coat, eye, x, middle, z)) y = middle; else low = middle; }
+    return { left: x - wide / 2, right: x + wide / 2, z, y };
+  }
+
+  /** The parts of the screen that belong to his face and the sky over it, in points of an 800-point-high picture. */
+  hisFace(lens) {
+    if (spot.set(HEAD.x, HEAD.y, HEAD.z).project(lens).z >= 1) return [];
+    const half = 400 * lens.aspect;
+    return this.face.filter(Boolean).map(({ left, right, y, z }) => {
+      const from = spot.set(left, y, z).project(lens).x * half;
+      const to = spot.set(right, y, z).project(lens).x * half;
+      return { left: from, right: to, top: -400, bottom: spot.y * -400 };
+    }).filter((strip) => strip.right > strip.left);
+  }
+
+  /** The part of the screen that Dorrie takes, and the Reel with her when she drives it, in the same points. */
+  herself(lens, { x, y, z, mode }) {
+    const away = Math.hypot(x - lens.position.x, z - lens.position.z);
+    const metre = 400 / Math.tan((lens.fov * Math.PI) / 360) / Math.max(1, away);
+    spot.set(x, y, z).project(lens);
+    if (spot.z > 1) return null;
+    const [across, foot] = [spot.x * 400 * lens.aspect, spot.y * -400];
+    return { left: across - HER.halfWidth * metre, right: across + HER.halfWidth * metre, top: foot - (mode === 'cart' ? HER.inTheReel : HER.tall) * metre, bottom: foot };
+  }
+
+  /** Looks for places where the large flags stand clear of each other and of his face, and if there are none, or if
+   *  more of them could be seen at the usual size, for the best places for flags of that size. */
+  plantTheFlags(ways, walks, lens, from) {
     lens.updateMatrixWorld(true);
-    // Nobody wants a flag up his nose, or in his moustache: keep them to either side of his face, or below it.
-    const face = new THREE.Vector3(HEAD.x, HEAD.y, HEAD.z).project(lens);
-    const cheek = face.z < 1 ? (HEAD.scale * 1.05) / (Math.hypot(HEAD.x - lens.position.x, HEAD.z - lens.position.z) * Math.tan((lens.fov * Math.PI) / 360) * lens.aspect) : 0;
-    const chin = face.y - cheek * lens.aspect * 0.34;
-    // Nor may a flag stand in front of the place that it leads to.
-    const end = ways[0]?.legs.at(-1);
-    const goal = end ? new THREE.Vector3(end.bx, groundHeight(this.coat, end.bx, end.bz) + 12, end.bz).project(lens) : null;
-    const pulls = this.pullsOnTheScreen(lens);
-    const sights = LANDMARKS.map((l) => this.onTheScreen(lens, l.x, l.z, l.tall * 0.4, l.tall, 80, 800)).filter(Boolean);
-    const choices = walks.map((walk, n) => {
+    this.lookAtHisFace(lens.position);
+    this.mender = from;
+    this.looks = new Map();
+    this.spots = this.spotsAlong(walks, lens);
+    const inSight = (places) => places?.filter((p) => p.seen).length ?? -1;
+    let best = this.placesFor(ways, walks, lens, LARGER);
+    if (inSight(best) < ways.length) {
+      const usual = this.placesFor(ways, walks, lens, 1);
+      if (inSight(usual) > inSight(best)) best = usual;
+    }
+    ways.forEach((way, n) => { this.painted.get(way.way).place = best?.[n] ?? null; });
+  }
+
+  /** Can this much over a place be seen? It is asked again for every pin and both sizes, but only looked at once. */
+  canBeSeen(eye, { x, y, z }, look) {
+    const which = `${x} ${z} ${look.toFixed(1)}`;
+    if (!this.looks.has(which)) this.looks.set(which, nothingInTheWay(this.coat, eye, x, y + look, z));
+    return this.looks.get(which);
+  }
+
+  /** The foot of a Pull, a step or two to either side of it, and all of those again on longer pins. */
+  besideTheFoot(foot, lens) {
+    const [rx, , rz] = lens.matrixWorld.elements;
+    return BESIDE_THE_FOOT.flatMap((beside) => {
+      const [x, z] = [foot.x + rx * beside, foot.z + rz * beside];
+      const y = beside ? groundHeight(this.coat, x, z) : foot.y;
+      return Math.abs(y - foot.y) > 2 ? [] : LIFTS.map((lift) => ({ ...foot, x, y, z, beside, lift }));
+    });
+  }
+
+  /** Where along each way a flag could stand at all, whatever its size. */
+  spotsAlong(walks, lens) {
+    return walks.map((walk, n) => {
       const others = walks.filter((_, k) => k !== n).map((w) => w.filter((q) => q.gone < FLAG.furthest * 1.6));
       // Every two metres of it, since three flags side by side are a close fit.
       const places = walk.flatMap((p, k) => (k ? [halfWay(walk[k - 1], p), p] : [p]));
@@ -267,33 +363,64 @@ export class RoutesPaintedOnTheLand {
       // A way through is a way up on to a Pull: its flag stands at the foot of that, or a little short of it, and
       // may fly either way, so that the Pull itself stays in plain sight.
       const foot = walk.find((p) => p.foot && p.gone > FLAG.nearest && p.gone < FLAG.furthest);
-      const list = foot ? [foot, ...clear.filter((p) => !p.riding && p.gone < foot.gone && foot.gone - p.gone < 72)] : clear.length ? clear : [walk[Math.min(walk.length - 1, 14)]].filter(Boolean);
-      return list.flatMap((p) => [1, -1].map((flies) => {
-        spot.set(p.x, p.y, p.z).project(lens);
+      const list = foot ? [...this.besideTheFoot(foot, lens), ...clear.filter((p) => !p.riding && p.gone < foot.gone && foot.gone - p.gone < 72)] : clear.length ? clear : [walk[Math.min(walk.length - 1, 14)]].filter(Boolean);
+      return { foot, list };
+    });
+  }
+
+  /** Of all the places where each way stands clear, the three that lie furthest apart on the screen. Large flags
+   *  get none at all unless every one that is in sight can be read. */
+  placesFor(ways, walks, lens, scale) {
+    // Nor may a flag stand in front of the place that it leads to.
+    const end = ways[0]?.legs.at(-1);
+    const goal = end ? new THREE.Vector3(end.bx, groundHeight(this.coat, end.bx, end.bz) + 12, end.bz).project(lens) : null;
+    // The name of that place hangs over its roof, so a flag keeps out of there too.
+    const bound = end && LANDMARKS.find((l) => Math.hypot(end.bx - l.stop[0], end.bz - l.stop[1]) < 30);
+    const roof = bound && this.onTheScreen(lens, bound.x, bound.z, bound.tall * 0.4, bound.tall, 80, 1900);
+    const named = roof && { left: (roof.left + roof.right) / 2 - ITS_NAME.halfWidth, right: (roof.left + roof.right) / 2 + ITS_NAME.halfWidth, top: roof.top - ITS_NAME.tall, bottom: roof.bottom };
+    const herself = this.herself(lens, this.mender);
+    const pulls = this.pullsOnTheScreen(lens);
+    const sights = LANDMARKS.map((l) => this.onTheScreen(lens, l.x, l.z, l.tall * 0.4, l.tall, 80, 800)).filter(Boolean);
+    const choices = walks.map((walk, n) => {
+      const { foot, list } = this.spots[n];
+      const onTheirPins = list.flatMap((p, spotNumber) => (p.lift === undefined ? PUSHED_IN.map((lift) => ({ ...p, lift, spotNumber })) : [p]));
+      return onTheirPins.flatMap((p) => [1, -1].map((flies) => {
+        spot.set(p.x, p.y - SUNK, p.z).project(lens);
         const seen = spot.z < 1 && Math.abs(spot.x) < 0.84 && Math.abs(spot.y) < 0.9;
-        return { ...p, flies, short: foot ? foot.gone - p.gone : 0, across: spot.z < 1 ? spot.x : 9, up: spot.y, overTheGoal: Boolean(goal) && goal.z < 1 && Math.abs(spot.x + 0.13 * flies - goal.x) < 0.2 && goal.y > spot.y && goal.y < spot.y + FLAG_AND_PIN + 0.05, seen: seen && nothingInTheWay(this.coat, lens.position, p.x, p.y + 4, p.z) };
+        // On a long pin it is the cloth that has to be seen, high over whatever its foot stands behind.
+        const look = p.lift > 0 ? (this.painted.get(ways[n].way).flag.pinFor(p) * scale * Math.hypot(p.x - lens.position.x, p.z - lens.position.z) * Math.tan((lens.fov * Math.PI) / 360)) / 400 : 4;
+        return { ...p, flies, look, short: foot ? foot.gone - p.gone : 0, across: spot.z < 1 ? spot.x : 9, up: spot.y, overTheGoal: Boolean(goal) && goal.z < 1 && Math.abs(spot.x + 0.13 * scale * flies - goal.x) < 0.2 * scale && goal.y > spot.y && goal.y < spot.y + FLAG_AND_PIN * scale + 0.05, seen: seen && this.canBeSeen(lens.position, p, look) };
       }));
     });
-    const his = { left: (face.x - cheek) * 400 * lens.aspect, right: (face.x + cheek) * 400 * lens.aspect, top: -400, bottom: chin * -400 };
+    // Nobody wants a flag up his nose, or in his moustache: keep them to either side of his face, or below it.
+    const his = this.hisFace(lens);
+    const shares = (c, n) => (herself && meet(c.cloth, herself, 0) ? 30 : 0) + (his.some((strip) => meet(clothIn(c.cloth, flags[n].sizeAt(scale)), strip, 0)) ? 30 : 0);
     let best = null;
     const flags = ways.map((w) => this.painted.get(w.way).flag);
     /** The part of the screen that the cloth of a flag would take, in points of an 800-point-high picture. */
     const clothOf = (a, n) => {
-      const { size } = flags[n];
+      const size = flags[n].sizeAt(scale);
       const pin = a.across * 400 * lens.aspect;
-      const top = a.up * -400 - flags[n].tall * size;
+      const top = a.up * -400 - (flags[n].cloth + flags[n].pinFor(a) + 12) * size;
       const wide = flags[n].wide * size;
       const left = a.flies > 0 ? pin - 7 * size : pin + 7 * size - wide;
-      return { left, right: left + wide, top, bottom: top + flags[n].cloth * size + 8 };
+      return { left, right: left + wide, top, bottom: top + (flags[n].cloth + 9) * size };
     };
-    const meet = (a, b, room) => a.left < b.right + room && b.left < a.right + room && a.top < b.bottom + room && b.top < a.bottom + room;
-    choices.forEach((list, n) => { for (const c of list) { c.cloth = clothOf(c, n); c.onHisFace = cheek > 0 && meet(c.cloth, his, 0); c.hidesAPull = pulls.some((p) => meet(c.cloth, p, 4)); c.hidesAHandle = pulls.some((p) => meet(c.cloth, handleOf(p), 1)); c.hidesALandmark = sights.some((p) => meet(c.cloth, { ...p, bottom: p.top + (p.bottom - p.top) * 0.8 }, 0)); } });
+    choices.forEach((list, n) => { for (const c of list) { c.cloth = clothOf(c, n); c.onSomebody = shares(c, n); c.hidesTheName = Boolean(named) && meet(c.cloth, named, 2); c.hidesAPull = pulls.some((p) => meet(c.cloth, p, 4)); c.hidesAHandle = pulls.some((p) => meet(c.cloth, handleOf(p), 1)); c.crossesAHandle = c.lift > 0 && pulls.some((p) => Math.abs(c.across * 400 * lens.aspect - (p.left + p.right) / 2) < (handleOf(p).right - handleOf(p).left) / 2 + 6); c.hidesALandmark = sights.some((p) => meet(c.cloth, { ...p, bottom: p.top + (p.bottom - p.top) * 0.8 }, 0)); } });
     for (const list of choices) {
-      for (const c of list) c.worth = (c.seen ? 10 : 0) - c.gone * 0.012 - (c.onHisFace ? 30 : 0) - (c.overTheGoal && !c.foot ? 9 : 0) - (c.hidesAPull ? 6 : 0) - (c.hidesAHandle ? 24 : 0) - (c.hidesALandmark ? 10 : 0) - c.short * 0.05 - (c.flies < 0 ? 0.4 : 0);
+      for (const c of list) c.worth = (c.seen ? 10 : 0) - c.gone * 0.012 - c.onSomebody - (c.hidesTheName ? 12 : 0) - (c.lift > 0 ? 3 : 0) - Math.abs(c.lift) * 0.01 - Math.abs(c.beside ?? 0) * 0.2 - (c.overTheGoal && !c.foot ? 9 : 0) - (c.hidesAPull ? 6 : 0) - (c.hidesAHandle ? 24 : 0) - (c.crossesAHandle ? 5 : 0) - (c.hidesALandmark ? 10 : 0) - c.short * 0.05 - (c.flies < 0 ? 0.4 : 0);
       list.sort((a, b) => b.worth - a.worth);
     }
+    // On each spot only the best length of pin goes any further: every length of every flag against every other would
+    // be a hundred times as many sets to try, and the game would stand still while it tried them.
+    choices.forEach((list, n) => {
+      const taken = new Set();
+      choices[n] = list.filter((c) => { const spotAndSide = `${c.spotNumber ?? `beside ${c.beside}`} ${c.flies}`; return !taken.has(spotAndSide) && taken.add(spotAndSide); });
+    });
     const chosen = [];
-    /** Tries every set of places, and gives up on one as soon as it cannot beat the best so far. */
+    let tries = 0;
+    /** Tries one set of places after another, the most promising first, and gives up on one as soon as it cannot
+     *  beat the best so far. */
     const pick = (worth, closest) => {
       const n = chosen.length;
       if (n === choices.length) {
@@ -302,6 +429,9 @@ export class RoutesPaintedOnTheLand {
         return;
       }
       for (const c of choices[n]) {
+        if (best && (tries += 1) > MOST_TRIES) return;
+        // They stand in order of worth, so once one of them could not win even alone, nor could any after it.
+        if (best && worth + c.worth + closest * 20 + mostToCome[n + 1] <= best.score) break;
         let next = worth + c.worth;
         let gap = closest;
         for (const o of chosen) {
@@ -316,7 +446,36 @@ export class RoutesPaintedOnTheLand {
     };
     const mostToCome = choices.map((_, n) => choices.slice(n).reduce((sum, list) => sum + (list[0]?.worth ?? 0), 0)).concat(0);
     if (choices.length) pick(0, WIDEST_USE);
-    ways.forEach((way, n) => { this.painted.get(way.way).place = best?.chosen[n] ?? null; });
+    const { chosen: places = [] } = best ?? {};
+    const inTheWay = places.filter((p) => p.seen).some((a, n, seen) => a.onSomebody || seen.slice(n + 1).some((b) => meet(a.cloth, b.cloth, ROOM_TO_GROW)));
+    return scale > 1 && (inTheWay || !places.length) ? null : places;
+  }
+
+  /** The large flags are for when there is room for them. They grow gently, and give way before they touch. */
+  growOrGiveWay(standing, camera, dt) {
+    if (!standing.length) { this.scale = 1; return; }
+    const point = innerHeight / 800;
+    const onThePage = (b) => ({ left: innerWidth / 2 + b.left * point, right: innerWidth / 2 + b.right * point, top: innerHeight / 2 + b.top * point, bottom: innerHeight / 2 + b.bottom * point });
+    const his = this.hisFace(camera).map(onThePage);
+    const she = this.herself(camera, this.mender);
+    const hers = she && onThePage(she);
+    const whole = (b) => b.left > 0 && b.right < innerWidth && b.top > 0 && b.bottom < innerHeight;
+    const inView = (b) => b && b.right > 0 && b.left < innerWidth && b.bottom > 0 && b.top < innerHeight;
+    // A flag that is leaving the picture anyway holds nobody back; one that would fit at the usual size must still fit.
+    const usual = new Map(standing.map(({ flag, place }) => [flag, flag.boxAt(place, camera, 1)]));
+    const clearAt = (scale, room) => {
+      const boxes = standing.map(({ flag, place }) => ({ was: usual.get(flag), now: flag.boxAt(place, camera, scale) })).filter(({ now }) => inView(now));
+      return boxes.every(({ was, now }, n) => (whole(now) || !whole(was)) && !his.some((b) => meet(now.cloth, b, 0)) && !(hers && meet(now.cloth, hers, 0) && !meet(was.cloth, hers, 0)) && boxes.slice(n + 1).every((o) => !meet(now, o.now, room * point)));
+    };
+    const grown = this.scale > 1;
+    this.rest = Math.max(0, this.rest - dt);
+    const larger = clearAt(LARGER, grown ? ROOM_TO_STAY : ROOM_TO_GROW) && (grown || !this.rest);
+    let scale = settle(this.scale, larger ? LARGER : 1, 6, dt);
+    if (Math.abs(scale - LARGER) < 0.004) scale = LARGER;
+    if (scale < 1.004 || !clearAt(scale, ROOM_TO_STAY)) scale = 1;
+    if (grown && scale === 1) this.rest = REST;
+    this.scale = scale;
+    for (const { flag } of standing) flag.scale = scale;
   }
 
   /** The chosen way stands out; flags keep their size as you come and go, and never hide one another. */
@@ -328,14 +487,21 @@ export class RoutesPaintedOnTheLand {
       const chosen = name === chosenWay;
       one.mesh.material.opacity = settle(one.mesh.material.opacity, chosen ? 1 : 0.86, 5, dt);
       one.flag.sprite.visible = Boolean(one.place) && camera.position.distanceTo(spot.set(one.place.x, one.place.y, one.place.z)) < TOO_FAR;
-      if (one.flag.sprite.visible) { one.flag.stand(one.place, camera, chosen); flags.push(one); }
+      one.flag.chosen = chosen;
+      if (one.flag.sprite.visible) flags.push(one);
     }
-    flags.sort((a, b) => b.place.gone - a.place.gone);
-    flags.forEach((one, n) => one.flag.raiseAbove(flags.slice(0, n).map((f) => f.flag), camera));
     this.sinceLooked += dt;
-    if (this.sinceLooked > 0.3 || dt === 1) {
+    const lookAgain = this.sinceLooked > 0.3 || dt === 1;
+    // One strip of his face in each frame, and all of them for a picture that stands still.
+    if (flags.length && dt === 1) this.lookAtHisFace(camera.position);
+    else if (flags.length) { this.strip = (this.strip + 1) % FACE.strips; this.face[this.strip] = this.lookAtOneStrip(camera.position, this.strip); }
+    this.growOrGiveWay(flags, camera, dt);
+    for (const { flag, place } of flags) flag.stand(place, camera, flag.chosen);
+    flags.sort((a, b) => b.place.gone - a.place.gone);
+    flags.forEach((one, n) => one.flag.raiseAbove(flags.slice(0, n).map((f) => f.flag), camera, one.place));
+    if (lookAgain) {
       this.sinceLooked = 0;
-      for (const { flag, place } of flags) flag.clear = nothingInTheWay(this.coat, camera.position, place.x, place.y + 4, place.z);
+      for (const { flag, place } of flags) flag.clear = nothingInTheWay(this.coat, camera.position, place.x, place.y + (place.look ?? 4), place.z);
     }
     this.flags = flags.map((f) => f.flag);
     this.allInView = !hidden && flags.length > 1 && flags.length === [...this.painted.values()].filter((o) => o.live).length && this.flags.every((f) => f.clear && f.onScreen);

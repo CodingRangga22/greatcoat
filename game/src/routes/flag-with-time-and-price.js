@@ -18,9 +18,17 @@ export function inTwoLines(words) {
   const cuts = all.slice(1).map((_, n) => [all.slice(0, n + 1).join(' '), all.slice(n + 1).join(' ')]);
   return cuts.sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length))[0] ?? [words];
 }
+/** Metres of the pin that are in the ground. */
+export const SUNK = 0.1;
+/** How far down from the glass head of the pin the cloth begins. */
+const CLOTH_AT = 10;
+/** The cloth alone, out of a box that has the head of its pin in it. */
+export const clothIn = (box, size) => ({ ...box, top: box.top + CLOTH_AT * size });
 const SHARP = 2;
 /** How much larger the flag of the way that you have chosen is. */
 export const CHOSEN = 1.1;
+/** How much larger all three are drawn while there is room for them, so that they can be read from across a room. */
+export const LARGER = 1.35;
 const spot = new THREE.Vector3();
 
 export class FlagOnAPin {
@@ -45,6 +53,8 @@ export class FlagOnAPin {
     this.words = '';
     this.box = { left: 0, right: 0, top: 0, bottom: 0 };
     this.size = 1;
+    /** Between 1 and LARGER, the same for all three. */
+    this.scale = 1;
     this.onScreen = false;
     this.clear = false;
   }
@@ -125,19 +135,41 @@ export class FlagOnAPin {
     this.map.needsUpdate = true;
   }
 
+  /** The part of the screen that it would take at another scale, on the pin that it was planted with. */
+  boxAt(place, camera, scale) {
+    const size = this.sizeAt(scale);
+    const point = innerHeight / 800;
+    spot.set(place.x, place.y - SUNK, place.z).project(camera);
+    if (spot.z > 1) return null;
+    const pinAt = place.flies > 0 ? 7 : this.wide - 7;
+    const left = (spot.x * 0.5 + 0.5) * innerWidth - pinAt * point * size;
+    const top = (0.5 - spot.y * 0.5) * innerHeight - (this.cloth + this.pinFor(place) + 12) * point * size;
+    const box = { left, right: left + this.wide * point * size, top, bottom: top + (this.cloth + 9) * point * size };
+    return { ...box, cloth: clothIn(box, point * size) };
+  }
+
+  /** Some places ask for a longer pin, so that the cloth flies over what stands behind it. */
+  pinFor(place) { return FLAG.pin + (place.lift ?? 0); }
+
+  sizeAt(scale) { return (this.chosen ? CHOSEN : 1) * scale; }
+
   /** Plants it, at the size that keeps it readable, and works out which part of the screen it takes. */
   stand(place, camera, chosen) {
-    if (place.flies && place.flies !== this.flies) { this.flies = place.flies; this.draw(); }
+    if (place.flies !== this.flies) { this.flies = place.flies; this.draw(); }
     const pinAt = this.flies > 0 ? 7 : this.wide - 7;
-    this.sprite.position.set(place.x, place.y - 0.1, place.z);
+    this.sprite.position.set(place.x, place.y - SUNK, place.z);
     this.sprite.center.set(pinAt / this.wide, 0);
     spot.copy(this.sprite.position).applyMatrix4(camera.matrixWorldInverse);
     const metresPerPoint = (Math.max(1, -spot.z) * Math.tan((camera.fov * Math.PI) / 360) * 2) / 800;
-    this.size = chosen ? CHOSEN : 1;
+    this.chosen = chosen;
+    this.size = this.sizeAt(this.scale);
     this.sprite.scale.set(this.wide * metresPerPoint * this.size, this.tall * metresPerPoint * this.size, 1);
     const ahead = spot.z < -1;
     spot.copy(this.sprite.position).project(camera);
     const point = innerHeight / 800;
+    // Behind her back it takes up no part of the screen.
+    this.behind = !ahead;
+    if (this.behind) { this.box = { left: -1, right: -1, top: -1, bottom: -1 }; this.onScreen = false; return; }
     const left = (spot.x * 0.5 + 0.5) * innerWidth - pinAt * point * this.size;
     const foot = (0.5 - spot.y * 0.5) * innerHeight;
     const top = foot - this.tall * point * this.size;
@@ -146,8 +178,9 @@ export class FlagOnAPin {
   }
 
   /** A longer pin, when another flag would stand in front of this one. */
-  raiseAbove(others, camera) {
-    let pin = FLAG.pin;
+  raiseAbove(others, camera, place) {
+    if (this.behind) return;
+    let pin = this.pinFor(place);
     const point = (innerHeight / 800) * this.size;
     const foot = this.box.top + this.tall * point;
     for (let n = 0; n < 3; n += 1) {
@@ -157,9 +190,9 @@ export class FlagOnAPin {
       if (!met) break;
       pin = Math.ceil((foot - met.box.top) / point) + 6;
     }
-    if (Math.abs(pin - this.pin) < 4) return;
+    if (pin === this.pin || (pin !== this.pinFor(place) && Math.abs(pin - this.pin) < 4)) return;
     this.pin = pin;
     this.draw();
-    this.stand(this.sprite.position.clone(), camera, this.size > 1.05);
+    this.stand(place, camera, this.chosen);
   }
 }

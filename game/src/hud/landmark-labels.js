@@ -16,6 +16,8 @@ const TOO_NEAR = 70;
 const TOO_FAR = 1900;
 /** Metres of height for every metre away: less than this and there is nothing there to put a name to. */
 const SMALLEST = 0.02;
+/** How far ahead a landmark must be, for every metre away, before it can be on the screen. */
+const BESIDE_THE_EYE = 0.1;
 const spot = new THREE.Vector3();
 const chest = new THREE.Vector3();
 
@@ -55,6 +57,8 @@ export class LandmarkLabels {
   /** Roughly the part of the screen that a landmark takes up. */
   standsAt({ l, foot, y }, eye, camera) {
     const away = Math.hypot(l.x - eye.x, l.z - eye.z);
+    // Something level with the eye, off to one side, is on no part of the screen, though the sums would say all of it.
+    if (spot.set(l.x, y, l.z).applyMatrix4(camera.matrixWorldInverse).z > away * -BESIDE_THE_EYE) return { left: 0, right: -1, top: 0, bottom: -1, away };
     const at = (up) => (0.5 - spot.set(l.x, up, l.z).project(camera).y * 0.5) * innerHeight;
     const [top, bottom] = [at(y), at(foot)];
     const x = (spot.x * 0.5 + 0.5) * innerWidth;

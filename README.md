@@ -101,6 +101,7 @@ node tools/count-content.mjs     counts the content from its data
 node tools/prove-crossings.mjs   proves 1,380 crossings in five states of the coat
 node tools/sew-check.mjs         sews all twelve zips both ways, sleeps, saves and loads; answers the night with a 3
 node tools/play-check.mjs        plays it with real keys and a real mouse
+node tools/flag-check.mjs        drives and walks for two minutes, and checks that the large flags never touch each other or his face
 node tools/week-check.mjs        finishes every errand, sits out cold nights, reaches every ending
 node tools/play-the-endings.mjs  earns each of the three endings from a cleared save, at two window sizes
 node tools/try-to-break-it.mjs   crosses every zip, shuts zips on the cart, goes to sea, presses keys at random

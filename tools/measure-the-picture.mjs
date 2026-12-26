@@ -94,12 +94,23 @@ export const seenInThePage = (which) => `(async () => {
     }
     return { n, left, right, top, bottom };
   };
+  // Dust is thin enough to see through, but it would change the colour that is being counted.
+  const { mesh: dust } = game.world.dust;
+  const dusty = dust.visible;
+  dust.visible = false;
   const seen = count();
+  // The flags that the three ways carry are no part of the hills and trees: how much do they alone hide?
+  const { group: flags } = game.world.routes;
+  const flying = flags.visible;
+  flags.visible = false;
+  const behindFlags = count().n - seen.n;
+  flags.visible = flying;
   Object.assign(plain, { depthTest: false, transparent: true, needsUpdate: true });
   before.forEach((_, o) => { o.renderOrder = 1e6; });
   const whole = count();
   before.forEach(([material, order, colours], o) => { o.material = material; o.renderOrder = order; o.instanceColor = colours; });
+  dust.visible = dusty;
   renderer.setRenderTarget(null);
   sheet.dispose();
-  return { share: +((100 * seen.n) / Math.max(1, whole.n)).toFixed(1), tall: +(((whole.bottom - whole.top) / H) * 100).toFixed(1), seen, whole };
+  return { share: +((100 * seen.n) / Math.max(1, whole.n)).toFixed(1), tall: +(((whole.bottom - whole.top) / H) * 100).toFixed(1), seen, whole, behindFlags };
 })()`;

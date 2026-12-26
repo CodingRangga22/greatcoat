@@ -9,7 +9,6 @@ import { errandInHand, takeErrand } from '../errands/doing-an-errand.js';
 import { NO_WISH } from '../play/keys-and-mouse.js';
 import { doTheDeed, sewIt } from '../play/doing-the-deed.js';
 import { zipToSew } from '../play/what-is-in-reach.js';
-import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { air } from '../look/haze-between-planes.js';
 import { standingHeight } from '../play/solid-things.js';
 
@@ -68,8 +67,8 @@ function noticeSomething(game, what) {
   return game.state.noticed.includes(thing.id);
 }
 
-/** Behind her and a little to the right, so that the road, the fields and the red gorge share the frame. */
-const COVER_TRIPOD = ({ cart }) => ({ at: [cart.x + 3.6, closedLandHeight(cart.x, cart.z) + 7.5, cart.z + 17], to: [cart.x + 120, -100, -1960], fov: 61.5 });
+/** Close behind her, so that she, the Reel and what the flags say can all be read when the picture is 300 points wide. */
+const COVER_TRIPOD = ({ cart }, reel) => ({ at: [cart.x - 1.5, reel.y + 4.6, cart.z + 9.5], to: [cart.x + 150, -40, -1960], fov: 62 });
 
 const MAP_TRIPOD = (m) => ({ at: [m.x + 1.1, m.y + 2.3, m.z + 4.3], to: [m.x - 7.4, m.y + 1.6, m.z - 36], fov: 54 });
 /** Just far enough out to sea for the coat to fill the frame from cuff to cuff, with Dorrie and the whole of her
@@ -115,7 +114,7 @@ const MOMENTS = {
     state.breathClock = 22;
     clearTheNews(game);
     game.taughtAll = true;
-    game.camera.tripod = COVER_TRIPOD(state);
+    game.camera.tripod = COVER_TRIPOD(state, reel);
     game.camera.settled = false;
   },
 

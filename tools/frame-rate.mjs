@@ -1,10 +1,14 @@
 // Measures how long a frame really takes while the game is played: driving through the Skirts, gliding over the hem,
 // beside an open zip at night, tearing one open, over a country all sewn open, and while he gets up. Two figures for each: what one whole frame costs when nothing
-// waits for the screen, and how steadily frames come round in ordinary play.
+// waits for the screen, and how steadily frames come round in ordinary play. A cheap frame is not enough: a game that
+// stands still for a second between them is not steady either.
 // node tools/frame-rate.mjs [width] [height]
 import { openGame } from './drive-the-browser.mjs';
 
 const [width = 1280, height = 800] = process.argv.slice(2).map(Number);
+
+/** Frames a second in play, first seconds in a new place and all. */
+const FEWEST_IN_PLAY = 50;
 
 const PLAYS = {
   'driving through the Skirts': "goTo(game, -300, 842, 1.5); Object.assign(state.cart, { x: -300, z: 842, facing: 1.75 }); state.mender.mode = 'cart'; state.hour = 15; wish = { ahead: 1 };",
@@ -17,6 +21,7 @@ const PLAYS = {
 
 const page = await openGame({ query: '', width, height });
 let slowest = 0;
+let fewest = Infinity;
 try {
   await page.waitFor("window.greatcoat && document.querySelector('.start')", 60);
   console.log(await page.evaluate("(() => { const gl = document.createElement('canvas').getContext('webgl2'); return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL); })()"));
@@ -57,11 +62,13 @@ try {
       const gaps = [];
       let last = await new Promise(requestAnimationFrame);
       while (gaps.length < 180) { const now = await new Promise(requestAnimationFrame); gaps.push(now - last); last = now; }
-      return { middle: costs[120], slow: costs[228], usual: gaps.reduce((a, b) => a + b) / gaps.length, late: gaps.filter((g) => g > 20).length, drawn, level: quality.level };
+      return { middle: costs[120], slow: costs[228], usual: gaps.reduce((a, b) => a + b) / gaps.length, late: gaps.filter((g) => g > 20).length, longest: Math.max(...gaps), drawn, level: quality.level };
     })()`);
     slowest = Math.max(slowest, found.slow);
-    console.log(`${name.padEnd(30)} frame costs ${found.middle.toFixed(1)} ms, 1 in 20 over ${found.slow.toFixed(1)} ms; in play ${(1000 / found.usual).toFixed(1)} a second, ${found.late} of 180 late; ${found.drawn.calls} calls, ${found.drawn.triangles.toLocaleString('en-GB')} triangles, quality ${found.level}`);
+    fewest = Math.min(fewest, 1000 / found.usual);
+    console.log(`${name.padEnd(30)} frame costs ${found.middle.toFixed(1)} ms, 1 in 20 over ${found.slow.toFixed(1)} ms; in play ${(1000 / found.usual).toFixed(1)} a second, ${found.late} of 180 late, longest wait ${found.longest.toFixed(0)} ms; ${found.drawn.calls} calls, ${found.drawn.triangles.toLocaleString('en-GB')} triangles, quality ${found.level}`);
   }
 } finally { await page.close(); }
-console.log(slowest < 16.6 ? 'STEADY 60' : 'NOT A STEADY 60');
-process.exitCode = slowest < 16.6 ? 0 : 1;
+const steady = slowest < 16.6 && fewest >= FEWEST_IN_PLAY;
+console.log(steady ? 'STEADY 60' : 'NOT A STEADY 60');
+process.exitCode = steady ? 0 : 1;
