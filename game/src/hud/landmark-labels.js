@@ -8,7 +8,8 @@ import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { label, show, write } from './label-maker.js';
 
 const AT_MOST = 3;
-const AT_MOST_IN_THE_AIR = 2;
+const AT_MOST_IN_THE_AIR = 3;
+const AT_MOST_WHILE_CHOOSING = 1;
 const TOO_NEAR = 70;
 const TOO_FAR = 1900;
 /** Metres of height for every metre away: less than this and there is nothing there to put a name to. */
@@ -17,6 +18,11 @@ const spot = new THREE.Vector3();
 const chest = new THREE.Vector3();
 
 const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+const nameable = (l, eye) => { const d = Math.hypot(l.x - eye.x, l.z - eye.z); return d > TOO_NEAR && d < TOO_FAR; };
+
+/** Every order of a short list. */
+const ordersOf = (list) => (list.length < 2 ? [list] : list.flatMap((one, n) => ordersOf(list.filter((_, k) => k !== n)).map((rest) => [one, ...rest])));
 
 /** Only a landmark that can be seen from half way up is named: a hill, a tree or a Pull in front will not do. */
 const inSight = (coat, eye, one) => [0.95, 0.55].every((up) => nothingInTheWay(coat, eye, one.l.x, one.foot + one.l.tall * up, one.l.z));
@@ -34,6 +40,24 @@ export class LandmarkLabels {
     });
     this.since = 9;
     this.taken = [];
+  }
+
+  /** Is most of a landmark behind a label, a flag or a nearer landmark? Then its name would point at nothing. */
+  hiddenBehind(one, eye, camera) {
+    const box = this.standsAt(one, eye, camera);
+    const near = this.labels.filter((o) => o !== one && Math.hypot(o.l.x - eye.x, o.l.z - eye.z) < box.away && nameable(o.l, eye)).map((o) => this.standsAt(o, eye, camera));
+    const share = (b) => (Math.max(0, Math.min(b.right, box.right) - Math.max(b.left, box.left)) * Math.max(0, Math.min(b.bottom, box.bottom) - Math.max(b.top, box.top))) / ((box.right - box.left) * (box.bottom - box.top));
+    return [...this.taken, ...near].some((b) => share(b) > 0.4);
+  }
+
+  /** Roughly the part of the screen that a landmark takes up. */
+  standsAt({ l, foot, y }, eye, camera) {
+    const away = Math.hypot(l.x - eye.x, l.z - eye.z);
+    const at = (up) => (0.5 - spot.set(l.x, up, l.z).project(camera).y * 0.5) * innerHeight;
+    const [top, bottom] = [at(y), at(foot)];
+    const x = (spot.x * 0.5 + 0.5) * innerWidth;
+    const half = (bottom - top) * 0.4;
+    return spot.z > 1 ? { left: 0, right: -1, top: 0, bottom: -1, away } : { left: x - half, right: x + half, top, bottom, away };
   }
 
   /** The parts of the screen that are spoken for. */
@@ -78,6 +102,30 @@ export class LandmarkLabels {
     return null;
   }
 
+  /** Only the place you are bound for says how far off it is. */
+  writeOut(one, state) {
+    show(one.node, true);
+    const bound = Boolean(state.goal) && Math.hypot(state.goal.x - one.l.stop[0], state.goal.z - one.l.stop[1]) < 30;
+    write(one.away, bound ? `${Math.round(Math.hypot(state.goal.x - state.mender.x, state.goal.z - state.mender.z)).toLocaleString('en-GB')} m` : '');
+    show(one.away, bound);
+    if (one.bound !== bound) { one.bound = bound; one.node.classList.toggle('goal', bound); one.width = one.node.offsetWidth; one.height = one.node.offsetHeight; }
+  }
+
+  /** Finds room for one label after another, and says where each would hang. */
+  hang(list, camera, most) {
+    const hung = [];
+    for (const one of list) {
+      if (hung.length >= most) break;
+      spot.set(one.l.x, one.y, one.l.z).project(camera);
+      if (spot.z > 1) continue;
+      const thing = (spot.x * 0.5 + 0.5) * innerWidth;
+      const bottom = (0.5 - spot.y * 0.5) * innerHeight - 6;
+      const place = this.roomFor(one, thing, bottom, hung.map((h) => h.place.box));
+      if (place) hung.push({ one, place, thing, bottom });
+    }
+    return hung;
+  }
+
   update(state, camera, hidden, choice, dt) {
     this.since += dt;
     const choosing = this.since > 0.4 || dt === 0;
@@ -90,26 +138,22 @@ export class LandmarkLabels {
         const d = Math.hypot(one.l.x - eye.x, one.l.z - eye.z);
         spot.set(one.l.x, one.y, one.l.z).project(camera);
         one.score = d * (goal && Math.hypot(goal.x - one.l.stop[0], goal.z - one.l.stop[1]) < 30 ? 0.05 : 1) * (one.shown ? 0.8 : 1) / one.l.tall;
-        return d > TOO_NEAR && d < TOO_FAR && spot.z < 1 && Math.abs(spot.x) < 0.95 && spot.y < 0.9 && spot.y > -0.4 && (one.l.tall * innerHeight) / d > SMALLEST * innerHeight && inSight(state.coat, eye, one);
+        return d > TOO_NEAR && d < TOO_FAR && spot.z < 1 && Math.abs(spot.x) < 0.95 && spot.y < 0.9 && spot.y > (state.mender.mode === 'glide' ? -0.6 : -0.4) && (one.l.tall * innerHeight) / d > SMALLEST * innerHeight && inSight(state.coat, eye, one) && !this.hiddenBehind(one, eye, camera);
       }).sort((a, b) => a.score - b.score);
     }
-    const placed = [];
-    for (const one of this.chosen ?? []) {
-      one.shown = false;
-      if (placed.length >= (state.mender.mode === 'glide' || choice ? AT_MOST_IN_THE_AIR - choice : AT_MOST)) continue;
-      spot.set(one.l.x, one.y, one.l.z).project(camera);
-      if (spot.z > 1) continue;
-      show(one.node, true);
-      // Only the place you are bound for says how far off it is.
-      const bound = Boolean(state.goal) && Math.hypot(state.goal.x - one.l.stop[0], state.goal.z - one.l.stop[1]) < 30;
-      write(one.away, bound ? `${Math.round(Math.hypot(state.goal.x - state.mender.x, state.goal.z - state.mender.z)).toLocaleString('en-GB')} m` : '');
-      show(one.away, bound);
-      if (one.bound !== bound) { one.bound = bound; one.node.classList.toggle('goal', bound); one.width = one.node.offsetWidth; one.height = one.node.offsetHeight; }
-      const thing = (spot.x * 0.5 + 0.5) * innerWidth;
-      const bottom = (0.5 - spot.y * 0.5) * innerHeight - 6;
-      const place = this.roomFor(one, thing, bottom, placed);
-      if (!place) continue;
-      placed.push(place.box);
+    const most = choice ? AT_MOST_WHILE_CHOOSING : state.mender.mode === 'glide' ? AT_MOST_IN_THE_AIR : AT_MOST;
+    if (choosing) {
+      for (const one of this.chosen) this.writeOut(one, state);
+      // Labels are hung one after another, and which goes first can decide whether there is room for them all.
+      const first = this.hang(this.chosen, camera, most);
+      const trying = [...first, ...this.chosen.map((one) => ({ one })).filter((c) => !first.some((f) => f.one === c.one))].slice(0, 4).map((c) => c.one);
+      const worth = (hung) => hung.length * 1000 + (hung.some((h) => h.one.bound) ? 500 : 0) - hung.reduce((sum, h) => sum + h.place.up, 0);
+      const best = ordersOf(trying).map((order) => ({ order, worth: worth(this.hang(order, camera, most)) })).sort((a, b) => b.worth - a.worth)[0];
+      if (best && best.worth > worth(first)) this.chosen = [...best.order, ...this.chosen.filter((one) => !best.order.includes(one))];
+    }
+    for (const one of this.chosen ?? []) { this.writeOut(one, state); one.shown = false; }
+    const placed = this.hang(this.chosen ?? [], camera, most);
+    for (const { one, place, thing, bottom } of placed) {
       one.shown = true;
       one.node.style.setProperty('--string', `${place.up + 6}px`);
       one.node.style.setProperty('--at', `${(thing - place.left).toFixed(1)}px`);

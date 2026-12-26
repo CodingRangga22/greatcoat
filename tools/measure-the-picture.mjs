@@ -60,6 +60,46 @@ export const measureInThePage = `(() => {
   }
   const horizon = (() => { v.set(lens.position.x, lens.position.y, lens.position.z); const f = new Vector3(0, 0, -1).applyQuaternion(lens.quaternion); f.y = 0; f.normalize().multiplyScalar(4000).add(lens.position); f.project(lens); return (0.5 - f.y * 0.5); })();
   const round = (b) => ({ left: +(b.left / W * 100).toFixed(1), right: +(b.right / W * 100).toFixed(1), top: +(b.top / H * 100).toFixed(1), bottom: +(b.bottom / H * 100).toFixed(1) });
-  return { moths, covered: +(cells.reduce((a, b) => a + b, 0) / 640).toFixed(1), mender: round(mender), menderTall: +((Math.min(H, mender.bottom) - Math.max(0, mender.top)) / H * 100).toFixed(1), face: round(face), faceWide: +((face.right - face.left) / W * 100).toFixed(1), horizon: +(horizon * 100).toFixed(1),
+  const boxes = labels.map((n) => { const { left, right, top, bottom } = n.getBoundingClientRect(); return { left, right, top, bottom }; });
+  return { boxes, moths, covered: +(cells.reduce((a, b) => a + b, 0) / 640).toFixed(1), mender: round(mender), menderTall: +((Math.min(H, mender.bottom) - Math.max(0, mender.top)) / H * 100).toFixed(1), face: round(face), faceWide: +((face.right - face.left) / W * 100).toFixed(1), horizon: +(horizon * 100).toFixed(1),
     smallest: +smallest.toFixed(1), keyWords: key.join(' ').split(/\\s+/).length, key, contrast: +contrast.toFixed(2), faintest, overlaps, strip: document.querySelector('.strip')?.textContent, areas, names: [...document.querySelectorAll('.landmark')].filter(seen).map((n) => n.textContent), drawn: game.drawn };
+})()`;
+
+/** Draws one thing in plain magenta, first where it stands and then in front of everything, and so finds how much
+ *  of it is in plain sight of the player, with whatever is written on the screen counted as in the way. */
+export const seenInThePage = (which) => `(async () => {
+  const THREE = await import('three');
+  const { game } = window.greatcoat;
+  const { scene } = game.world;
+  const lens = game.camera.lens;
+  const thing = ${which};
+  const [W, H] = [1280, 800];
+  const renderer = window.greatcoat.renderer;
+  const sheet = new THREE.WebGLRenderTarget(W, H);
+  const plain = new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false, toneMapped: false });
+  const before = new Map();
+  thing.traverse((o) => { if (o.isMesh) { before.set(o, [o.material, o.renderOrder]); o.material = plain; } });
+  const words = [...document.querySelectorAll('.paper, .landmark, .button-map')].map((n) => n.getBoundingClientRect()).filter((r) => r.width);
+  const count = () => {
+    renderer.setRenderTarget(sheet);
+    renderer.render(scene, lens);
+    const d = new Uint8Array(W * H * 4);
+    renderer.readRenderTargetPixels(sheet, 0, 0, W, H, d);
+    let n = 0, left = W, right = 0, top = H, bottom = 0;
+    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+      const i = ((H - 1 - y) * W + x) * 4;
+      if (d[i] < 250 || d[i + 1] > 5 || d[i + 2] < 250) continue;
+      if (!plain.transparent && words.some((r) => x > r.left && x < r.right && y > r.top && y < r.bottom)) continue;
+      n += 1; left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    return { n, left, right, top, bottom };
+  };
+  const seen = count();
+  Object.assign(plain, { depthTest: false, transparent: true, needsUpdate: true });
+  before.forEach((_, o) => { o.renderOrder = 1e6; });
+  const whole = count();
+  before.forEach(([material, order], o) => { o.material = material; o.renderOrder = order; });
+  renderer.setRenderTarget(null);
+  sheet.dispose();
+  return { share: +((100 * seen.n) / Math.max(1, whole.n)).toFixed(1), tall: +(((whole.bottom - whole.top) / H) * 100).toFixed(1), seen, whole };
 })()`;

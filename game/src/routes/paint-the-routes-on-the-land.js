@@ -1,13 +1,14 @@
 // The three ways, chalked on the country in the colours that the map uses: white, lining red and tape yellow.
 // Each carries a flag on a dressmaker's pin, with its number, its time and its price, where the ways part.
 import * as THREE from 'three';
-import { nearestZip, placeAlongZip } from '../zips/12-zips.js';
+import { ZIPS, nearestZip, placeAlongZip } from '../zips/12-zips.js';
 import { GORGE, groundHeight, howOpen } from '../zips/unzip-the-land-to-get-through.js';
 import { nothingInTheWay } from '../camera/nothing-in-the-way.js';
 import { metresInsideTheCoat } from '../coat/the-country-is-a-coat.js';
+import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { HEAD } from '../landmarks/sleeping-face-on-the-horizon.js';
 import { settle } from '../coat/smooth-maths.js';
-import { FlagOnAPin } from './flag-with-time-and-price.js';
+import { CHOSEN, FlagOnAPin } from './flag-with-time-and-price.js';
 
 const LANE_APART = 3.6;
 const BESIDE_THE_TAPE = 6.7;
@@ -22,14 +23,19 @@ const FANNED = 36;
 const STEEPEST = 4;
 const spot = new THREE.Vector3();
 /** Flags stand between these distances along their way, and at least so far from the other ways. */
-const FLAG = { nearest: 18, furthest: 150, apart: 6 };
+const FLAG = { nearest: 18, furthest: 150, apart: 3.5 };
 /** How much of the height of the picture a flag takes, pin and all, where 2 is the whole of it. */
 const FLAG_AND_PIN = 0.24;
 /** Seen from further off than this, all three would stand on one spot. */
 const TOO_FAR = 420;
 
+/** How wide and how high a Pull stands, handle and all, in metres. */
+const PULL = { halfWidth: 9, tall: 22 };
+
 /** Every order in which three ways can lie side by side, from left to right. */
 const ORDERS = [[-1, 0, 1], [-1, 1, 0], [0, -1, 1], [0, 1, -1], [1, -1, 0], [1, 0, -1]];
+
+const halfWay = (a, b) => ({ ...b, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, gone: (a.gone + b.gone) / 2, foot: false });
 
 /** Where the lines of two walks cross, the nearer the worse, as one number. */
 function crossingsBetween(a, b) {
@@ -188,7 +194,7 @@ export class RoutesPaintedOnTheLand {
   }
 
   /** Chalks all three, and plants their flags where they can best be told apart from where you are. */
-  paint(ways, coat, lens, from) {
+  paint(ways, coat, lens, from, chosenWay) {
     const lanes = ways.length ? chooseLanes(ways, coat, from) : [];
     const walks = ways.map((w, n) => walkTheLegs(w, coat, lanes[n], from));
     this.coat = coat;
@@ -204,6 +210,7 @@ export class RoutesPaintedOnTheLand {
       }
       one.mesh.geometry.dispose();
       one.mesh.geometry = layChalk(walks[n], coat);
+      one.flag.size = way.way === chosenWay ? CHOSEN : 1;
       one.flag.write(way);
     });
     this.plantTheFlags(ways, walks, lens);
@@ -213,6 +220,25 @@ export class RoutesPaintedOnTheLand {
       one.flag.sprite.visible = one.live && Boolean(one.place);
     }
     this.sinceLooked = 9;
+  }
+
+  /** Where the Pulls that are near enough to matter stand on the screen, in points of an 800-point-high picture. */
+  pullsOnTheScreen(lens) {
+    return ZIPS.map((zip) => {
+      const at = placeAlongZip(zip, this.coat.openMetres[zip.id] + 4);
+      return this.onTheScreen(lens, at.x, at.z, PULL.halfWidth, PULL.tall, 20, 260);
+    }).filter(Boolean);
+  }
+
+  /** The part of the screen taken by something that stands on the land, if it is no nearer and no further than this. */
+  onTheScreen(lens, x, z, halfWidth, tall, nearest, furthest) {
+    const away = Math.hypot(x - lens.position.x, z - lens.position.z);
+    if (away > furthest || away < nearest) return null;
+    spot.set(x, groundHeight(this.coat, x, z), z).project(lens);
+    if (spot.z > 1) return null;
+    const metre = 400 / Math.tan((lens.fov * Math.PI) / 360) / away;
+    const [across, foot] = [spot.x * 400 * lens.aspect, spot.y * -400];
+    return { left: across - halfWidth * metre, right: across + halfWidth * metre, top: foot - tall * metre, bottom: foot };
   }
 
   /** Of all the places where each way stands clear, the three that lie furthest apart on the screen. */
@@ -225,35 +251,64 @@ export class RoutesPaintedOnTheLand {
     // Nor may a flag stand in front of the place that it leads to.
     const end = ways[0]?.legs.at(-1);
     const goal = end ? new THREE.Vector3(end.bx, groundHeight(this.coat, end.bx, end.bz) + 12, end.bz).project(lens) : null;
+    const pulls = this.pullsOnTheScreen(lens);
+    const sights = LANDMARKS.map((l) => this.onTheScreen(lens, l.x, l.z, l.tall * 0.4, l.tall, 80, 800)).filter(Boolean);
     const choices = walks.map((walk, n) => {
       const others = walks.filter((_, k) => k !== n).map((w) => w.filter((q) => q.gone < FLAG.furthest * 1.6));
-      const clear = walk.filter((p, k) => k % 2 === 0 && p.gone > FLAG.nearest && p.gone < FLAG.furthest && !p.down && others.every((o) => o.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > FLAG.apart)));
-      // A way through is a way up on to a Pull: its flag stands at the foot of that, if it is anywhere near.
+      // Every two metres of it, since three flags side by side are a close fit.
+      const places = walk.flatMap((p, k) => (k ? [halfWay(walk[k - 1], p), p] : [p]));
+      const clear = places.filter((p) => p.gone > FLAG.nearest && p.gone < FLAG.furthest && !p.down && others.every((o) => o.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > FLAG.apart)));
+      // A way through is a way up on to a Pull: its flag stands at the foot of that, or a little short of it, and
+      // may fly either way, so that the Pull itself stays in plain sight.
       const foot = walk.find((p) => p.foot && p.gone > FLAG.nearest && p.gone < FLAG.furthest);
-      const list = foot ? [foot] : clear.length ? clear : [walk[Math.min(walk.length - 1, 14)]].filter(Boolean);
-      return list.map((p) => {
+      const list = foot ? [foot, ...clear.filter((p) => !p.riding && p.gone < foot.gone && foot.gone - p.gone < 48)] : clear.length ? clear : [walk[Math.min(walk.length - 1, 14)]].filter(Boolean);
+      return list.flatMap((p) => [1, -1].map((flies) => {
         spot.set(p.x, p.y, p.z).project(lens);
         const seen = spot.z < 1 && Math.abs(spot.x) < 0.84 && Math.abs(spot.y) < 0.9;
-        return { ...p, across: spot.z < 1 ? spot.x : 9, up: spot.y, overTheGoal: Boolean(goal) && goal.z < 1 && Math.abs(spot.x + 0.13 - goal.x) < 0.2 && goal.y > spot.y && goal.y < spot.y + FLAG_AND_PIN + 0.05, onHisFace: spot.y + FLAG_AND_PIN > chin && Math.abs(spot.x + 0.06 - face.x) < cheek + 0.07, seen: seen && nothingInTheWay(this.coat, lens.position, p.x, p.y + 4, p.z) };
-      });
+        return { ...p, flies, short: foot ? foot.gone - p.gone : 0, across: spot.z < 1 ? spot.x : 9, up: spot.y, overTheGoal: Boolean(goal) && goal.z < 1 && Math.abs(spot.x + 0.13 * flies - goal.x) < 0.2 && goal.y > spot.y && goal.y < spot.y + FLAG_AND_PIN + 0.05, onHisFace: spot.y + FLAG_AND_PIN > chin && Math.abs(spot.x + 0.06 * flies - face.x) < cheek + 0.07, seen: seen && nothingInTheWay(this.coat, lens.position, p.x, p.y + 4, p.z) };
+      }));
     });
     let best = null;
     const flags = ways.map((w) => this.painted.get(w.way).flag);
-    /** True when the cloth of two flags would share a part of the screen, in points of an 800-point-high picture. */
-    const wouldTouch = (a, b, n, k) => {
-      const [ax, bx] = [a.across * 400 * lens.aspect, b.across * 400 * lens.aspect];
-      const [ay, by] = [a.up * -400 - flags[n].tall, b.up * -400 - flags[k].tall];
-      return ax < bx + flags[k].wide + 8 && bx < ax + flags[n].wide + 8 && ay < by + flags[k].cloth + 14 && by < ay + flags[n].cloth + 14;
+    /** The part of the screen that the cloth of a flag would take, in points of an 800-point-high picture. */
+    const clothOf = (a, n) => {
+      const { size } = flags[n];
+      const pin = a.across * 400 * lens.aspect;
+      const top = a.up * -400 - flags[n].tall * size;
+      const wide = flags[n].wide * size;
+const left = a.flies > 0 ? pin - 7 * size : pin + 7 * size - wide;
+      return { left, right: left + wide, top, bottom: top + flags[n].cloth * size + 8 };
     };
-    const pick = (chosen) => {
-      if (chosen.length < choices.length) { for (const c of choices[chosen.length]) pick([...chosen, c]); return; }
-      const across = chosen.map((c) => c.across).sort((a, b) => a - b);
-      const gap = Math.min(0.42, ...across.slice(1).map((a, k) => a - across[k]));
-      let score = chosen.filter((c) => c.seen).length * 10 + gap * 20 - chosen.reduce((sum, c) => sum + c.gone * 0.012 + (c.onHisFace ? 6 : 0) + (c.overTheGoal && !c.foot ? 9 : 0), 0);
-      chosen.forEach((a, n) => chosen.forEach((b, k) => { if (k > n && wouldTouch(a, b, n, k)) score -= 7; }));
-      if (!best || score > best.score) best = { score, chosen };
+    const meet = (a, b, room) => a.left < b.right + room && b.left < a.right + room && a.top < b.bottom + room && b.top < a.bottom + room;
+    choices.forEach((list, n) => { for (const c of list) { c.cloth = clothOf(c, n); c.hidesAPull = pulls.some((p) => meet(c.cloth, p, 4)); c.hidesALandmark = sights.some((p) => meet(c.cloth, p, 0)); } });
+    for (const list of choices) {
+      for (const c of list) c.worth = (c.seen ? 10 : 0) - c.gone * 0.012 - (c.onHisFace ? 3 : 0) - (c.overTheGoal && !c.foot ? 9 : 0) - (c.hidesAPull ? 12 : 0) - (c.hidesALandmark ? 3 : 0) - c.short * 0.05 - (c.flies < 0 ? 0.4 : 0);
+      list.sort((a, b) => b.worth - a.worth);
+    }
+    const chosen = [];
+    /** Tries every set of places, and gives up on one as soon as it cannot beat the best so far. */
+    const pick = (worth, closest) => {
+      const n = chosen.length;
+      if (n === choices.length) {
+        const score = worth + closest * 20;
+        if (!best || score > best.score) best = { score, chosen: [...chosen] };
+        return;
+      }
+      for (const c of choices[n]) {
+        let next = worth + c.worth;
+        let gap = closest;
+        for (const o of chosen) {
+          gap = Math.min(gap, Math.abs(o.across - c.across));
+          if (meet(o.cloth, c.cloth, 4)) next -= 12;
+        }
+        if (best && next + gap * 20 + mostToCome[n + 1] <= best.score) continue;
+        chosen.push(c);
+        pick(next, gap);
+        chosen.pop();
+      }
     };
-    if (choices.length) pick([]);
+    const mostToCome = choices.map((_, n) => choices.slice(n).reduce((sum, list) => sum + (list[0]?.worth ?? 0), 0)).concat(0);
+    if (choices.length) pick(0, 0.42);
     ways.forEach((way, n) => { this.painted.get(way.way).place = best?.chosen[n] ?? null; });
   }
 

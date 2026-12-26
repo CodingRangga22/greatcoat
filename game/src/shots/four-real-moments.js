@@ -1,6 +1,5 @@
 // The four pictures, each a real moment. The director plays the game to get there: it takes errands, does
 // them, rides Pulls, drives and glides through the same functions that the keys call, then stops the clock.
-import { landmarkById } from '../landmarks/24-landmarks.js';
 import { nearestZip, placeAlongZip, zipById } from '../zips/12-zips.js';
 import { THINGS_TO_NOTICE } from '../notice/72-things-to-notice.js';
 import { climbOntoThePull } from '../zips/ride-the-pull.js';
@@ -75,7 +74,7 @@ const MAP_TRIPOD = (m) => ({ at: [m.x + 1.1, m.y + 2.3, m.z + 4.3], to: [m.x - 7
  *  handkerchief in the empty sky at the left. */
 const GLIDE_TRIPOD = (m) => ({ at: [m.x + 6.25, m.y + 3.07, m.z + 11.60], to: [m.x + 6.25, m.y - 264.13, m.z - 952.00], fov: 60 });
 /** In line with the Great Buckle, so that the whole of his face stands inside the gate, and over the lip of the open zip. */
-const NIGHT_TRIPOD = (m) => ({ at: [4, m.y + 6.4, 262], to: [296, m.y + 44, -840], fov: 60 });
+const NIGHT_TRIPOD = (m) => ({ at: [4, m.y + 4.6, 262], to: [262, m.y + 44, -840], fov: 54 });
 
 const MOMENTS = {
   /** Late afternoon at a good speed along the lip of the Long Zip, with a sack of his own wool for
@@ -86,9 +85,9 @@ const MOMENTS = {
     noticeSomething(game, 'path');
     takeErrand(state, 'mill-wool');
     doTheDeed(game, { deed: 'pick', step: errandInHand(state).step });
-    const start = { x: -92, z: -404 };
+    const start = { x: -96, z: -404 };
     const near = nearestZip(start.x, start.z);
-    rideOpen(game, 'long', near.s + 112);
+    rideOpen(game, 'long', near.s + 100);
     Object.assign(state.cart, { ...start, facing: Math.PI });
     state.mender.mode = 'cart';
     Object.assign(reel, { y: standingHeight(state.coat, start.x, start.z, 1000), vx: 0, vz: 0 });
@@ -153,7 +152,7 @@ const MOMENTS = {
     state.hour = 21;
     state.day = 3;
     takeErrand(state, 'collar-stud');
-    goTo(game, 13.8, 254, Math.PI - 0.1);
+    goTo(game, 11.6, 256.6, Math.PI - 0.1);
     state.warmth = 60.4;
     state.seconds = Math.max(state.seconds, 200);
     clearTheNews(game);

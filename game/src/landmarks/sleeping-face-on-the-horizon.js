@@ -185,7 +185,7 @@ function knitTheHat() {
 }
 
 /** When he is cold enough to shiver he half opens one eye, his left, and looks at you with it. */
-function oneEyeHalfOpen(skin) {
+function oneEyeHalfOpen() {
   const parts = [];
   const lidded = [];
   const [ex, ey, ez] = [EYES[1], 0.205, 0.63];
@@ -202,13 +202,18 @@ function oneEyeHalfOpen(skin) {
   // The heavy upper lid, and the dark line of lashes along its edge.
   put(new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), 'skin', [0.196, 0.138, 0.196], [ex, ey + 0.004, ez], 0.12, lidded);
   put(new THREE.TorusGeometry(1, 0.055, 8, 40, Math.PI).rotateX(Math.PI / 2), '#4a2a24', [0.194, 0.12, 0.194], [ex, ey + 0.004, ez], 0.12, lidded);
-  const eye = new THREE.Mesh(mergeParts(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: 0xfff0d4, emissiveIntensity: 0.62, fog: false }));
+  const eye = new THREE.Mesh(mergeParts(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: 0xfff0d4, emissiveIntensity: 2.1, fog: false }));
   // Each part shines in its own colour, so that the blue and the black of it are still there after dark.
-  eye.material.onBeforeCompile = (shader) => {
+  const shineInItsOwnColour = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb * vColor.rgb;');
   };
-  // The lid is his own skin, lit by the moon like the rest of him. Only the eye beneath it has any light.
-  eye.add(new THREE.Mesh(mergeParts(lidded), skin));
+  eye.material.onBeforeCompile = shineInItsOwnColour;
+  // The lid is warm skin with the light of the eye coming through it, or it would be lost against the blue of his face.
+  const lid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, emissive: 0xffeee6, emissiveIntensity: 0.4, fog: false });
+  lid.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb;');
+  };
+  eye.add(new THREE.Mesh(mergeParts(lidded), lid));
   eye.visible = false;
   return eye;
 }
@@ -222,7 +227,7 @@ export function sculptTheSleeper() {
   head.position.set(HEAD.x, HEAD.y, HEAD.z);
   head.rotation.set(-0.06, 0, 0.055);
   head.name = 'The Sleeper';
-  head.userData.eye = oneEyeHalfOpen(material);
+  head.userData.eye = oneEyeHalfOpen();
   head.add(head.userData.eye);
   // He is so large that the air takes less of him than it takes of a hill.
   material.onBeforeCompile = (shader) => {

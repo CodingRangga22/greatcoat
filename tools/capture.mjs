@@ -2,10 +2,15 @@
 // node tools/capture.mjs            writes screenshots/*.jpg and tmp/contact-sheet.png, and prints a table
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { openGame, repository } from './drive-the-browser.mjs';
-import { measureInThePage } from './measure-the-picture.mjs';
+import { measureInThePage, seenInThePage } from './measure-the-picture.mjs';
 
 const LARGEST = 235 * 1024;
 const SHOTS = [['cover', '1-cover'], ['map', '2-map'], ['glide', '3-glide'], ['night', '4-night']];
+/** What must be in plain sight in each picture, and where the world keeps it. */
+const LOOK_FOR = {
+  cover: [['pull', 'game.world.pulls.group.children[0]'], ['shepherd', 'game.world.neighbours.meshes[0]'], ['neighbour in green', 'game.world.neighbours.meshes[1]'], ['neighbour in plum', 'game.world.neighbours.meshes[2]'], ['sheep', 'game.world.sheep.mesh']],
+  night: [['eye', 'game.world.sleeper.userData.eye'], ['dorrie', 'game.world.dorrie']],
+};
 const folder = `${repository}/screenshots`;
 mkdirSync(folder, { recursive: true });
 
@@ -14,6 +19,8 @@ async function take([moment, file]) {
   try {
     await game.waitFor('window.__shot && window.__shot.ready', 55);
     const measured = await game.evaluate(measureInThePage);
+    const seen = {};
+    for (const [what, where] of LOOK_FOR[moment] ?? []) seen[what] = await game.evaluate(seenInThePage(where));
     let picture;
     let quality = 94;
     do {
@@ -21,7 +28,7 @@ async function take([moment, file]) {
       quality -= 3;
     } while (picture.length > LARGEST && quality > 40);
     writeFileSync(`${folder}/${file}.jpg`, picture);
-    return { moment, file, picture, quality: quality + 3, measured, errors: game.errors.filter((e) => !e.includes('X4122')), outside: game.outside };
+    return { moment, file, picture, quality: quality + 3, measured, seen, errors: game.errors.filter((e) => !e.includes('X4122')), outside: game.outside };
   } finally {
     await game.close();
   }
@@ -36,12 +43,17 @@ async function layOut(taken) {
   await page.sleep(400);
   writeFileSync(`${repository}/tmp/contact-sheet.png`, await page.screenshot({ format: 'png' }));
   const means = await page.evaluate(`[...document.images].map((i) => { const c = document.createElement('canvas'); c.width = c.height = 8; const b = c.getContext('2d'); b.drawImage(i, 0, 0, 8, 8); const d = b.getImageData(0, 0, 8, 8).data; const m = [0, 0, 0]; for (let k = 0; k < 256; k++) if (k % 4 < 3) m[k % 4] += d[k] / 64; return m.map(Math.round); })`);
+  // The brightest small patch of the upper half of the night, inside the eye and anywhere else but on a label.
+  const night = taken.find((t) => t.moment === 'night');
+  const { whole } = night.seen.eye;
+  const glare = await page.evaluate(`(() => { const c = document.createElement('canvas'); c.width = 1280; c.height = 800; const b = c.getContext('2d'); b.drawImage(document.images[3], 0, 0); const d = b.getImageData(0, 0, 1280, 400).data; const best = { eye: 0, elsewhere: 0 };
+    for (let y = 0; y < 400; y += 10) for (let x = 0; x < 1280; x += 10) { if (${JSON.stringify(night.measured.boxes)}.some((r) => x + 10 > r.left && x < r.right && y + 10 > r.top && y < r.bottom)) continue; let sum = 0; for (let j = y; j < y + 10; j++) for (let i = x; i < x + 10; i++) { const k = (j * 1280 + i) * 4; sum += 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]; } const where = x + 10 > ${whole.left} && x < ${whole.right} && y + 10 > ${whole.top} && y < ${whole.bottom} ? 'eye' : 'elsewhere'; best[where] = Math.max(best[where], Math.round(sum / 100)); } return best; })()`);
   await page.close();
-  return means;
+  return { means, glare };
 }
 
 const taken = await Promise.all(SHOTS.map(take));
-const means = await layOut(taken);
+const { means, glare } = await layOut(taken);
 const rows = [];
 const check = (what, value, passes) => rows.push([passes ? 'PASS' : 'FAIL', what, value]);
 const inside = (v, low, high) => v >= low && v <= high;
@@ -61,6 +73,12 @@ const cover = taken[0].measured;
 check('cover: Dorrie and the Reel', `${cover.menderTall} % of the height`, inside(cover.menderTall, 18, 24));
 check('cover: the face', `${cover.faceWide} % of the width`, inside(cover.faceWide, 26, 36));
 check('cover: horizon', `${cover.horizon} % from the top`, inside(cover.horizon, 34, 44));
+check('cover: the Pull in plain sight', `${taken[0].seen.pull.share} %`, taken[0].seen.pull.share >= 85);
+for (const who of ['shepherd', 'neighbour in green', 'neighbour in plum', 'sheep']) check(`cover: ${who}`, `${taken[0].seen[who].share} % seen, ${taken[0].seen[who].seen.n} points`, taken[0].seen[who].seen.n >= 250);
+const [glide, night] = [taken[2], taken[3]];
+check('glide: landmarks named', glide.measured.names.join(', '), glide.measured.names.length >= 3);
+check('night: Dorrie', `${night.seen.dorrie.tall} % of the height, ${night.seen.dorrie.share} % seen`, night.seen.dorrie.tall >= 18 && night.seen.dorrie.share > 95 && night.measured.mender.bottom < 97 && night.measured.mender.right < 97);
+check('night: brightest patch above the middle', `eye ${glare.eye}, elsewhere ${glare.elsewhere}`, glare.eye > glare.elsewhere);
 const gaps = means.flatMap((a, i) => means.slice(i + 1).map((b) => Math.hypot(...a.map((v, k) => v - b[k]))));
 check('the four differ in colour', `${means.map((m) => `rgb(${m})`).join(' ')}, closest pair ${Math.round(Math.min(...gaps))} apart`, Math.min(...gaps) >= 18);
 for (const [result, what, value] of rows) console.log(`${result}  ${what.padEnd(40)} ${value}`);

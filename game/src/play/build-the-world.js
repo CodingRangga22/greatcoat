@@ -9,10 +9,12 @@ import { HolesInTheRoad } from '../night/a-moth-eats-the-road.js';
 import { MothsDrawnToTheLining } from '../night/moths-drawn-to-the-lining.js';
 import { RedLightFromTheLining } from '../night/red-light-from-the-lining.js';
 import { PeopleOfTheCountry } from '../errands/people-of-the-country.js';
+import { NeighboursOutWalking } from '../errands/shepherds-and-neighbours-out-walking.js';
 import { ThingsCarried } from '../errands/things-carried-and-animals-that-follow.js';
 import { printThePattern } from '../map/map-drawn-from-the-same-coat.js';
 import { sculptTheSleeper } from '../landmarks/sleeping-face-on-the-horizon.js';
 import { buildDorrie } from '../mender/dorrie-darn.js';
+import { putMoonlightOnHerEdge } from '../mender/moonlight-on-her-edge.js';
 import { paperInHerHands } from '../mender/paper-pattern-in-her-hands.js';
 import { MenderAnimation } from '../mender/walk-run-climb-animation.js';
 import { raiseAll24 } from '../landmarks/raise-all-24.js';
@@ -87,6 +89,7 @@ export async function buildTheWorld(renderer, finish, camera, say) {
 
   await progress('Threading the needle');
   const { figure, scarf, joints } = buildDorrie();
+  putMoonlightOnHerEdge(figure);
   w.dorrie = figure;
   w.scarf = scarf;
   w.animation = new MenderAnimation(joints);
@@ -98,6 +101,7 @@ export async function buildTheWorld(renderer, finish, camera, say) {
   scene.add(figure, w.reelModel.cart, w.handkerchief.group);
   for (const thing of [figure, w.reelModel.cart]) thing.traverse((o) => { o.frustumCulled = false; });
   w.people = new PeopleOfTheCountry(scene);
+  w.neighbours = new NeighboursOutWalking(scene);
   w.bodkin = new Bodkin(scene);
   w.carried = new ThingsCarried(scene, w.reelModel.body);
   w.dust = new DustAndTracks(scene);

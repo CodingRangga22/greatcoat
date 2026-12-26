@@ -45,7 +45,7 @@ void main() {
 const fragment = /* glsl */ `
 uniform sampler2D coast;
 uniform vec4 countryEdges;
-uniform vec3 shallow, deep, sunDirection, sunColour, skyTop, skyEdge;
+uniform vec3 rim, shallow, deep, sunDirection, sunColour, skyTop, skyEdge;
 uniform float airTime, nightAmount, lakeRadius;
 uniform vec2 lakeCentre;
 varying vec3 vPlace;
@@ -75,7 +75,10 @@ void main() {
   vec3 up = normalize(vec3((ripple - rx) * still * 1.5, 1.0, (ripple - rz) * still * 1.5));
   vec3 way = normalize(cameraPosition - vPlace);
   float glance = pow(clamp(1.0 - dot(up, way), 0.0, 1.0), 4.0);
-  vec3 colour = mix(shallow, deep, smoothstep(20.0, 1500.0, max(shelf, offshore * 0.6)));
+  // Three washes: a pale rim over the sand, turquoise over the shelf, and then the deep.
+  float outTo = max(shelf, offshore * 0.6);
+  vec3 colour = mix(rim, shallow, smoothstep(14.0, 85.0, outTo));
+  colour = mix(colour, deep, smoothstep(110.0, 620.0, outTo));
   colour *= (0.74 + 0.3 * max(dot(up, sunDirection), 0.0)) * mix(vec3(1.0), sunColour, 0.18) * mix(1.0, 0.35, nightAmount);
   vec3 bounced = reflect(-way, up);
   colour = mix(colour, mix(skyEdge, skyTop, clamp(0.35 + bounced.y * 2.4, 0.0, 1.0)), 0.05 + 0.24 * glance);
@@ -94,7 +97,7 @@ export function fillTheSea(sky) {
   const shared = {
     coast: { value: coastTexture() },
     countryEdges: { value: new THREE.Vector4(EDGES.minX, EDGES.minZ, EDGES.maxX, EDGES.maxZ) },
-    shallow: { value: paint('#52e0d0') }, deep: { value: paint('#1c9ccb') },
+    rim: { value: paint('#d3f7e4') }, shallow: { value: paint('#3fd2c8') }, deep: { value: paint('#1767ae') },
     skyTop: sky.dome.material.uniforms.skyTop, skyEdge: sky.dome.material.uniforms.skyEdge,
     sunDirection: air.sunDirection, sunColour: air.sunColour, airTime: air.time, nightAmount: air.night,
     hazeColour: air.hazeColour, hazePerMetre: air.hazePerMetre,

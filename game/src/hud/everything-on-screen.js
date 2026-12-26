@@ -6,6 +6,7 @@ import { LandmarkLabels } from './landmark-labels.js';
 import { TaskCard } from './task-card.js';
 import { SpeedReading } from './speed-reading.js';
 import { ThreeWaysCard } from './three-ways-card.js';
+import { WhatThePullIsFor } from './what-the-pull-is-for.js';
 import { WarmthAsAZip } from './warmth-as-a-zip.js';
 
 export class EverythingOnScreen {
@@ -19,6 +20,7 @@ export class EverythingOnScreen {
     this.speed = new SpeedReading(hud);
     this.strip = new CounterStrip(hud);
     this.prompt = new KeyPrompt(hud, () => press('use'));
+    this.pull = new WhatThePullIsFor(hud);
     this.names = new LandmarkLabels(hud);
   }
 
@@ -32,6 +34,7 @@ export class EverythingOnScreen {
     this.map.update(state, plan.ways, dt);
     this.strip.update(state);
     this.prompt.update(game, dt);
+    this.pull.update(game, camera.lens);
     this.names.update(state, camera.lens, Boolean(pages.current), Boolean(game.dilemma), dt);
     this.hud.classList.toggle('map-open', pages.current === 'map');
     pages.update(dt);

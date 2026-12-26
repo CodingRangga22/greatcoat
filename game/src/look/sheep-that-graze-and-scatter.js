@@ -5,7 +5,8 @@ import { openGround } from './woods-orchards-and-hedges.js';
 import { seededDice, turnTowards } from '../coat/smooth-maths.js';
 import { mergeParts, tint } from './build-shapes.js';
 
-const FLOCKS = [[-150, -300], [240, -420], [-260, 250], [250, 640], [-150, 840], [90, 1180], [-400, 700], [-900, -350], [-1180, 80], [1000, -720], [1320, -260], [-190, -770]];
+/** Where each flock is at home. A third number is how widely it spreads, if that is not 70 m. */
+export const FLOCKS = [[-150, -300], [240, -420], [-260, 250], [250, 640], [-150, 840], [90, 1180], [-400, 700], [-900, -350], [-1180, 80], [1000, -720], [1320, -260], [-190, -770], [-125, -457, 40]];
 const EACH = 9;
 /** Further off than this a sheep is smaller than the stitch in a hedge. */
 const SEEN_FROM = 480;
@@ -23,10 +24,10 @@ export class SheepThatGraze {
   constructor(scene) {
     const dice = seededDice(77);
     this.sheep = [];
-    for (const [fx, fz] of FLOCKS) {
+    for (const [fx, fz, spread = 70] of FLOCKS) {
       for (let tries = 0, got = 0; tries < 60 && got < EACH; tries += 1) {
-        const x = fx + (dice() - 0.5) * 70;
-        const z = fz + (dice() - 0.5) * 70;
+        const x = fx + (dice() - 0.5) * spread;
+        const z = fz + (dice() - 0.5) * spread;
         if (!openGround(x, z, 2)) continue;
         got += 1;
         this.sheep.push({ x, z, homeX: x, homeZ: z, facing: dice() * 6.28, speed: 0, until: dice() * 8, size: 0.9 + dice() * 0.35, hop: 0 });

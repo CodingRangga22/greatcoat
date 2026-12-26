@@ -111,6 +111,7 @@ export function showTheWorld(game, dt) {
   poseTheMender(game, dt || 0.016, clock);
   world.landmarks.move({ hour: state.hour, seconds: clock, night: look.night, wind: 0.35 + 0.65 * outBreath(state.breathClock) });
   world.people.update(state, clock, dt);
+  world.neighbours.update(clock, look.night, high > 220, m);
   world.bodkin.update(state, clock, dt);
   world.carried.update(state, clock, dt);
   world.sheep.update(dt, clock, { x: m.x, z: m.z, speed: game.speed });

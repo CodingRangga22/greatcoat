@@ -87,6 +87,10 @@ canvas { display: block; }
 .landmark.goal { flex-direction: column; align-items: center; gap: 0; line-height: 1; padding-bottom: 0.35rem; }
 .landmark::after { content: ''; position: absolute; left: var(--at, 50%); top: 100%; width: 0.3rem; height: var(--string); background: #2c211a; }
 
+/* Beside a Pull that one of the three ways would have you ride. */
+.pull-label { left: 0; top: 0; padding: 0.5rem 0.8rem; font-size: 2rem; line-height: 1.05; white-space: pre; pointer-events: none; }
+.pull-label::after { display: none; }
+
 /* The map takes the right-hand side; the country stays in view on the left. */
 #hud.map-open > :not(.map-page) { visibility: hidden; }
 #hud.map-open > .task { visibility: visible; }
