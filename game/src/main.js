@@ -1,5 +1,5 @@
-// GREATCOAT. The country is a coat, and somebody is wearing it. Unzip a road, then sew it open or shut for good:
-// that decides which towns are joined, and how warm he can ever be. The files are listed here in the order that they are best read.
+// GREATCOAT. The country is a coat, and somebody is wearing it. Unzip a road, then sew it open or shut for good: that
+// decides which towns are joined, and how warm he can ever be. The files stand in the order that they are best read.
 import './coat/the-country-is-a-coat.js';
 import './zips/12-zips.js';
 import './zips/unzip-the-land-to-get-through.js';

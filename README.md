@@ -6,7 +6,7 @@
 
 **The country is a coat, and somebody is wearing it.** Unzip a road, then sew it open or shut for good.
 
-![Dorrie rides the brass Pull up the Long Zip: the land tears open behind her, and Hop Lane will be cut in two seconds](screenshots/1-cover.jpg)
+![Dorrie drives the Reel along the lip of the open Long Zip, with the Sleeper's face ahead and three flags on the land: each gives its time, its price in warmth, and what it does to people](screenshots/1-cover.jpg)
 
 You are Dorrie Darn, who mends things. Six square kilometres of fields, pockets, seams and sleeves lie over a sleeping giant, and it is five days to First Frost. Twelve zips run through the land. Ride a brass Pull and the ground folds open behind you: there is a warm red way straight through the Lining, and every road that crossed it is cut. Ride it back and the land closes.
 
@@ -34,7 +34,7 @@ Then open http://localhost:8080. Any static file server pointed at `game/` works
 
 ## The one rule
 
-Every journey has three ways, planned live for the coat as it stands, with real times. Its flag also says the strongest thing that it does to people, such as `JOINS 2 TOWNS`, `CUTS HOP LANE` or `SMOKE ON THE WAY`:
+Every journey has three ways, planned live for the coat as it stands, with real times. Its flag says three things: how long it takes, what it costs him in warmth, and the strongest thing that it does to people, such as `0:48`, `COSTS 7 WARMTH`, `CUTS MILL LANE`:
 
 | | Way | What it does |
 |---|---|---|
@@ -42,7 +42,9 @@ Every journey has three ways, planned live for the coat as it stands, with real 
 | 2 | **Through** | Open a zip and go down through the Lining. Often far quicker. Shuts the lanes it cuts, and lets the cold in. |
 | 3 | **Round** | Another road, for another reason: something odd to look at, or a hole to mend. |
 
-Each metre left open after dark costs him warmth. Below 60 he shivers and a road shuts until dawn. Below 30 he turns over. Red light from an open zip brings the moths, and moths eat roads. So at night the game asks you: go back and close it, or leave it and pay by morning?
+Each metre left open after dark costs him warmth. Below 60 he shivers and a road shuts until dawn. Below 30 he turns over. Red light from an open zip brings the moths, and moths eat roads. So at night the game asks you: go back and close it, leave it and pay by morning, or sew it for good? Each answer says what it would cost or do tonight, such as `SEW IT: 2 TOWNS JOINED FOR GOOD`.
+
+![After dark by the Great Buckle, one of his eyes half open: close 1,640 metres of zip, leave it and lose 23 warmth, or sew it and join two towns for good](screenshots/4-night.jpg)
 
 No choice can strand you. `node tools/prove-crossings.mjs` checks every pair of landmarks with every zip shut, the Long Zip open, every zip open, all twelve sewn open and all twelve sewn shut: 1,380 proven crossings.
 
@@ -61,8 +63,6 @@ No choice can strand you. `node tools/prove-crossings.mjs` checks every pair of 
 
 On the fifth day you decide, at the Sleeper's Chin. Button him up, and he sleeps on. Take the coat in, and everybody helps. Or wake him: he opens both eyes and stands, his head goes up through the clouds, the snow slides off his hat, and the country walks south.
 
-![He gets up: both eyes open, high above the clouds, with everybody cheering on the lookout under his chin](screenshots/4-night.jpg)
-
 ## Keys
 
 | | |
@@ -72,7 +72,7 @@ On the fifth day you decide, at the Sleeper's Chin. Button him up, and he sleeps
 | Space | jump, and again in the air for the Handkerchief; slide the Reel |
 | E or click | whatever is in reach |
 | F | at a Pull: sew the zip open or shut, for good |
-| 1 2 3 | choose a way |
+| 1 2 3 | choose a way, or answer the night's question |
 | M, J, R | map, errands, whistle for the Reel |
 | Drag, or comma and full stop | look around |
 | H, P, N | help, rest, sound |
@@ -99,7 +99,7 @@ Plain JavaScript modules and three.js, with no build step. Everything you see an
 ```
 node tools/count-content.mjs     counts the content from its data
 node tools/prove-crossings.mjs   proves 1,380 crossings in five states of the coat
-node tools/sew-check.mjs         sews all twelve zips both ways, sleeps, saves and loads
+node tools/sew-check.mjs         sews all twelve zips both ways, sleeps, saves and loads; answers the night with a 3
 node tools/play-check.mjs        plays it with real keys and a real mouse
 node tools/week-check.mjs        finishes every errand, sits out cold nights, reaches every ending
 node tools/play-the-endings.mjs  earns each of the three endings from a cleared save, at two window sizes

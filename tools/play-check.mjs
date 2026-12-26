@@ -1,5 +1,5 @@
 // Plays the game with real key presses and real mouse events, the way a person would, and says what worked.
-// node tools/play-check.mjs     two plays at once: one with the keyboard alone, one with mouse and keyboard
+// node tools/play-check.mjs     two plays, one after the other: one with the keyboard alone, one with mouse and keyboard
 import { openGame } from './drive-the-browser.mjs';
 
 const CODES = { Space: [32, ' '], Enter: [13, 'Enter'], Escape: [27, 'Escape'], ArrowDown: [40, 'ArrowDown'], ArrowUp: [38, 'ArrowUp'], ShiftLeft: [16, 'Shift'] };

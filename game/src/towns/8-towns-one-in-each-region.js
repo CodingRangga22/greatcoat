@@ -1,5 +1,6 @@
 // The 8 towns as data: one settlement in each region of the coat, with the green where its stalls go up, and
-// the edge where the road to it stops, to which its people come down and wave. What each says depends on whether it is joined to the rest or cut off.
+// the edge where the road to it stops, to which its people come down and wave. Each says one thing when it is joined
+// to the rest, and another when it is cut off.
 import { landmarkById } from '../landmarks/24-landmarks.js';
 
 const at = (id) => landmarkById(id).stop;
