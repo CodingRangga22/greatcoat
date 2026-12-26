@@ -1,0 +1,156 @@
+// The three ways, painted on the country in the colours that the map and the route card use: chalk, lining
+// red and tape yellow. Each carries a pin with its number, stuck in where the ways first part.
+import * as THREE from 'three';
+import { settle } from '../coat/smooth-maths.js';
+import { BOLD } from '../look/painted-signs.js';
+import { groundHeight } from '../zips/unzip-the-land-to-get-through.js';
+
+const LANE_APART = 2.5;
+const LONGEST = 1500;
+
+/** The legs of a way as one walk of evenly spaced points, set a little to one side of the others. */
+function walkTheLegs(way, step) {
+  const points = [];
+  let gone = 0;
+  const lane = (way.number - 2) * LANE_APART;
+  for (const leg of way.legs) {
+    const length = Math.hypot(leg.bx - leg.ax, leg.bz - leg.az);
+    if (length < 0.5) continue;
+    const n = Math.max(1, Math.round(length / step));
+    const nx = -(leg.bz - leg.az) / length;
+    const nz = (leg.bx - leg.ax) / length;
+    for (let k = 0; k < n; k += 1) {
+      const t = k / n;
+      points.push({ x: leg.ax + (leg.bx - leg.ax) * t + nx * lane, z: leg.az + (leg.bz - leg.az) * t + nz * lane, gone: gone + length * t, down: leg.kind === 'lining' });
+    }
+    gone += length;
+    if (gone > LONGEST) break;
+  }
+  // Round the corners off, twice.
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (let i = 1; i < points.length - 1; i += 1) {
+      points[i].x = (points[i - 1].x + points[i].x * 2 + points[i + 1].x) / 4;
+      points[i].z = (points[i - 1].z + points[i].z * 2 + points[i + 1].z) / 4;
+    }
+  }
+  return points;
+}
+
+function layPaint(points, coat, halfWidth) {
+  const position = [];
+  const along = [];
+  const index = [];
+  points.forEach((p, n) => {
+    const a = points[Math.max(0, n - 1)];
+    const b = points[Math.min(points.length - 1, n + 1)];
+    const length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    for (const side of [-1, 0, 1]) {
+      const x = p.x - ((b.z - a.z) / length) * side * halfWidth;
+      const z = p.z + ((b.x - a.x) / length) * side * halfWidth;
+      position.push(x, groundHeight(coat, x, z, p.down ? -30 : Infinity) + 0.42, z);
+      along.push(p.gone, side);
+    }
+    if (n) {
+      const i = (n - 1) * 3;
+      for (const k of [0, 1]) index.push(i + k, i + k + 1, i + k + 3, i + k + 1, i + k + 4, i + k + 3);
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('along', new THREE.Float32BufferAttribute(along, 2));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function wetPaint(colour) {
+  const paintColour = new THREE.Color(colour);
+  const material = new THREE.MeshStandardMaterial({ color: paintColour, emissive: paintColour, emissiveIntensity: 0.34, roughness: 0.7, transparent: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 along; varying vec2 vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = along;');
+    // Tailor's running stitch: long dashes, with the edge left a little rough.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAlong;').replace('#include <map_fragment>', `
+      float dash = fract(vAlong.x / 15.0);
+      if (vAlong.x < 7.0 || dash > 0.74) discard;
+      diffuseColor.a *= smoothstep(1.0, 0.82, abs(vAlong.y));`);
+  };
+  return material;
+}
+
+/** A dressmaker's pin with a numbered head. */
+function numberedPin(way) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 256;
+  const b = canvas.getContext('2d');
+  b.fillStyle = '#e9ecee';
+  b.fillRect(60, 110, 8, 146);
+  b.fillStyle = '#2c211a';
+  b.beginPath();
+  b.arc(64, 62, 61, 0, Math.PI * 2);
+  b.fill();
+  b.fillStyle = way.colour;
+  b.beginPath();
+  b.arc(64, 62, 53, 0, Math.PI * 2);
+  b.fill();
+  b.fillStyle = way.number === 2 ? '#fff7e6' : '#2c211a';
+  b.font = BOLD(84);
+  b.textAlign = 'center';
+  b.textBaseline = 'middle';
+  b.fillText(String(way.number), 64, 68);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const pin = new THREE.Sprite(new THREE.SpriteMaterial({ map, fog: false, depthTest: true, transparent: true, alphaTest: 0.3 }));
+  pin.center.set(0.5, 0);
+  pin.renderOrder = 6;
+  return pin;
+}
+
+export class RoutesPaintedOnTheLand {
+  constructor(scene) {
+    this.group = new THREE.Group();
+    this.painted = new Map();
+    scene.add(this.group);
+  }
+
+  /** Repaints all three. */
+  paint(ways, coat) {
+    const walks = ways.map((w) => walkTheLegs(w, 6));
+    ways.forEach((way, n) => {
+      let one = this.painted.get(way.way);
+      if (!one) {
+        one = { mesh: new THREE.Mesh(new THREE.BufferGeometry(), wetPaint(way.colour)), pin: numberedPin(way) };
+        one.mesh.renderOrder = 3 + way.number * 0.1;
+        one.mesh.receiveShadow = true;
+        one.mesh.frustumCulled = false;
+        this.painted.set(way.way, one);
+        this.group.add(one.mesh, one.pin);
+      }
+      one.mesh.geometry.dispose();
+      one.mesh.geometry = layPaint(walks[n], coat, 1.15);
+      // The pin goes where this way first stands clear of the other two.
+      const others = walks.filter((_, k) => k !== n);
+      const clear = walks[n].find((p) => p.gone > 46 && others.every((o) => o.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 11))) ?? walks[n][Math.min(walks[n].length - 1, 12)];
+      if (clear) one.pin.position.set(clear.x, groundHeight(coat, clear.x, clear.z, clear.down ? -30 : Infinity) + 0.3, clear.z);
+      one.there = Boolean(clear);
+    });
+    for (const [name, one] of this.painted) {
+      const live = ways.some((w) => w.way === name);
+      one.mesh.visible = live;
+      one.pin.visible = live && one.there;
+      one.live = live;
+    }
+  }
+
+  /** The chosen way stands out; pins hold their size as you come and go. */
+  update(chosenWay, camera, dt) {
+    for (const [name, one] of this.painted) {
+      if (!one.live) continue;
+      const chosen = name === chosenWay;
+      one.mesh.material.opacity = settle(one.mesh.material.opacity, chosen ? 0.96 : 0.62, 5, dt);
+      const away = camera.position.distanceTo(one.pin.position);
+      const tall = Math.min(26, Math.max(3.4, away * (chosen ? 0.085 : 0.07)));
+      one.pin.scale.set(tall / 2, tall, 1);
+    }
+  }
+}

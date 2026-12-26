@@ -144,8 +144,8 @@ export function paintTheCountry() {
   sewTheEdge(brush);
   sewThePockets(brush);
   for (const road of ROADS) {
-    if (road.kind === 'tape') strokeLine(brush, road.line, 13, '#c9b27a');
-    else strokeLine(brush, road.line, 9, '#d8caa4');
+    if (road.kind === 'tape') strokeLine(brush, road.walk, 13, '#c9b27a');
+    else strokeLine(brush, road.walk, 9, '#d8caa4');
   }
   brush.setLineDash([]);
 

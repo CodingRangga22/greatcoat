@@ -1,0 +1,107 @@
+// The camera walks behind and always gives the horizon the top third, so a landmark is never out of sight.
+// It widens with speed, keeps out of the ground, and drifts back behind you when you stop steering it.
+import * as THREE from 'three';
+import { clamp, lerp, settle, turnTowards } from '../coat/smooth-maths.js';
+import { groundHeight } from '../zips/unzip-the-land-to-get-through.js';
+import { roofOver } from '../play/solid-things.js';
+
+const FRAMING = {
+  foot: { back: 8.2, up: 3.2, look: 1.9, pitch: 0.13, aside: 0.9 },
+  cart: { back: 12.8, up: 4.6, look: 2.1, pitch: 0.15, aside: 2.6 },
+  pull: { back: 25, up: 12, look: 6, pitch: 0.2, aside: 4 },
+  glide: { back: 12.5, up: 4.2, look: 0.6, pitch: 0.24, aside: 0 },
+};
+const FIELD_OF_VIEW = 58;
+const MAP_SHARE = 0.6;
+
+export class DistanceCamera {
+  constructor(aspect) {
+    this.lens = new THREE.PerspectiveCamera(FIELD_OF_VIEW, aspect, 0.4, 9500);
+    this.heading = 0;
+    this.pitch = 0.15;
+    this.untouched = 9;
+    this.back = 10;
+    this.up = 4;
+    this.zoom = 1;
+    this.shake = 0;
+    this.aim = new THREE.Vector3();
+    this.focus = new THREE.Vector3();
+    this.settled = false;
+    this.aside = 0;
+    this.mapOpen = 0;
+    this.width = aspect;
+  }
+
+  /** Puts the camera straight behind, with no easing. */
+  jumpBehind(facing) {
+    this.heading = facing;
+    this.settled = false;
+    this.untouched = 9;
+  }
+
+  /** `mapOut` slides the view over, so that Dorrie stays in the part that the map leaves free. */
+  follow(state, wish, speed, dt, clock, mapOut = false) {
+    const m = state.mender;
+    const frame = FRAMING[m.mode];
+    if (Math.abs(wish.lookX) + Math.abs(wish.lookY) > 0) {
+      this.heading -= wish.lookX * 0.0042;
+      this.pitch = clamp(this.pitch + wish.lookY * 0.0032, -0.5, 1.25);
+      this.untouched = 0;
+    } else this.untouched += dt;
+    this.zoom = clamp(this.zoom * (1 + wish.zoom * 0.09), 0.55, 2.6);
+    if (wish.taps.includes('lookAhead')) this.untouched = 9;
+
+    if (this.untouched > 1.6 && (speed > 1.2 || this.untouched > 8.9)) {
+      const eager = m.mode === 'foot' ? 1.1 : 2.3;
+      this.heading = turnTowards(this.heading, m.facing, eager, dt);
+      this.pitch = settle(this.pitch, frame.pitch, 1, dt);
+    }
+    const quick = clamp(speed / 26, 0, 1);
+    const snap = this.settled ? 4 : 1e6;
+    this.back = settle(this.back, frame.back * this.zoom * (1 + quick * 0.16), snap, dt);
+    this.up = settle(this.up, frame.up, snap, dt);
+    // She stands a little to the left, which leaves the way ahead open.
+    this.aside = settle(this.aside, mapOut ? 0 : frame.aside, snap, dt);
+    const sideX = -Math.cos(this.heading) * this.aside;
+    const sideZ = Math.sin(this.heading) * this.aside;
+    this.focus.set(m.x, this.settled ? settle(this.focus.y, m.y, 9, dt) : m.y, m.z);
+
+    const flat = Math.cos(this.pitch) * this.back;
+    const at = this.lens.position;
+    at.set(this.focus.x + sideX - Math.sin(this.heading) * flat, this.focus.y + this.up * 0.62 + Math.sin(this.pitch) * this.back, this.focus.z + sideZ - Math.cos(this.heading) * flat);
+    const floor = groundHeight(state.coat, at.x, at.z, m.y < -3 ? m.y + 6 : Infinity);
+    const inGorge = m.y < floor - 6;
+    if (!inGorge) at.y = Math.max(at.y, floor + 1.1, roofOver(at.x, at.z, at.y) + 0.8);
+    else {
+      // Down in the Lining the camera comes in close rather than going up through the wall.
+      for (let t = 1; t > 0.2; t -= 0.1) {
+        at.x = lerp(this.focus.x, this.focus.x - Math.sin(this.heading) * flat, t);
+        at.z = lerp(this.focus.z, this.focus.z - Math.cos(this.heading) * flat, t);
+        if (groundHeight(state.coat, at.x, at.z, m.y + 6) < at.y - 1) break;
+      }
+    }
+    if (this.shake > 0.001) {
+      at.x += Math.sin(clock * 47) * this.shake * 0.5;
+      at.y += Math.sin(clock * 61) * this.shake * 0.4;
+      this.shake *= Math.exp(-1.6 * dt);
+    }
+    // Aim well past the mender: it keeps her low in the frame and the country high in it.
+    const beyond = 26;
+    this.aim.set(this.focus.x + sideX + Math.sin(this.heading) * beyond, this.focus.y + frame.look + (at.y - this.focus.y) * 0.52 - Math.sin(this.pitch) * beyond * 0.55, this.focus.z + sideZ + Math.cos(this.heading) * beyond);
+    this.lens.lookAt(this.aim);
+    // Wider with speed, and wider again from high up, where there is a whole coat to see.
+    const wide = FIELD_OF_VIEW + quick * 5 + (m.mode === 'glide' ? clamp((m.y - 140) / 300, 0, 1) * 10 : 0);
+    this.lens.fov = settle(this.lens.fov, wide, snap === 4 ? 3 : snap, dt);
+    this.mapOpen = settle(this.mapOpen, mapOut ? 1 : 0, snap === 4 ? 6 : snap, dt);
+    if (this.mapOpen > 0.002) this.lens.setViewOffset(this.width, 1, (MAP_SHARE / 2) * this.width * this.mapOpen, 0, this.width, 1);
+    else this.lens.clearViewOffset();
+    this.lens.updateProjectionMatrix();
+    this.settled = true;
+  }
+
+  resize(aspect) {
+    this.width = aspect;
+    this.lens.aspect = aspect;
+    this.lens.updateProjectionMatrix();
+  }
+}

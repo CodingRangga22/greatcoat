@@ -1,0 +1,36 @@
+// Puts the labels round the edge of the picture and keeps them true. The middle belongs to the country.
+import { ButtonMinimap } from '../map/button-minimap.js';
+import { CounterStrip } from './counter-strip.js';
+import { KeyPrompt } from './key-prompt.js';
+import { LandmarkLabels } from './landmark-labels.js';
+import { TaskCard } from './task-card.js';
+import { ThreeWaysCard } from './three-ways-card.js';
+import { WarmthAsAZip } from './warmth-as-a-zip.js';
+
+export class EverythingOnScreen {
+  constructor(hud, news, pattern, press) {
+    this.hud = hud;
+    this.news = news;
+    this.task = new TaskCard(hud);
+    this.warmth = new WarmthAsAZip(hud);
+    this.ways = new ThreeWaysCard(hud, press);
+    this.map = new ButtonMinimap(hud, pattern, () => press('map'));
+    this.strip = new CounterStrip(hud);
+    this.prompt = new KeyPrompt(hud, () => press('use'));
+    this.names = new LandmarkLabels(hud);
+  }
+
+  update(game, dt) {
+    const { state, plan, pages, camera } = game;
+    this.task.update(state);
+    this.news.update(state, plan, dt);
+    this.warmth.update(state, dt);
+    this.ways.update(plan, state.chosenWay, game.dilemma);
+    this.map.update(state, plan.ways, dt);
+    this.strip.update(state);
+    this.prompt.update(game, dt);
+    this.names.update(state, camera.lens, Boolean(pages.current), dt);
+    this.hud.classList.toggle('map-open', pages.current === 'map');
+    pages.update(dt);
+  }
+}

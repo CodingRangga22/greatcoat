@@ -1,0 +1,35 @@
+// Bottom centre: the one thing that the use key will do here, or how to handle what you are riding for the
+// first few moments that you ride it.
+import { label, show, write } from './label-maker.js';
+
+const HANDLING = {
+  pull: ['W', 'to open, S to shut'],
+  cart: ['W A S D', 'to drive, Space to slide'],
+  glide: ['W S', 'to dive and climb, A D to lean'],
+};
+const TAUGHT_FOR = 9;
+
+export class KeyPrompt {
+  constructor(hud, press) {
+    this.box = label(hud, 'paper prompt');
+    this.key = label(this.box, 'key', 'b');
+    this.words = label(this.box, 'words', 'span');
+    this.box.addEventListener('click', press);
+    this.taught = {};
+  }
+
+  update(game, dt) {
+    const { state, reach, pages } = game;
+    const { mode } = state.mender;
+    let says = reach && !game.busy ? ['E', reach.say] : null;
+    if (HANDLING[mode] && (this.taught[mode] ?? 0) < TAUGHT_FOR) {
+      this.taught[mode] = (this.taught[mode] ?? 0) + dt;
+      says = HANDLING[mode];
+    }
+    if (mode === 'foot' && !game.walker.grounded && game.walker.airSeconds > 0.4) says = ['SPACE', 'open the handkerchief'];
+    show(this.box, Boolean(says) && !pages.current);
+    if (!says) return;
+    write(this.key, says[0]);
+    write(this.words, says[1]);
+  }
+}

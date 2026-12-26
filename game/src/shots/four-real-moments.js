@@ -1,0 +1,147 @@
+// The four pictures, each a real moment. The director plays the game to get there: it takes errands, does
+// them, rides Pulls, drives and glides through the same functions that the keys call, then stops the clock.
+import { landmarkById } from '../landmarks/24-landmarks.js';
+import { errandInHand, takeErrand } from '../errands/doing-an-errand.js';
+import { NO_WISH } from '../play/keys-and-mouse.js';
+import { doTheDeed } from '../play/doing-the-deed.js';
+import { standingHeight } from '../play/solid-things.js';
+import { openHandkerchief } from '../travel/glide-on-his-breath.js';
+import { placeAlongZip, zipById } from '../zips/12-zips.js';
+import { climbOntoThePull } from '../zips/ride-the-pull.js';
+
+const TICK = 1 / 60;
+
+function run(game, seconds, wish = {}) {
+  for (let n = 0; n < Math.round(seconds / TICK); n += 1) game.step({ ...NO_WISH, ...wish, taps: [] }, TICK);
+}
+
+function goTo(game, x, z, facing = game.state.mender.facing) {
+  const m = game.state.mender;
+  Object.assign(m, { x, z, facing, mode: 'foot', y: standingHeight(game.state.coat, x, z, 1000) });
+  Object.assign(game.walker, { vx: 0, vz: 0, vy: 0, grounded: true });
+  game.camera.jumpBehind(facing);
+}
+
+/** Does an errand from beginning to end, going to each place that it names. */
+function doErrand(game, id) {
+  takeErrand(game.state, id);
+  while (errandInHand(game.state)?.errand.id === id) {
+    const { step } = errandInHand(game.state);
+    goTo(game, step.x, step.z);
+    run(game, 0.1);
+    for (let n = 0; n < 3 && errandInHand(game.state)?.step.deed === step.deed; n += 1) doTheDeed(game, { deed: step.deed, step });
+  }
+}
+
+/** Rides a Pull until `metres` of its zip are open. */
+function rideOpen(game, id, metres) {
+  const { state, ride } = game;
+  const p = placeAlongZip(zipById(id), 0);
+  goTo(game, p.x, p.z);
+  climbOntoThePull(state, ride, zipById(id));
+  let left = 9000;
+  while (state.coat.openMetres[id] < metres && (left -= 1) > 0) game.step({ ...NO_WISH, ahead: 1, taps: [] }, TICK);
+  doTheDeed(game, { deed: 'step off' });
+  state.coat.openMetres[id] = Math.min(state.coat.openMetres[id], metres);
+}
+
+const FIRST_DAYS_WORK = ['last-button', 'lamp-oil', 'fifth-button', 'skirt-lane', 'teaspoon', 'bite-lake'];
+
+function clearTheNews(game) {
+  game.news.queue.length = 0;
+  game.news.now = null;
+  game.news.noticeFor = 0;
+}
+
+const MOMENTS = {
+  /** Late afternoon on the western lip of the Long Zip, with the comb for the Sleeper's moustache. */
+  cover(game) {
+    const { state, reel } = game;
+    for (const id of FIRST_DAYS_WORK) doErrand(game, id);
+    takeErrand(state, 'comb');
+    doTheDeed(game, { deed: 'pick', step: errandInHand(state).step });
+    const long = zipById('long');
+    const lip = long.stations.findIndex((p) => p.z < -500) * 4;
+    rideOpen(game, 'long', lip + 78);
+    const at = placeAlongZip(long, lip - 24);
+    Object.assign(state.cart, { x: at.x + at.tz * 34, z: at.z - at.tx * 34, facing: Math.atan2(at.tx, at.tz) + 0.05 });
+    Object.assign(reel, { y: 0, vx: Math.sin(state.cart.facing) * 8, vz: Math.cos(state.cart.facing) * 8 });
+    state.mender.mode = 'cart';
+    state.hour = 16.45;
+    state.breathClock = 17.4;
+    run(game, 1.3, { ahead: 1 });
+    run(game, 0.42, { ahead: 1, side: 1 });
+    state.seconds = 90;
+    clearTheNews(game);
+    game.camera.heading = state.cart.facing + 0.02;
+    game.camera.settled = false;
+  },
+
+  /** The paper pattern unfolded on top of Top Button Tower. */
+  map(game) {
+    const { state } = game;
+    for (const id of FIRST_DAYS_WORK.slice(0, 4)) doErrand(game, id);
+    rideOpen(game, 'long', 760);
+    const tower = landmarkById('tower');
+    goTo(game, tower.x + 1.2, tower.z + 2.4, 0.1);
+    state.hour = 10.2;
+    state.pinned = 'market';
+    game.pages.open('map');
+    run(game, 0.8);
+    clearTheNews(game);
+    game.camera.jumpBehind(0.1);
+  },
+
+  /** High over the hem under the handkerchief, with the whole coat below. */
+  glide(game) {
+    const { state, walker, glider } = game;
+    for (const id of FIRST_DAYS_WORK.slice(0, 5)) doErrand(game, id);
+    rideOpen(game, 'long', 1240);
+    takeErrand(state, 'bite-lake');
+    goTo(game, 40, 1500, Math.PI);
+    state.hour = 12.2;
+    state.mender.y = 600;
+    walker.grounded = false;
+    openHandkerchief(state, walker, glider);
+    Object.assign(state.mender, { x: 60, z: 1880 });
+    state.breathClock = 14;
+    run(game, 0.9, { side: -0.35 });
+    clearTheNews(game);
+    game.camera.jumpBehind(Math.PI);
+  },
+
+  /** After dark in the Lining, on the evening that Hop Lane shut. */
+  night(game) {
+    const { state } = game;
+    for (const id of FIRST_DAYS_WORK) doErrand(game, id);
+    rideOpen(game, 'hand', 340);
+    const hand = zipById('hand');
+    const at = placeAlongZip(hand, 150);
+    goTo(game, at.x, at.z, Math.atan2(at.tx, at.tz));
+    state.hour = 20.6;
+    state.day = 3;
+    state.warmth = 60.4;
+    clearTheNews(game);
+    let left = 60 * 60;
+    while (state.warmth >= 60 && (left -= 1) > 0) game.step(NO_WISH, TICK);
+    run(game, 1.5, { ahead: 1 });
+  },
+};
+
+export const MOMENT_NAMES = Object.keys(MOMENTS);
+
+/** Plays to a moment, waits for the three ways, and leaves the clock stopped there. */
+export async function playToTheMoment(game, name) {
+  const moment = MOMENTS[name];
+  if (!moment) throw new Error(`no such moment: ${name}`);
+  game.saving = false;
+  moment(game);
+  const { state, plan } = game;
+  game.camera.settled = false;
+  game.step(NO_WISH, TICK);
+  if (state.goal) {
+    await plan.ready;
+    plan.ways = await plan.ask(state, state.mender, state.goal, 'cart');
+    game.waysChanged(plan.ways);
+  }
+}

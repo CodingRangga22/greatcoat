@@ -29,15 +29,17 @@ export function dropIntoTheLining(across, open) {
   return GORGE.depth * open * clamp((lip - u) / (GORGE.wall * open), 0, 1);
 }
 
-/** Height of the ground at a place, with every open zip and fastened button taken into account. */
-export function groundHeight(coat, x, z) {
+/** Height of the ground at a place, with every open zip and fastened button taken into account.
+ *  Someone standing well below a strap, at height `from`, passes under it. */
+export function groundHeight(coat, x, z, from = Infinity) {
   const land = closedLandHeight(x, z);
   const near = nearestZip(x, z);
   if (!near || Math.abs(near.across) > CORRIDOR || near.s < 0 || near.s > near.zip.length) return land;
   const open = howOpen(coat.openMetres[near.zip.id], near.s);
   const ground = land - dropIntoTheLining(near.across, open);
   if (near.zip.id !== 'long') return ground;
-  return Math.max(ground, strapHeightAt(coat, near.s, near.across, land));
+  const strap = strapHeightAt(coat, near.s, near.across, land);
+  return from < strap - 3 ? ground : Math.max(ground, strap);
 }
 
 /** True when a place is down on the satin floor of an open zip. */

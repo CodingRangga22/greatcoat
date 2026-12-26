@@ -3,7 +3,7 @@
 import { howOpen, openZipBetween } from '../zips/unzip-the-land-to-get-through.js';
 import { nearestZip } from '../zips/12-zips.js';
 
-export const ROADS = [
+const SURVEY = [
   { id: 'tape-south', name: 'Tape Measure Road', kind: 'tape', line: [[176, -158], [128, -40], [92, 78], [170, 215], [262, 345], [352, 470], [428, 508], [520, 628], [580, 760], [596, 900], [560, 1040], [545, 1140], [540, 1246]] },
   { id: 'tape-west', name: 'Tape Road West', kind: 'tape', line: [[176, -158], [80, -96], [-15, -90], [-180, -108], [-420, -170], [-550, -400], [-662, -590], [-790, -492], [-944, -285], [-1100, -75], [-1260, 140], [-1400, 326], [-1462, 372]] },
   { id: 'tape-east', name: 'Tape Road East', kind: 'tape', line: [[176, -158], [330, -330], [560, -540], [700, -745], [850, -687], [1060, -560], [1240, -460], [1390, -376], [1382, -200], [1366, 60], [1350, 330], [1398, 566]] },
@@ -27,6 +27,35 @@ export const ROADS = [
   { id: 'apple', name: 'Apple Lane', kind: 'lane', line: [[-944, -285], [-1060, -380], [-1150, -330], [-1240, -200], [-1180, -170], [-1100, -75]] },
   { id: 'key', name: 'Key Lane', kind: 'lane', line: [[1366, 60], [1398, 88], [1512, 96], [1590, 60]] },
 ];
+
+/** Rounds the corners of a surveyed line. It still passes through every surveyed point. */
+function walkOf(line) {
+  const walk = [];
+  const held = (n) => line[Math.max(0, Math.min(line.length - 1, n))];
+  for (let i = 0; i < line.length - 1; i += 1) {
+    const [p0, p1, p2, p3] = [held(i - 1), held(i), held(i + 1), held(i + 2)];
+    const length = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const steps = Math.max(1, Math.round(length / 9));
+    // The bend at each end is limited by the shorter neighbour, so tight corners never loop.
+    const pull = (a, b, c) => {
+      const span = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+      const reach = Math.min(length, Math.hypot(b[0] - a[0], b[1] - a[1]) || length, Math.hypot(c[0] - b[0], c[1] - b[1]) || length) * 0.9;
+      return [((c[0] - a[0]) / span) * reach, ((c[1] - a[1]) / span) * reach];
+    };
+    const m1 = pull(p0, p1, p2);
+    const m2 = pull(p1, p2, p3);
+    for (let k = 0; k < steps; k += 1) {
+      const t = k / steps;
+      const [t2, t3] = [t * t, t * t * t];
+      walk.push([0, 1].map((n) => (2 * t3 - 3 * t2 + 1) * p1[n] + (t3 - 2 * t2 + t) * m1[n] + (3 * t2 - 2 * t3) * p2[n] + (t3 - t2) * m2[n]));
+    }
+  }
+  walk.push(line[line.length - 1]);
+  return walk;
+}
+
+/** `line` is the survey that the route planner uses; `walk` is the road as laid, painted and driven. */
+export const ROADS = SURVEY.map((road) => ({ ...road, walk: walkOf(road.line) }));
 
 export const roadById = (id) => ROADS.find((r) => r.id === id);
 

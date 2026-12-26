@@ -22,6 +22,7 @@ export const LAKES = [
   { name: 'Teaspoon Water', x: 470, z: 880, radius: 74, level: 24 },
   { name: 'Lapel Pond', x: -250, z: 960, radius: 58, level: 22 },
   { name: 'The Falls Pool', x: 330, z: 1052, radius: 46, level: 11 },
+  { name: 'Cuff Basin', x: 1462, z: 668, radius: 68, level: 4 },
 ];
 
 /** Hills and shelves with a job: a flat top for something to stand on. */

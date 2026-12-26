@@ -1,9 +1,101 @@
 @font-face { font-family: 'Young Serif'; src: url('vendor/fonts/young-serif.woff2') format('woff2'); font-display: block; }
 @font-face { font-family: 'Bricolage'; src: url('vendor/fonts/bricolage-grotesque-800.woff2') format('woff2'); font-weight: 800; font-display: block; }
 
+/* One rem is 10 px in a 1280 x 800 window, and everything on screen grows with the window. */
 * { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; overflow: hidden; background: #f3d9b1; color: #2c211a; font: 800 20px 'Bricolage', sans-serif; user-select: none; }
-#country { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#hud { position: fixed; inset: 0; pointer-events: none; }
-#opening { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #f1e8d6; }
-#opening h1 { font: 400 84px 'Young Serif', serif; letter-spacing: 2px; }
+html { font-size: clamp(7px, min(0.78125vw, 1.25vh), 20px); }
+html, body { height: 100%; overflow: hidden; background: #f3d9b1; color: #2c211a; user-select: none; }
+body { font: 800 2rem/1.05 'Bricolage', sans-serif; }
+canvas { display: block; }
+#country { position: fixed; inset: 0; width: 100%; height: 100%; }
+#hud { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+
+/* Paper labels: chalk ground, dark ink, one dashed line of stitching inside the edge. */
+.paper { position: absolute; background: #f6eedd; border-radius: 0.5rem; box-shadow: 0 0.3rem 0.9rem rgba(44, 33, 26, 0.32); padding: 1.1rem 1.4rem; pointer-events: auto; }
+.paper::after { content: ''; position: absolute; inset: 0.45rem; border: 0.18rem dashed rgba(44, 33, 26, 0.42); border-radius: 0.3rem; pointer-events: none; }
+.name { font: 400 2.6rem/1.08 'Young Serif', serif; }
+.kind { font-size: 2rem; letter-spacing: 0.02em; color: #2b56b5; }
+.line { font-size: 2rem; }
+
+.task { left: 1.6rem; top: 1.6rem; width: 29rem; padding: 1.2rem 1.5rem 1.3rem; }
+.task .name { margin: 0.35rem 0 0.4rem; }
+
+.banner { left: 50%; top: 1.6rem; transform: translateX(-50%); max-width: 64rem; width: max-content; text-align: center; padding: 1.1rem 2rem 1.2rem; }
+.banner .big { font: 400 4rem/1.02 'Young Serif', serif; }
+.banner .small { font-size: 2.2rem; margin-top: 0.5rem; }
+.banner.rule { width: 60rem; }
+.banner.cold { background: #2c211a; color: #f6eedd; }
+.banner.cold::after { border-color: rgba(246, 238, 221, 0.5); }
+.banner.cold .big, .banner.wide .big { font: 800 4.6rem/1 'Bricolage', sans-serif; }
+.noticed { left: 50%; bottom: 7rem; transform: translateX(-50%); max-width: 74rem; width: max-content; text-align: center; background: #f5c22e; padding: 1.2rem 2.2rem; }
+.noticed .kind { font-size: 4.4rem; color: #2c211a; letter-spacing: 0; }
+
+.warmth { right: 1.6rem; top: 1.6rem; width: 9.4rem; height: 23.6rem; padding: 1rem 0.8rem; text-align: center; }
+.warmth .number { font-size: 4.2rem; line-height: 0.92; }
+.warmth .word { font-size: 2rem; line-height: 1; }
+.warmth .zip { width: 6rem; height: 14.4rem; margin: 0.5rem auto 0; }
+
+.ways { position: absolute; right: 1.6rem; top: 26.4rem; width: 26.4rem; display: grid; gap: 0.7rem; }
+.way { position: relative; display: grid; grid-template-columns: 4.2rem auto 1fr; column-gap: 0.9rem; align-items: center; padding: 0.75rem 1.1rem 0.85rem; cursor: pointer; opacity: 0.94; }
+.way .number, .choice .number { width: 4rem; height: 4rem; border-radius: 50%; background: var(--colour); border: 0.3rem solid #2c211a; display: grid; place-content: center; font-size: 2.6rem; line-height: 1; }
+.way:nth-child(2) .number { color: #fff7e6; }
+.way .time { font-size: 4.4rem; line-height: 0.9; letter-spacing: -0.02em; }
+.way .side .name { font: 800 2rem/1 'Bricolage', sans-serif; }
+.way .cost { display: none; }
+.way .what { grid-column: 1 / -1; font-size: 2rem; line-height: 1.02; margin-top: 0.35rem; }
+.way:not(.chosen) .what { display: none; }
+.way.chosen { opacity: 1; outline: 0.45rem solid var(--colour); box-shadow: 0 0 0 0.7rem #2c211a; }
+
+.dilemma { position: absolute; left: 50%; bottom: 7.4rem; transform: translateX(-50%); width: max-content; display: grid; gap: 1rem; }
+.choice { position: relative; display: flex; gap: 1.4rem; align-items: center; padding: 0.9rem 2.2rem 0.9rem 1.3rem; cursor: pointer; }
+.choice .number { --colour: #f5c22e; width: 5.2rem; height: 5.2rem; font-size: 3.8rem; }
+.choice .words { font-size: 4.4rem; line-height: 1; }
+
+.button-map { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 17.2rem; height: 17.2rem; border-radius: 50%; box-shadow: 0 0.4rem 1.1rem rgba(44, 33, 26, 0.45); pointer-events: auto; cursor: pointer; }
+.button-map .face { width: 100%; height: 100%; border-radius: 50%; }
+
+.strip { left: 1.6rem; bottom: 1.6rem; padding: 0.75rem 1.3rem; display: flex; gap: 1.9rem; font-size: 2rem; line-height: 1; white-space: nowrap; }
+.strip .figure { color: #2b56b5; }
+
+.prompt { left: 50%; bottom: 7.2rem; transform: translateX(-50%); display: flex; gap: 1.1rem; align-items: center; padding: 0.9rem 1.8rem; white-space: nowrap; cursor: pointer; }
+.key { display: inline-block; background: #2c211a; color: #f6eedd; border-radius: 0.5rem; padding: 0.35rem 0.9rem; font-size: 2.2rem; line-height: 1.1; min-width: 3.2rem; text-align: center; }
+.prompt .words { font: 400 2.6rem/1 'Young Serif', serif; }
+
+.landmark { position: absolute; left: 0; top: 0; background: #f6eedd; border: 0.2rem solid #2c211a; border-radius: 0.5rem; padding: 0.3rem 0.9rem 0.45rem; display: flex; gap: 0.9rem; align-items: baseline; white-space: nowrap; }
+.landmark .away { font-size: 2rem; color: #2b56b5; }
+.landmark::after { content: ''; position: absolute; left: 50%; top: 100%; width: 0.3rem; height: var(--string); background: #2c211a; }
+
+/* The map takes the right-hand side; the country stays in view on the left. */
+#hud.map-open > :not(.map-page) { visibility: hidden; }
+#hud.map-open > .task { visibility: visible; }
+.map-page { position: absolute; right: 0; top: 0; width: 60%; height: 100%; pointer-events: auto; padding: 1.6rem 1.6rem 1.6rem 0; }
+.sheet { position: relative; width: 100%; height: 100%; background: #f0e4c8; box-shadow: 0 0 2.6rem rgba(44, 33, 26, 0.55); outline: 0.2rem dashed rgba(44, 33, 26, 0.55); outline-offset: -1rem; overflow: hidden; }
+.sheet .pattern { width: 100%; height: 100%; cursor: pointer; }
+.sheet .title { position: absolute; left: 2.4rem; top: 2rem; right: 2.4rem; font: 800 4.4rem/1 'Bricolage', sans-serif; pointer-events: none; text-align: center; }
+.sheet .times { position: absolute; left: 0; right: 0; bottom: 2.2rem; display: flex; justify-content: center; gap: 1.6rem; pointer-events: none; }
+.sheet .hint { position: absolute; left: 0; right: 0; bottom: 9.4rem; text-align: center; font-size: 2rem; pointer-events: none; display: none; }
+.tag { display: flex; align-items: center; gap: 0.9rem; background: #f6eedd; border: 0.35rem solid #2c211a; border-radius: 5rem; padding: 0.3rem 2rem 0.3rem 0.4rem; }
+.tag .number { width: 5.2rem; height: 5.2rem; border-radius: 50%; display: grid; place-content: center; font-size: 3.6rem; background: #fff7e6; border: 0.3rem solid #2c211a; }
+.tag.n2 .number { background: #d42a42; color: #fff7e6; }
+.tag.n3 .number { background: #f5c22e; }
+.tag .time { font-size: 5.2rem; line-height: 1; }
+
+.page { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 84rem; max-height: 92vh; overflow: auto; padding: 2.8rem 3.2rem; }
+.page .heading { font: 400 4rem/1.1 'Young Serif', serif; margin-bottom: 1.4rem; }
+.page .second { font-size: 3rem; margin-top: 2rem; }
+.page .quote { font: 400 2.4rem/1.35 'Young Serif', serif; margin-bottom: 1.2rem; }
+.page .row { display: grid; grid-template-columns: 4rem 1fr auto; gap: 1.6rem; align-items: center; padding: 0.9rem 0.6rem; border-top: 0.2rem dashed rgba(44, 33, 26, 0.3); cursor: pointer; }
+.page .row:hover { background: #fff7e6; }
+.page .row.done { opacity: 0.62; }
+.page .words .line { font: 400 2rem/1.25 'Young Serif', serif; }
+.page .side { font-size: 2rem; color: #2b56b5; text-align: right; max-width: 24rem; }
+.page .foot { margin-top: 1.8rem; font-size: 2rem; opacity: 0.75; cursor: pointer; }
+.page .keys { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem 1.8rem; align-items: center; }
+
+#opening { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2rem; text-align: center; background: #f1e8d6; transition: opacity 0.7s; z-index: 5; }
+#opening.ready { background: linear-gradient(rgba(241, 232, 214, 0.86), rgba(241, 232, 214, 0) 62%); place-content: start center; padding-top: 7vh; }
+#opening h1 { font: 400 11rem/1 'Young Serif', serif; letter-spacing: 0.02em; }
+#opening p { font-size: 2.6rem; }
+#opening .start { font: 800 2.8rem/1 'Bricolage', sans-serif; color: #f6eedd; background: #2c211a; border: 0; border-radius: 0.6rem; padding: 1.5rem 2.6rem; cursor: pointer; margin: 0 0.8rem; }
+#opening .start.second { background: #f6eedd; color: #2c211a; outline: 0.25rem solid #2c211a; }
+#opening.gone { opacity: 0; pointer-events: none; }
