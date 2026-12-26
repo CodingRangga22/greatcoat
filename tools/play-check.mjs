@@ -66,10 +66,12 @@ async function keyboardAlone() {
     await p.tap('KeyE');
     said(p.who, 'takes the Reel', (await p.see()).mode === 'cart');
     const goal = (await p.see()).goal;
+    // It must cover the ground between where the cart stood and the 20 m round the goal where we let go.
+    const toGo = Math.hypot(goal.x - s0.cart.x, goal.z - s0.cart.z) - 20;
     await p.goTo(goal.x, goal.z, 20, 32);
     await p.stop();
     const s2 = await p.see();
-    said(p.who, 'drives', s2.travelled.cart > 80, `${s2.travelled.cart.toFixed(0)} m by cart`);
+    said(p.who, 'drives', s2.travelled.cart > toGo * 0.85, `${s2.travelled.cart.toFixed(0)} m by cart, ${toGo.toFixed(0)} m to go`);
     await p.until((s) => s.reach === 'fasten', 3);
     await p.tap('KeyE');
     const s3 = await p.see();

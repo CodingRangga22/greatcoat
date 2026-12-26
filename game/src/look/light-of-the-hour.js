@@ -6,24 +6,24 @@ import { air } from './haze-between-planes.js';
 export const SUNRISE = 6;
 export const SUNSET = 20;
 
-// hour, sun colour, sun strength, sky at the top, sky at the edge, haze, fill from above, fill from below, fill strength, night
+// hour, sun colour, sun strength, sky at the top, sky at the edge, haze, fill from above, fill from below, fill strength, night, sky half way up
 const HOURS = [
-  [0, '#a9bfff', 1.9, '#0b1534', '#27406f', '#24375f', '#5c78c4', '#1d2340', 1.15, 1],
-  [5.2, '#a9bfff', 1.6, '#101d44', '#4a5d8c', '#3a4c78', '#5c78c4', '#2a2c44', 1.1, 0.9],
-  [6.6, '#ffb27a', 2.3, '#4f7bb8', '#ffd0a0', '#eec0a0', '#93a9da', '#6e5a48', 1.0, 0.08],
-  [9, '#ffe3b8', 3.5, '#3f7fc4', '#dfe6e0', '#dcdcd0', '#9dbfe8', '#8a7a52', 1.05, 0],
-  [13, '#fff0d6', 3.9, '#3a7cc6', '#d9e6ea', '#d5dcd8', '#a6c6ee', '#90825a', 1.1, 0],
-  [16.6, '#ffd08c', 4.7, '#3d86d4', '#d6dccb', '#ecd9b4', '#8fb3e0', '#94794c', 1.02, 0],
-  [18.6, '#ffb469', 4.0, '#4a80c6', '#ffce86', '#f2c288', '#94aedd', '#7c5a44', 0.95, 0.04],
-  [20, '#d99a94', 1.6, '#2c4078', '#ea9c84', '#b98a8c', '#7484c0', '#4b3c48', 0.95, 0.4],
-  [21.2, '#a9bfff', 1.9, '#0d183b', '#30487c', '#2a3d68', '#5c78c4', '#1f2544', 1.12, 1],
-  [24, '#a9bfff', 1.9, '#0b1534', '#27406f', '#24375f', '#5c78c4', '#1d2340', 1.15, 1],
-].map(([hour, sun, strength, top, edge, haze, above, below, fill, night]) => ({
+  [0, '#a9bfff', 1.9, '#0b1534', '#27406f', '#24375f', '#5c78c4', '#1d2340', 1.15, 1, '#152450'],
+  [5.2, '#a9bfff', 1.6, '#101d44', '#4a5d8c', '#3a4c78', '#5c78c4', '#2a2c44', 1.1, 0.9, '#28396a'],
+  [6.6, '#ffb27a', 2.3, '#4f7bb8', '#ffd0a0', '#eec0a0', '#93a9da', '#6e5a48', 1.0, 0.08, '#b9a7c4'],
+  [9, '#ffe3b8', 3.5, '#3577c8', '#f2ead6', '#dfe0d8', '#9dbfe8', '#8a7a52', 1.05, 0, '#8fbfe4'],
+  [13, '#fff0d6', 3.9, '#2f74c8', '#e2eef2', '#d6e2e6', '#a6c6ee', '#90825a', 1.1, 0, '#86b8e2'],
+  [16.6, '#ffd08c', 4.7, '#2c74cf', '#ffd6a0', '#f0d0b8', '#8fb3e0', '#94794c', 1.02, 0, '#86bdea'],
+  [18.6, '#ffb469', 4.0, '#3f69b8', '#ffb562', '#f1b48c', '#94aedd', '#7c5a44', 0.95, 0.04, '#b3a6cf'],
+  [20, '#d99a94', 1.6, '#2c4078', '#ea9c84', '#b98a8c', '#7484c0', '#4b3c48', 0.95, 0.4, '#8a5f8f'],
+  [21.2, '#a9bfff', 1.9, '#0d183b', '#30487c', '#2a3d68', '#5c78c4', '#1f2544', 1.12, 1, '#1a2a58'],
+  [24, '#a9bfff', 1.9, '#0b1534', '#27406f', '#24375f', '#5c78c4', '#1d2340', 1.15, 1, '#152450'],
+].map(([hour, sun, strength, top, edge, haze, above, below, fill, night, middle]) => ({
   hour, sun: new THREE.Color(sun), strength, top: new THREE.Color(top), edge: new THREE.Color(edge), haze: new THREE.Color(haze),
-  above: new THREE.Color(above), below: new THREE.Color(below), fill, night,
+  middle: new THREE.Color(middle), above: new THREE.Color(above), below: new THREE.Color(below), fill, night,
 }));
 
-const mixed = { sun: new THREE.Color(), top: new THREE.Color(), edge: new THREE.Color(), haze: new THREE.Color(), above: new THREE.Color(), below: new THREE.Color() };
+const mixed = { sun: new THREE.Color(), middle: new THREE.Color(), top: new THREE.Color(), edge: new THREE.Color(), haze: new THREE.Color(), above: new THREE.Color(), below: new THREE.Color() };
 
 /** The look of any moment of the day, blended between the hours above. */
 export function lookOfTheHour(hour) {
@@ -32,7 +32,7 @@ export function lookOfTheHour(hour) {
   const a = HOURS[n];
   const b = HOURS[n + 1];
   const t = clamp((hour - a.hour) / (b.hour - a.hour), 0, 1);
-  for (const k of ['sun', 'top', 'edge', 'haze', 'above', 'below']) mixed[k].lerpColors(a[k], b[k], t);
+  for (const k of ['sun', 'top', 'middle', 'edge', 'haze', 'above', 'below']) mixed[k].lerpColors(a[k], b[k], t);
   for (const k of ['strength', 'fill', 'night']) mixed[k] = lerp(a[k], b[k], t);
   return mixed;
 }

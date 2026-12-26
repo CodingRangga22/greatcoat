@@ -29,7 +29,7 @@ export const measureInThePage = `(() => {
   const moths = game.world.moths.moths.filter((m) => m.model.visible).map((m) => boxOf([m.model])).filter((b) => b.right > 0 && b.left < W && b.bottom > 0 && b.top < H).map((b) => Math.round(b.left) + ',' + Math.round(b.top) + ' ' + Math.round(b.right - b.left) + 'x' + Math.round(b.bottom - b.top));
   const face = boxOf([game.world.sleeper]);
   const seen = (n) => { const s = getComputedStyle(n); const r = n.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0; };
-  const labels = [...document.querySelectorAll('.paper, .landmark, .button-map, .sheet')].filter(seen);
+  const labels = [...document.querySelectorAll('.paper, .landmark, .button-map, .sheet, .flag-touch')].filter(seen);
   const cells = new Uint8Array(320 * 200);
   for (const n of labels) { const r = n.getBoundingClientRect(); for (let j = 0; j < 200; j++) for (let i = 0; i < 320; i++) { const x = (i + 0.5) / 320 * W, y = (j + 0.5) / 200 * H; if (x > r.left && x < r.right && y > r.top && y < r.bottom && (!n.classList.contains('button-map') || Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) < r.width / 2)) cells[j * 320 + i] = 1; } }
   const areas = labels.map((n) => { const r = n.getBoundingClientRect(); return n.className.replace('paper ', '') + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); });

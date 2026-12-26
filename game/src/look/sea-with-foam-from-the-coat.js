@@ -78,7 +78,9 @@ void main() {
   float foam = smoothstep(lapping + 2.5, lapping, offshore + 5.0 * (noise2(p / 6.0) - 0.5));
   float rollers = smoothstep(0.93, 1.0, sin(offshore * 0.21 + airTime * 0.55 + 2.0 * noise2(p / 40.0))) * smoothstep(75.0, 18.0, offshore) * 0.55 * calm;
   colour = mix(colour, vec3(0.96, 0.95, 0.9) * mix(1.0, 0.45, nightAmount), clamp(max(foam * calm * 0.9, rollers * noise2(p / 14.0)), 0.0, 1.0));
-  gl_FragColor = vec4(throughTheHaze(colour, vFar * 0.5), 1.0);
+  // The sea has no far edge: long before it ends it has become the air above it.
+  colour = mix(throughTheHaze(colour, vFar * 0.5), hazeColour, smoothstep(3200.0, 8600.0, distance(vPlace.xz, cameraPosition.xz)));
+  gl_FragColor = vec4(colour, 1.0);
 }`;
 
 export function fillTheSea(sky) {
@@ -94,7 +96,7 @@ export function fillTheSea(sky) {
     uniforms: { ...shared, lakeRadius: { value: radius }, lakeCentre: { value: new THREE.Vector2(x, z) } },
     vertexShader: vertex, fragmentShader: fragment,
   });
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000, 40, 40).rotateX(-Math.PI / 2), waterMaterial(0, 0, 0));
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(9000, 96).rotateX(-Math.PI / 2), waterMaterial(0, 0, 0));
   sea.name = 'the sea';
   const lakes = new THREE.Group();
   for (const l of LAKES) {

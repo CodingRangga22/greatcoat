@@ -82,12 +82,13 @@ export async function buildTheWorld(renderer, finish, camera, say) {
   w.villages = buildTheVillages();
   w.signs = putOutTheSigns();
   scene.add(w.woods.group, w.farms.group, w.villages.group, w.signs.group);
-  w.grass = new GrassNearYourFeet(scene);
+  w.grass = new GrassNearYourFeet(scene, w.painting);
   w.sheep = new SheepThatGraze(scene);
 
   await progress('Threading the needle');
-  const { figure, joints } = buildDorrie();
+  const { figure, scarf, joints } = buildDorrie();
   w.dorrie = figure;
+  w.scarf = scarf;
   w.animation = new MenderAnimation(joints);
   w.reelModel = buildTheReel();
   w.paper = paperInHerHands(w.pattern);

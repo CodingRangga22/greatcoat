@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ZIPS, placeAlongZip } from '../zips/12-zips.js';
 import { GORGE } from '../zips/unzip-the-land-to-get-through.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { settle } from '../coat/smooth-maths.js';
+import { clamp, settle } from '../coat/smooth-maths.js';
 import { air } from '../look/haze-between-planes.js';
 
 const FLAKES = 520;
@@ -58,7 +58,7 @@ export class RedLightFromTheLining {
       transparent: true, depthWrite: false,
       uniforms: { airTime: air.time, thick: this.thick, nightAmount: air.night },
       vertexShader: 'attribute vec4 seat; uniform float airTime; varying vec2 vAt; void main() { vAt = position.xy * 2.0; vec4 seen = viewMatrix * vec4(seat.xyz + vec3(sin(airTime * 0.2 + seat.w) * 4.0, 0.0, cos(airTime * 0.16 + seat.w) * 4.0), 1.0); seen.xy += position.xy * vec2(46.0, 17.0); gl_Position = projectionMatrix * seen; }',
-      fragmentShader: 'uniform float thick, nightAmount; varying vec2 vAt; void main() { float r = length(vAt); if (r > 1.0) discard; gl_FragColor = vec4(mix(vec3(0.95, 0.86, 0.82), vec3(0.72, 0.3, 0.34), nightAmount), (1.0 - r) * (1.0 - r) * thick); }',
+      fragmentShader: 'uniform float thick, nightAmount; varying vec2 vAt; void main() { float r = length(vAt); if (r > 1.0) discard; gl_FragColor = vec4(mix(vec3(0.95, 0.86, 0.82), vec3(0.95, 0.24, 0.2), nightAmount), (1.0 - r) * (1.0 - r) * thick); }',
     }));
     mist.frustumCulled = false;
     mist.renderOrder = 6;
@@ -82,9 +82,11 @@ export class RedLightFromTheLining {
       const lit = best && best.away < 420;
       if (lit) {
         const p = placeAlongZip(best.zip, Math.min(best.open - 16, Math.max(16, best.s + (n - 1) * 46)));
-        lamp.position.set(p.x, closedLandHeight(p.x, p.z) - GORGE.depth + 9, p.z);
+        // The middle one comes up the near wall, so that it finds her boots when she stands on the lip.
+        const lip = n === 1 ? clamp((m.x - p.x) * p.tz - (m.z - p.z) * p.tx, -GORGE.halfWidth + 5, GORGE.halfWidth - 5) : 0;
+        lamp.position.set(p.x + p.tz * lip, closedLandHeight(p.x, p.z) - (n === 1 ? 5 : GORGE.depth - 9), p.z - p.tx * lip);
       }
-      lamp.intensity = settle(lamp.intensity, lit ? 34 * night + 0.01 : 0, 4, dt);
+      lamp.intensity = settle(lamp.intensity, lit ? (n === 1 ? 105 : 90) * night + 0.01 : 0, 4, dt);
     });
     for (let n = 0; n < MIST; n += 1) {
       if (!best) { this.wispSeat.setXYZW(n, 0, -999, 0, 0); continue; }
@@ -92,7 +94,7 @@ export class RedLightFromTheLining {
       this.wispSeat.setXYZW(n, p.x, closedLandHeight(p.x, p.z) - GORGE.depth + 3 + (n % 3) * 2.6, p.z, n * 1.7);
     }
     this.wispSeat.needsUpdate = true;
-    this.thick.value = settle(this.thick.value, state.mist ? 0.62 : 0.1 * night, 1.5, dt);
+    this.thick.value = settle(this.thick.value, state.mist ? 0.62 : 0.26 * night, 1.5, dt);
     this.snowing.value = settle(this.snowing.value, night * (state.warmth < 60 ? 1 : 0.45), 1, dt);
     this.centre.value.set(m.x, m.y + 9, m.z);
     this.lantern.position.set(m.x + Math.sin(m.facing) * 1.6, m.y + 2.6, m.z + Math.cos(m.facing) * 1.6);

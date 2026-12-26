@@ -14,6 +14,8 @@ const FRAMING = {
 };
 const FIELD_OF_VIEW = 58;
 const MAP_SHARE = 0.6;
+/** Before play begins: a long lens on her back, the open zip, the yellow road and the whole of his face. */
+const OPENING = { back: 26, aside: 11, up: 12, fov: 38, tip: -0.06 };
 
 export class DistanceCamera {
   constructor(aspect) {
@@ -28,6 +30,9 @@ export class DistanceCamera {
     this.aim = new THREE.Vector3();
     this.focus = new THREE.Vector3();
     this.settled = false;
+    /** 1 while the opening page is up, then easing to 0 as the view draws back to where she is. */
+    this.opening = 0;
+    this.opened = true;
     this.aside = 0;
     this.mapOpen = 0;
     /** Which side the open zip is on, seen from behind her: 1 right, -1 left, 0 when there is none near. */
@@ -93,10 +98,13 @@ export class DistanceCamera {
     // Aim well past the mender: it keeps her low in the frame and the country high in it.
     const beyond = 26;
     this.aim.set(this.focus.x + sideX + Math.sin(this.heading) * beyond, this.focus.y + frame.look + (at.y - this.focus.y) * 0.52 - Math.sin(this.pitch) * beyond * (frame.tip ?? 0.55), this.focus.z + sideZ + Math.cos(this.heading) * beyond);
+    const first = this.opening > 0.002 ? this.opening : 0;
+    this.opening = this.opened ? settle(this.opening, 0, 1.3, dt) : 1;
+    if (first) this.lookFromTheOpening(m, first);
     this.lens.lookAt(this.aim);
     // Wider with speed, and wider again from high up, where there is a whole coat to see.
-    const wide = FIELD_OF_VIEW + quick * 5 + (m.mode === 'glide' ? clamp((m.y - 140) / 300, 0, 1) * 10 : 0);
-    this.lens.fov = settle(this.lens.fov, wide, snap === 4 ? 3 : snap, dt);
+    const wide = lerp(FIELD_OF_VIEW, OPENING.fov, first) + quick * 5 + (m.mode === 'glide' ? clamp((m.y - 140) / 300, 0, 1) * 10 : 0);
+    this.lens.fov = settle(this.lens.fov, wide, snap === 4 && !first ? 3 : 1e6, dt);
     this.mapOpen = settle(this.mapOpen, mapOut ? 1 : 0, snap === 4 ? 6 : snap, dt);
     if (this.mapOpen > 0.002) this.lens.setViewOffset(this.width, 1, (MAP_SHARE / 2) * this.width * this.mapOpen, 0, this.width, 1);
     else this.lens.clearViewOffset();
@@ -108,6 +116,13 @@ export class DistanceCamera {
     }
     this.lens.updateProjectionMatrix();
     this.settled = true;
+  }
+
+  lookFromTheOpening(m, much) {
+    const [sin, cos] = [Math.sin(m.facing), Math.cos(m.facing)];
+    const from = new THREE.Vector3(m.x - sin * OPENING.back - cos * OPENING.aside, m.y + OPENING.up, m.z - cos * OPENING.back + sin * OPENING.aside);
+    this.lens.position.lerp(from, much);
+    this.aim.lerp(from.set(from.x + sin * 100, from.y + 100 * OPENING.tip, from.z + cos * 100), much);
   }
 
   /** Beside an open zip the camera leans out over the lip, to look down into the red. */

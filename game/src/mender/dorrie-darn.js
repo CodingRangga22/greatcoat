@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { dimpledWall } from '../look/thimble-with-dimples.js';
 import { Workbench } from '../look/build-shapes.js';
+import { ScarfInTheWind } from './scarf-in-the-wind.js';
 
 /** Outline of the thimble above its rim, [radius, height]. */
 const CUP = [[0.238, 0.1], [0.212, 0.26], [0.188, 0.345], [0.13, 0.39], [0, 0.402]];
@@ -66,7 +67,6 @@ function makeBody() {
       b.ball(0.028, 'brass', { at: [s * 0.105, 0.46, 0.205], finish: 'brass', sides: 8 });
     }
     b.ring(0.2, 0.055, '#f0c04a', { at: [0, 0.57, 0.01], turned: [Math.PI / 2, 0, 0], sides: 18 });
-    b.rope([[0.12, 0.58, -0.14], [0.17, 0.42, -0.26], [0.12, 0.2, -0.3]], 0.05, '#f0c04a');
     // A bobbin of red thread at the hip.
     b.post(0.075, 0.075, 0.16, 'satin', { at: [0.29, 0.02, 0.02], turned: [0, 0, 0.12], sides: 12 });
     for (const y of [-0.075, 0.115]) b.post(0.1, 0.1, 0.025, '#d9b67c', { at: [0.29 - y * 0.12, y, 0.02], turned: [0, 0, 0.12], sides: 12 });
@@ -118,10 +118,11 @@ export function buildDorrie() {
   needle.rotation.set(0.1, 0, -0.62);
   const left = makeArm(1);
   const right = makeArm(-1);
-  spine.add(neck, needle, left.shoulder, right.shoulder);
+  const scarf = new ScarfInTheWind();
+  spine.add(scarf.mesh, neck, needle, left.shoulder, right.shoulder);
   const legLeft = makeLeg(1);
   const legRight = makeLeg(-1);
   hips.add(spine, legLeft.hip, legRight.hip);
   figure.add(hips);
-  return { figure, joints: { hips, spine, neck, needle, left, right, legLeft, legRight } };
+  return { figure, scarf, joints: { hips, spine, neck, needle, left, right, legLeft, legRight } };
 }

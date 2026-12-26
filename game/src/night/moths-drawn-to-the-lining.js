@@ -6,7 +6,7 @@ import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { between, clamp, settle } from '../coat/smooth-maths.js';
 import { Workbench } from '../look/build-shapes.js';
 
-const MOTHS = 5;
+const MOTHS = 3;
 
 function paintedWing() {
   const canvas = document.createElement('canvas');
@@ -48,7 +48,14 @@ function paintedWing() {
   }
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.62 });
+  const material = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3 });
+  // The light is below them: whatever faces down is red with it.
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float below = max(0.0, dot(normal, (viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz));
+      totalEmissiveRadiance += diffuseColor.rgb * vec3(1.9, 0.3, 0.14) * (0.25 + below);`);
+  };
+  return material;
 }
 
 function buildAMoth(wingSurface) {
@@ -82,7 +89,7 @@ export class MothsDrawnToTheLining {
     const wing = paintedWing();
     this.moths = Array.from({ length: MOTHS }, (_, n) => {
       const model = buildAMoth(wing);
-      model.scale.setScalar(1.05 + (n % 3) * 0.16);
+      model.scale.setScalar(2.1 + (n % 2) * 0.35);
       model.visible = false;
       scene.add(model);
       return { model, x: 0, y: 0, z: 0, there: 0, seed: n * 2.39 };
@@ -107,7 +114,7 @@ export class MothsDrawnToTheLining {
       moth.there = settle(moth.there, wanted, 0.8, dt);
       moth.model.visible = moth.there > 0.03;
       if (!moth.model.visible || !zip) return;
-      const reach = 9 + n * 4;
+      const reach = 8 + n * 3;
       const turn = clock * (0.42 - n * 0.03) + moth.seed;
       let best = 0;
       let away = 1e9;
@@ -119,10 +126,10 @@ export class MothsDrawnToTheLining {
       // They keep in front of you, where the lantern is going.
       const here = placeAlongZip(zip, best);
       const ahead = here.tx * Math.sin(m.facing) + here.tz * Math.cos(m.facing) < 0 ? -1 : 1;
-      const at = placeAlongZip(zip, clamp(best + ahead * (24 + n * 13) + Math.sin(turn * 0.7) * 9, 0, state.coat.openMetres[zip.id]));
+      const at = placeAlongZip(zip, clamp(best + ahead * (34 + n * 15) + Math.sin(turn * 0.7) * 9, 0, state.coat.openMetres[zip.id]));
       const x = at.x + Math.cos(turn) * reach;
       const z = at.z + Math.sin(turn) * reach;
-      const y = closedLandHeight(at.x, at.z) - 9 + n * 2.4 + Math.sin(turn * 2.3) * 3 + (1 - moth.there) * 30;
+      const y = closedLandHeight(at.x, at.z) + 1 + n * 2.6 + Math.sin(turn * 2.3) * 1.6 + (1 - moth.there) * 30;
       this.place(moth, x, y, z, Math.atan2(-Math.sin(turn), Math.cos(turn)), clock);
     });
   }

@@ -61,5 +61,7 @@ export class BannerAndNews {
     }
     this.noticeFor -= dt;
     show(this.noticed, this.noticeFor > 0);
+    // From the air there is the whole coat to look at, so what she noticed is told in one line.
+    this.noticed.classList.toggle('short', state.mender.mode === 'glide');
   }
 }

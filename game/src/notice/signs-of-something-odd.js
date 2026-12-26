@@ -8,6 +8,8 @@ import { Workbench } from '../look/build-shapes.js';
 
 const STEAM_EACH = 7;
 const BIRDS_EACH = 6;
+const BAND = 500;
+const SEEN_FROM = 450;
 
 function drifting(count, vertexBody, fragmentBody, extra = {}) {
   const quad = new THREE.PlaneGeometry(1, 1);
@@ -30,23 +32,32 @@ function drifting(count, vertexBody, fragmentBody, extra = {}) {
 
 export function putOutTheSigns() {
   const group = new THREE.Group();
-  const still = new Workbench();
+  // One bench for each band of the country, so that what is too far off to notice is not drawn.
+  const benches = new Map();
+  const bandOf = (t) => Math.round(t.z / BAND);
+  const benchFor = (t) => {
+    if (!benches.has(bandOf(t))) benches.set(bandOf(t), new Workbench());
+    return benches.get(bandOf(t));
+  };
   const of = (sign) => THINGS_TO_NOTICE.filter((t) => t.sign === sign);
   const ground = (t) => closedLandHeight(t.x, t.z);
 
   for (const t of of('steam')) {
+    const still = benchFor(t);
     const y = ground(t);
     still.ball(1.5, '#8a7a5c', { at: [t.x, y + 0.1, t.z], size: [1.3, 0.62, 1.2], sides: 10 });
     still.post(0.34, 0.46, 1.7, '#b06a42', { at: [t.x, y + 1.3, t.z], sides: 10 });
     still.ring(0.42, 0.1, '#c98a5c', { at: [t.x, y + 2.1, t.z], turned: [Math.PI / 2, 0, 0], sides: 12 });
   }
   for (const t of of('glint')) {
+    const still = benchFor(t);
     const y = ground(t);
     still.ball(0.95, 'brass', { at: [t.x, y + 0.45, t.z], size: [1.1, 0.7, 1], finish: 'brass', sides: 16 });
     still.ring(1.25, 0.16, '#f2cf7c', { at: [t.x, y + 0.4, t.z], turned: [1.2, 0.4, 0], finish: 'brass', sides: 24 });
     for (let n = 0; n < 5; n += 1) still.post(0.02, 0.09, 1.1, 'deepGrass', { at: [t.x + Math.cos(n * 1.3) * 1.5, y + 0.5, t.z + Math.sin(n * 1.3) * 1.5], turned: [0.2, n, 0.25], sides: 4 });
   }
   for (const t of of('thread')) {
+    const still = benchFor(t);
     const y = ground(t);
     const line = [];
     for (let n = 0; n <= 9; n += 1) line.push([t.x + Math.sin(n * 0.8) * 0.5, y + 1.6 + n * 2.1, t.z + Math.cos(n * 0.6) * 0.4]);
@@ -55,14 +66,19 @@ export function putOutTheSigns() {
     for (const e of [-0.6, 0.6]) still.post(0.75, 0.75, 0.18, '#e6bd7f', { at: [t.x, y + 1.2 + e, t.z], sides: 16 });
   }
   for (const t of of('stone')) {
+    const still = benchFor(t);
     const y = ground(t);
     still.ball(1.9, '#a3937c', { at: [t.x, y + 0.9, t.z], size: [1.15, 0.92, 1], sides: 14 });
     still.ring(1.86, 0.42, 'cobalt', { at: [t.x, y + 1.05, t.z], turned: [Math.PI / 2, 0, 0], size: [1.12, 1, 0.9], sides: 26 });
     still.ring(1.72, 0.36, 'tape', { at: [t.x, y + 1.7, t.z], turned: [Math.PI / 2, 0, 0], size: [1.08, 0.94, 0.8], sides: 26 });
     still.ball(0.3, '#ffcf8a', { at: [t.x, y + 2.62, t.z], finish: 'glow', sides: 8 });
   }
-  for (const t of of('birds')) still.post(0.16, 0.22, 3.4, '#8a6238', { at: [t.x, ground(t) + 1.4, t.z], turned: [0.1, 0, 0.08], sides: 6 });
-  group.add(still.finish());
+  for (const t of of('birds')) benchFor(t).post(0.16, 0.22, 3.4, '#8a6238', { at: [t.x, ground(t) + 1.4, t.z], turned: [0.1, 0, 0.08], sides: 6 });
+  const bands = [...benches].map(([band, bench]) => {
+    const drawn = bench.finish();
+    group.add(drawn);
+    return { z: band * BAND, drawn };
+  });
 
   const steam = drifting(of('steam').length * STEAM_EACH, `
     float age = fract(airTime * 0.085 + seat.w);
@@ -101,6 +117,8 @@ export function putOutTheSigns() {
   let shown = -1;
   return {
     group,
+    /** Draws only the bands near enough for a stone in a knitted cosy to be more than a dot. */
+    nearTo(eye) { for (const { z, drawn } of bands) drawn.visible = Math.abs(eye.z - z) < BAND / 2 + SEEN_FROM; },
     /** Takes the signs away from things that have been noticed. */
     show(noticed) {
       if (noticed.length === shown) return;

@@ -28,6 +28,12 @@ export function secondsAlong(ax, az, bx, bz, surface, by = 'cart') {
 
 export const clockTime = (seconds) => `${Math.floor(Math.max(0, seconds) / 60)}:${String(Math.floor(Math.max(0, seconds) % 60)).padStart(2, '0')}`;
 
+/** What a way does to him, in plain words. */
+export function warmthWord(warmth) {
+  const much = Math.round(Math.abs(warmth));
+  return warmth > 0 && much ? `WARMS HIM ${much}` : `COSTS ${much} WARMTH`;
+}
+
 /** One plain consequence for a way through: the roads that it cuts, or how the night will feel. */
 export function consequenceOfOpening(state, zip, openTo) {
   const now = state.coat.openMetres[zip.id];

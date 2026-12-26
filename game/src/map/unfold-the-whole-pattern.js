@@ -1,9 +1,8 @@
 // The whole pattern, unfolded over the right-hand side of the screen while Dorrie stands and holds it on the
 // left. Pick a landmark with the mouse or the arrow keys, and the three ways lead there.
 import { LANDMARKS, landmarkById } from '../landmarks/24-landmarks.js';
-import { clockTime } from '../routes/what-each-way-costs.js';
+import { clockTime, warmthWord } from '../routes/what-each-way-costs.js';
 import { drawTheMap } from './map-drawn-from-the-same-coat.js';
-import { warmthWord } from '../hud/three-ways-card.js';
 import { label, show, write } from '../hud/label-maker.js';
 
 const NAMES = 4;
@@ -115,12 +114,13 @@ export class WholePattern {
     const size = Math.max(20, h * 0.033);
     const names = this.nameTheTallest(size);
     drawTheMap(this.brush, this.pattern, state, plan.ways, { width: w, height: h, ...MIDDLE, scale: this.scale, bold: h / 520, names, pins: true });
+    this.game.world.paper.userData.print(state, plan.ways, MIDDLE);
     write(this.title, state.goal ? `TO ${state.goal.name.toUpperCase()}` : 'PICK A LANDMARK');
     ['over', 'through', 'round'].forEach((id, n) => {
       const way = plan.ways.find((one) => one.way === id);
       show(this.tags[n].tag, Boolean(way));
       if (way) write(this.tags[n].time, clockTime(way.seconds));
-      if (way) write(this.tags[n].cost, warmthWord(way.warmth));
+      if (way) write(this.tags[n].cost, warmthWord(way.warmth).replace(' WARMTH', ''));
     });
   }
 }

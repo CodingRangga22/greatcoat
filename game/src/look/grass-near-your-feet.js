@@ -1,110 +1,145 @@
-// Blades of grass, only where you are close enough to see them. The same few thousand blades are carried
-// round in a ring, so the country is never without grass and never pays for more than it shows.
+// Grass, only where you are close enough to see it: fine blades in clumps round your feet and longer, looser
+// ones out to the next hedge. Every blade takes its colour from the ground that it stands on, the wind goes
+// through all of them in the same waves, and they lie down where somebody treads.
 import * as THREE from 'three';
-import { metresInsideTheCoat, regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
-import { nearestZip } from '../zips/12-zips.js';
-import { howOpen } from '../zips/unzip-the-land-to-get-through.js';
-import { roadUnder } from '../travel/what-is-underfoot.js';
-import { closedLandHeight, lakeAt } from '../coat/land-height-from-the-coat.js';
-import { hashOf } from '../coat/the-grain-of-the-cloth.js';
-import { fieldAt } from './fields-and-hedges.js';
+import { EDGES } from '../coat/the-country-is-a-coat.js';
+import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
+import { hashOf, valueNoise } from '../coat/the-grain-of-the-cloth.js';
+import { FlowersAndStones } from './flowers-and-stones.js';
 import { air } from './haze-between-planes.js';
 import { paint } from './palette.js';
+import { TilesThatFollowYou } from './tiles-that-follow-you.js';
+import { ontoTheRow, whatGrowsAt } from './what-grows-underfoot.js';
 
-const REACH = 58;
-const PATCH = 1.45;
-const SIDE = Math.floor((REACH * 2) / PATCH);
+const NEAR = { size: 12, reach: 25, apart: 0.43, blades: 6, wide: 0.5, tall: 1 };
+const FAR = { size: 32, reach: 84, apart: 1.05, blades: 6, wide: 1.05, tall: 1.12 };
 
-function tuftGeometry() {
+/** A clump of blades, each a bent sliver. `across` says which way a blade is widened by the shader. */
+function clump(blades, spread, bent) {
   const position = [];
-  const colour = [];
-  for (let n = 0; n < 5; n += 1) {
-    const a = n * 1.26 + 0.4;
-    const lean = 0.2 + (n % 3) * 0.11;
-    const w = 0.055;
-    const h = 0.42 + (n % 2) * 0.2;
-    const [cx, cz] = [Math.cos(a) * 0.17, Math.sin(a) * 0.17];
-    const [sx, sz] = [-Math.sin(a) * w, Math.cos(a) * w];
-    position.push(cx - sx, 0, cz - sz, cx + sx, 0, cz + sz, cx + Math.cos(a) * lean, h, cz + Math.sin(a) * lean);
-    colour.push(0.86, 0.86, 0.8, 0.86, 0.86, 0.8, 1.5, 1.45, 1.1);
+  const across = [];
+  const index = [];
+  for (let n = 0; n < blades; n += 1) {
+    const a = n * 2.4 + 0.4;
+    const out = spread * Math.sqrt((n + 0.5) / blades);
+    const lean = 0.18 + hashOf(n, 3) * 0.42;
+    const tall = 0.62 + hashOf(n, 9) * 0.5;
+    const facing = a + (hashOf(n, 5) - 0.5) * 2.4;
+    const [cx, cz] = [Math.cos(a) * out, Math.sin(a) * out];
+    const [dx, dz] = [Math.cos(facing), Math.sin(facing)];
+    const first = position.length / 3;
+    const at = (t, side) => {
+      position.push(cx + dx * lean * t * t, tall * t * (1 - 0.18 * t * lean), cz + dz * lean * t * t);
+      across.push(-dz * side, 0, dx * side);
+    };
+    if (bent) {
+      at(0, -1); at(0, 1); at(0.55, -0.72); at(0.55, 0.72); at(1, 0);
+      index.push(first, first + 1, first + 2, first + 1, first + 3, first + 2, first + 2, first + 3, first + 4);
+    } else {
+      at(0, -1); at(0, 1); at(1, 0);
+      index.push(first, first + 1, first + 2);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  g.setAttribute('across', new THREE.Float32BufferAttribute(across, 3));
+  g.setIndex(index);
   return g;
 }
 
-export class GrassNearYourFeet {
-  constructor(scene) {
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, envMapIntensity: 0.4 });
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.airTime = air.time;
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float airTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
-        float sway = sin(airTime * 2.3 + instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23);
-        transformed.xz += vec2(0.13, 0.08) * sway * transformed.y;`)
-        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
+function bladeMaterial(painting, feet, eyeAt, { reach, from }) {
+  const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, envMapIntensity: 0.4 });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      airTime: air.time, sunColour: air.sunColour, nightAmount: air.night, frostAmount: air.frost, feet, eyeAt,
+      paintedCountry: { value: painting.texture }, furrowMask: { value: painting.furrowMask },
+      countryEdges: { value: new THREE.Vector4(EDGES.minX, EDGES.minZ, EDGES.maxX, EDGES.maxZ) },
+      strawColour: { value: paint('#ecd48a') }, mauveColour: { value: paint('#a884b4') },
+    });
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec3 across; attribute vec4 root; attribute vec4 habit;
+      uniform float airTime, frostAmount; uniform vec3 feet, eyeAt, strawColour, mauveColour; uniform vec4 countryEdges;
+      uniform sampler2D paintedCountry, furrowMask;
+      varying vec3 vTone;`)
+      .replace('#include <begin_vertex>', `
+        // habit: which way it is turned, how stiff it stands, whose colour its tips take, and a little luck.
+        float away = distance(root.xz, eyeAt.xz);
+        float grown = (1.0 - smoothstep(${(reach * 0.72).toFixed(1)}, ${reach.toFixed(1)}, away)) * ${from ? `smoothstep(${(from * 0.6).toFixed(1)}, ${from.toFixed(1)}, away)` : 'smoothstep(1.6, 4.0, distance(root.xyz, eyeAt))'};
+        float trodden = smoothstep(0.5, 1.5, distance(root.xyz, feet));
+        float tall = root.w * grown * (0.2 + 0.8 * trodden);
+        float c = cos(habit.x); float s = sin(habit.x);
+        vec3 lie = vec3(position.x * c - position.z * s, position.y, position.x * s + position.z * c);
+        vec3 wide = vec3(across.x * c - across.z * s, 0.0, across.x * s + across.z * c);
+        float up = position.y;
+        vec3 transformed = vec3(root.xyz) + lie * vec3(mix(0.5, tall * 1.6, 0.6), tall, mix(0.5, tall * 1.6, 0.6));
+        transformed += wide * max(0.011 + 0.006 * habit.w, away * 0.00085) * step(0.02, grown);
+        float wave = sin(airTime * 1.7 - dot(root.xz, vec2(0.11, 0.07)) + sin(root.z * 0.05) * 1.5);
+        float shiver = sin(airTime * 5.3 + root.x * 1.9 + root.z * 2.3 + up * 2.0);
+        transformed.xz += vec2(0.86, 0.5) * up * up * tall * (0.24 + 0.34 * wave + 0.07 * shiver) * (1.0 - habit.y);
+        vec2 where = (root.xz - countryEdges.xy) / (countryEdges.zw - countryEdges.xy);
+        vec3 ground = texture2D(paintedCountry, where).rgb;
+        // The same herringbone that is woven into the land under it.
+        float bones = abs(fract(root.z / 64.0) - 0.5) * 64.0;
+        ground *= 1.0 + 0.44 * texture2D(furrowMask, where).r * (smoothstep(-0.35, 0.35, sin((root.x + bones) * 0.4833)) * 2.0 - 1.0);
+        vec3 tip = habit.z > 1.5 ? mauveColour : habit.z > 0.5 ? mix(ground * 1.3, strawColour, 0.5) : ground * vec3(1.38, 1.3, 1.05);
+        vTone = mix(ground * 0.66, tip, smoothstep(0.0, 1.0, up)) * (0.82 + 0.36 * habit.w);
+        vTone = mix(vTone, vec3(0.8, 0.87, 1.0), frostAmount * 0.5 * up);`)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTone;').replace('#include <color_fragment>', 'diffuseColor.rgb = vTone;')
       // A blade is lit like the ground it grows from, whichever side of it you see.
-      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
-    };
-    this.mesh = new THREE.InstancedMesh(tuftGeometry(), material, SIDE * SIDE);
-    this.mesh.frustumCulled = false;
-    this.mesh.receiveShadow = true;
-    this.mesh.setColorAt(0, new THREE.Color());
-    this.held = new Map();
-    this.spot = new THREE.Object3D();
-    this.colours = { grass: paint('grass'), deepGrass: paint('deepGrass'), paleGrass: paint('paleGrass'), stubble: paint('stubble'), heather: paint('#a386a8'), dune: paint('#c9c07f') };
-    this.last = null;
-    scene.add(this.mesh);
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
+  };
+  material.customProgramCacheKey = () => `blades ${reach}`;
+  return material;
+}
+
+/** Sows one tile: evenly jittered, thinner between clumps, and in straight rows where corn has been cut. */
+const sowGrass = ({ apart, tall }) => (x0, z0, size, coat, put, nearZip) => {
+  const n = Math.round(size / apart);
+  for (let a = 0; a < n; a += 1) {
+    for (let b = 0; b < n; b += 1) {
+      const [i, j] = [Math.round(x0 / apart) + a, Math.round(z0 / apart) + b];
+      const luck = hashOf(i, j);
+      let x = x0 + (a + hashOf(i + 91, j)) * apart;
+      let z = z0 + (b + hashOf(i, j + 57)) * apart;
+      const clumped = valueNoise(x / 1.9, z / 1.9);
+      if (luck > 0.42 + clumped * 0.75) continue;
+      const g = whatGrowsAt(coat, x, z, nearZip);
+      if (!g || g.bare || luck > g.thick * 1.05) continue;
+      if (g.rows) [x, z] = ontoTheRow(x, z, g.turn, g.rows);
+      const long = g.tall * tall * (g.rows ? 0.85 + luck * 0.35 : (0.55 + clumped * 0.6 + luck * 0.3) * g.worn);
+      put([x, closedLandHeight(x, z) - 0.03, z, long], [luck * 40, g.stiff, g.tip, hashOf(j, i)]);
+    }
+  }
+};
+
+export class GrassNearYourFeet {
+  constructor(scene, painting) {
+    this.feet = { value: new THREE.Vector3() };
+    this.eyeAt = { value: new THREE.Vector3() };
+    this.front = new THREE.Vector3();
+    const attributes = [['root', 4], ['habit', 4]];
+    this.layers = [[NEAR, 0], [FAR, NEAR.reach * 0.8]].map(([how, from]) => new TilesThatFollowYou(scene, {
+      ...how, attributes, most: Math.ceil((how.size / how.apart) ** 2), sow: sowGrass(how),
+      geometry: clump(how.blades, how.wide * 0.5, how === NEAR), material: bladeMaterial(painting, this.feet, this.eyeAt, { reach: how.reach, from }),
+    }));
+    this.small = new FlowersAndStones(scene, this.eyeAt);
+    this.layers.push(...this.small.layers);
   }
 
-  growsHere(coat, x, z) {
-    if (metresInsideTheCoat(x, z) < 15 || lakeAt(x, z)) return null;
-    const region = regionOfTheCoatAt(x, z);
-    if (region === 'collar' && closedLandHeight(x, z) > 48) return null;
-    if (region === 'belt' && Math.abs(z - 80) < 48) return null;
-    const road = roadUnder(x, z);
-    if (road && road.away < (road.road.kind === 'tape' ? 5.9 : 3.5)) return null;
-    const zip = nearestZip(x, z);
-    if (zip && Math.abs(zip.across) < 26 && zip.s > 0 && zip.s < zip.zip.length) {
-      if (Math.abs(zip.across) < 22 * howOpen(coat.openMetres[zip.zip.id], zip.s) + 2.6) return null;
+  /** Lays the tiles round a spot a little ahead of the lens, since nobody looks at the grass behind it. */
+  follow(coat, lens, mender, { stirred, hidden, frozen }) {
+    for (const layer of this.layers) layer.group.visible = !hidden;
+    if (hidden) return;
+    lens.getWorldDirection(this.front);
+    const flat = Math.hypot(this.front.x, this.front.z) || 1;
+    this.feet.value.set(mender.x, mender.y, mender.z);
+    this.eyeAt.value.copy(lens.position);
+    for (const layer of this.layers) {
+      const ahead = layer.reach * 0.45;
+      const [x, z] = [lens.position.x + (this.front.x / flat) * ahead, lens.position.z + (this.front.z / flat) * ahead];
+      layer.follow(x, z, coat, { stirred, atOnce: frozen });
     }
-    const field = fieldAt(x, z, region);
-    if (field) return field.crop === 'plough' || field.crop === 'tweed' ? null : field.crop;
-    if (region === 'right-sleeve') return hashOf(x * 3, z * 3) > 0.5 ? 'heather' : 'paleGrass';
-    return region === 'hem' ? 'dune' : 'grass';
-  }
-
-  /** Moves the ring of grass to sit round a place. */
-  follow(coat, x, z, stirred) {
-    const i0 = Math.floor(x / PATCH);
-    const j0 = Math.floor(z / PATCH);
-    const key = `${i0 >> 2},${j0 >> 2}`;
-    if (key === this.last && !stirred) return;
-    this.last = key;
-    let n = 0;
-    for (let a = -SIDE / 2; a < SIDE / 2; a += 1) {
-      for (let b = -SIDE / 2; b < SIDE / 2; b += 1) {
-        const i = i0 + Math.floor(a);
-        const j = j0 + Math.floor(b);
-        const away = Math.hypot(a, b) * PATCH;
-        const h = hashOf(i, j);
-        if (away > REACH || h < (away / REACH) * 0.75) continue;
-        const gx = (i + hashOf(i + 91, j)) * PATCH;
-        const gz = (j + hashOf(i, j + 57)) * PATCH;
-        const crop = this.growsHere(coat, gx, gz);
-        if (!crop) continue;
-        this.spot.position.set(gx, closedLandHeight(gx, gz) - 0.04, gz);
-        this.spot.rotation.y = h * 40;
-        this.spot.scale.setScalar(0.8 + hashOf(j, i) * 0.8);
-        this.spot.updateMatrix();
-        this.mesh.setMatrixAt(n, this.spot.matrix);
-        this.mesh.setColorAt(n, this.colours[crop] ?? this.colours.grass);
-        n += 1;
-      }
-    }
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.mesh.instanceColor.needsUpdate = true;
   }
 }

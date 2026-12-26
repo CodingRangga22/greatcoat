@@ -80,6 +80,9 @@ node tools/play-check.mjs        plays it with real keys and a real mouse
 node tools/week-check.mjs        finishes every errand, sits out cold nights, reaches every ending
 node tools/capture.mjs           takes and measures the four screenshots
 node tools/look-around.mjs       lays many cameras on one moment side by side
+node tools/tour.mjs              shows 12 places at four hours of the day in one grid
+node tools/frame-rate.mjs        measures the frame rate by cart, in the air and at night
+node tools/banner-at-every-width.mjs  says the longest news in every window from 1024 px up
 ```
 
 The browser tools use an installed Edge or Chrome.

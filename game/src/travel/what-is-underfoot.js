@@ -1,10 +1,10 @@
 // What you are travelling on: tape, lane, grass, a noticed path, satin or water. Speed and grip follow.
-import { metresInsideTheCoat } from '../coat/the-country-is-a-coat.js';
 import { landRise } from '../coat/he-breathes-and-the-land-rises.js';
 import { openedPaths } from '../notice/noticing-opens-the-map.js';
-import { inTheLining } from '../zips/unzip-the-land-to-get-through.js';
+import { nearestZip } from '../zips/12-zips.js';
+import { GORGE, howOpen, inTheLining } from '../zips/unzip-the-land-to-get-through.js';
 import { ROADS, piecesOf, roadSwallowedAt } from '../routes/roads-cut-by-open-zips.js';
-import { waterLevelAt } from '../coat/land-height-from-the-coat.js';
+import { closedLandHeight, waterLevelAt } from '../coat/land-height-from-the-coat.js';
 
 const BIN = 40;
 const roadBins = new Map();
@@ -49,8 +49,9 @@ export function surfaceUnder(state, x, y, z) {
   return 'grass';
 }
 
-/** Metres of water over the ground here. Inside the Lining it is dry, however low it lies. */
+/** Metres of water over the ground here. In an open zip it is dry, however low that lies. */
 export function waterOver(state, x, z, ground) {
-  if (metresInsideTheCoat(x, z) > 14 && ground < -0.5) return 0;
+  const near = nearestZip(x, z);
+  if (near && Math.abs(near.across) < GORGE.halfWidth + 4 && howOpen(state.coat.openMetres[near.zip.id], near.s) > 0 && ground < closedLandHeight(x, z) - 0.5) return 0;
   return Math.max(0, waterLevelAt(x, z, landRise(state.breathClock)) - ground);
 }

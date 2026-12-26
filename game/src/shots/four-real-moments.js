@@ -68,51 +68,52 @@ function noticeSomething(game, what) {
 }
 
 /** Behind her and a little to the right, so that the road, the fields and the red gorge share the frame. */
-const COVER_TRIPOD = ({ cart }) => ({ at: [cart.x + 2, closedLandHeight(cart.x, cart.z) + 7.8, cart.z + 16], to: [cart.x - 62, -90, -1960], fov: 57.5 });
+const COVER_TRIPOD = ({ cart }) => ({ at: [cart.x + 3.6, closedLandHeight(cart.x, cart.z) + 7, cart.z + 16.4], to: [cart.x + 100, -92, -1960], fov: 57.5 });
 
 const MAP_TRIPOD = (m) => ({ at: [m.x + 1.1, m.y + 2.3, m.z + 4.3], to: [m.x - 7.4, m.y + 1.6, m.z - 36], fov: 54 });
-const GLIDE_TRIPOD = (m) => ({ at: [m.x - 5.2, m.y + 5, m.z + 13.5], to: [m.x - 235, 0, 190], fov: 66 });
-const NIGHT_TRIPOD = (m) => ({ at: [m.x + 2.4, m.y + 5.2, m.z + 9.4], to: [120, -110, -900], fov: 60 });
+/** Far enough out to sea that both cuffs, the collar and the hem are in it, with Dorrie up against the sky. */
+const GLIDE_TRIPOD = (m) => ({ at: [m.x - 8.3, m.y + 1.0, m.z + 15.5], to: [m.x - 8.3, m.y - 560, m.z - 2069], fov: 60 });
+const NIGHT_TRIPOD = (m) => ({ at: [m.x - 0.6, m.y + 4.4, m.z + 10.5], to: [m.x + 215, 70, -900], fov: 63 });
 
 const MOMENTS = {
-  /** Late afternoon beside the Tape Measure Road, on the lip of the Long Zip, with a sack of
-   *  his own wool for the mill. From here the three ways part at once: ahead over the fields, right to the Pull, left by tape. */
+  /** Late afternoon at a good speed along the lip of the Long Zip, with a sack of his own wool for
+   *  the mill, which stands in plain sight. From here the three ways part at once. */
   cover(game) {
     const { state, reel } = game;
     for (const id of FIRST_DAYS_WORK) doErrand(game, id);
     noticeSomething(game, 'path');
     takeErrand(state, 'mill-wool');
     doTheDeed(game, { deed: 'pick', step: errandInHand(state).step });
-    const start = { x: -54, z: -114 };
+    const start = { x: -92, z: -404 };
     const near = nearestZip(start.x, start.z);
-    rideOpen(game, 'long', near.s + 55);
-    Object.assign(state.cart, { ...start, facing: Math.PI + 0.12 });
+    rideOpen(game, 'long', near.s + 112);
+    Object.assign(state.cart, { ...start, facing: Math.PI });
     state.mender.mode = 'cart';
     Object.assign(reel, { y: standingHeight(state.coat, start.x, start.z, 1000), vx: 0, vz: 0 });
     state.hour = 16;
     state.chosenWay = 'through';
-    run(game, 0.6);
+    run(game, 3.1, { ahead: 1 });
+    run(game, 0.55, { ahead: 1, side: -1 });
     state.seconds = 90;
     state.breathClock = 22;
     clearTheNews(game);
     game.taughtAll = true;
-    game.pointing = 1;
     game.camera.tripod = COVER_TRIPOD(state);
     game.camera.settled = false;
   },
 
-  /** The paper pattern unfolded at the hem, beside the Hem Zip: from here to the far cuff, right across him. */
+  /** The paper pattern unfolded at the hem, and three ways to the far shoulder that hardly meet. */
   map(game) {
     const { state } = game;
     for (const id of FIRST_DAYS_WORK.slice(0, 4)) doErrand(game, id);
-    goTo(game, 460, 1192, 2.37);
+    goTo(game, 300, 1148, 2.75);
     state.hour = 16.6;
-    state.pinned = 'orchard';
+    state.pinned = 'pincushion';
     game.pages.open('map');
     run(game, 0.8);
     clearTheNews(game);
     state.chosenWay = 'through';
-    game.camera.jumpBehind(2.37);
+    game.camera.jumpBehind(2.75);
     game.camera.tripod = MAP_TRIPOD(state.mender);
   },
 
@@ -128,7 +129,7 @@ const MOMENTS = {
     state.mender.y = 600;
     walker.grounded = false;
     openHandkerchief(state, walker, glider);
-    Object.assign(state.mender, { x: 120, z: 1960 });
+    Object.assign(state.mender, { x: -20, z: 2545, y: 765 });
     state.breathClock = 14;
     run(game, 0.9, { side: -0.35 });
     const noticed = game.news.noticeFor;
@@ -149,7 +150,7 @@ const MOMENTS = {
     state.hour = 21;
     state.day = 3;
     takeErrand(state, 'collar-stud');
-    const near = placeAlongZip(zipById('long'), 1140);
+    const near = placeAlongZip(zipById('long'), 1139);
     goTo(game, near.x + near.tz * 24, near.z - near.tx * 24, Math.PI - 0.1);
     state.warmth = 60.4;
     state.seconds = Math.max(state.seconds, 200);

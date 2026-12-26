@@ -201,7 +201,11 @@ function oneEyeHalfOpen() {
   // The heavy upper lid, and the dark line of lashes along its edge.
   put(new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), 'skin', [0.196, 0.138, 0.196], [ex, ey + 0.004, ez], 0.12);
   put(new THREE.TorusGeometry(1, 0.055, 8, 40, Math.PI).rotateX(Math.PI / 2), '#4a2a24', [0.194, 0.12, 0.194], [ex, ey + 0.004, ez], 0.12);
-  const eye = new THREE.Mesh(mergeParts(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: 0xffffff, emissiveIntensity: 0.05 }));
+  const eye = new THREE.Mesh(mergeParts(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: 0xffe0a8, emissiveIntensity: 1.9, fog: false }));
+  // Each part shines in its own colour, so that the blue and the black of it are still there after dark.
+  eye.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb * vColor.rgb;');
+  };
   eye.visible = false;
   return eye;
 }
@@ -220,7 +224,7 @@ export function sculptTheSleeper() {
   // He is so large that the air takes less of him than it takes of a hill.
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `
-      float hazeAmount = min(0.42, 1.0 - exp(-fogDensity * 0.62 * vFogDepth));
+      float hazeAmount = min(0.32, 1.0 - exp(-fogDensity * 0.5 * vFogDepth));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, hazeAmount);`);
   };
   return head;

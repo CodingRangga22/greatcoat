@@ -17,15 +17,15 @@ canvas { display: block; }
 .kind { font-size: 2rem; letter-spacing: 0.045em; color: #2b56b5; }
 .line { font-size: 2rem; }
 
-.task { left: 1.6rem; top: 1.6rem; width: 27rem; padding: 0.6rem 1.1rem 0.7rem; }
-.task .name { font-size: 2.4rem; margin: 0.15rem 0 0.2rem; }
+.task { left: 1.6rem; top: 1.6rem; width: 27rem; padding: 0.45rem 0.9rem 0.5rem; }
+.task .name { font-size: 2.2rem; margin: 0.15rem 0 0.2rem; }
 
-.banner { left: 50%; top: 1.6rem; transform: translateX(-50%); max-width: 80rem; width: max-content; text-align: center; padding: 0.4rem 1.1rem 0.4rem; }
+.banner { left: 50%; top: 1.6rem; transform: translateX(-50%); max-width: calc(100vw - 61rem); width: max-content; text-align: center; padding: 0.4rem 1.1rem 0.4rem; }
 .banner .big { font: 400 4rem/0.98 'Young Serif', serif; letter-spacing: 0.01em; word-spacing: 0.04em; }
 /* The rule runs along the top on one line, and the errand waits under it. */
-.banner.rule { max-width: none; left: 1.6rem; transform: none; padding: 0.55rem 1.2rem 0.65rem; }
-.banner.rule .big { font-size: 3.4rem; line-height: 1; white-space: nowrap; }
-#hud:has(> .banner.rule:not([style*='none'])) > .task { top: 8.4rem; }
+.banner.rule { max-width: none; left: 1.6rem; transform: none; padding: 0.4rem 0.9rem 0.45rem; }
+.banner.rule .big { font-size: 2.75rem; line-height: 1; white-space: nowrap; }
+#hud:has(> .banner.rule:not([style*='none'])) > .task { top: 6.4rem; }
 .banner .small { font-size: 2rem; line-height: 1; margin-top: 0.1rem; }
 .banner .big { white-space: pre-line; }
 .banner.cold { background: #2c211a; color: #f6eedd; }
@@ -33,13 +33,14 @@ canvas { display: block; }
 .banner.cold .big, .banner.wide .big { font: 800 4.4rem/1 'Bricolage', sans-serif; }
 .noticed { left: 50%; bottom: 5.6rem; transform: translateX(-50%); max-width: 90rem; width: max-content; text-align: center; background: #f5c22e; padding: 0.6rem 1.5rem 0.7rem; }
 .noticed .name { font-size: 2rem; }
+.noticed.short .name { display: none; }
 .noticed .kind { font-size: 4.4rem; color: #2c211a; letter-spacing: 0.02em; }
 
-.warmth { right: 1.6rem; top: 1.6rem; width: 12rem; height: 17rem; padding: 0.9rem 0.8rem; text-align: center; }
-.warmth .number { font-size: 4rem; line-height: 0.9; }
-.warmth .word { font-size: 2rem; line-height: 1.1; letter-spacing: 0.05em; margin-right: -0.05em; }
+.warmth { right: 1.6rem; top: 1.6rem; width: 10rem; height: 13rem; padding: 0.6rem 0.3rem; text-align: center; }
+.warmth .number { font-size: 3.6rem; line-height: 0.9; }
+.warmth .word { font-size: 2rem; line-height: 1.1; letter-spacing: 0; }
 .warmth.shivering .number { color: #b51f2f; }
-.warmth .zip { width: 3.9rem; height: 9.8rem; margin: 0.2rem auto 0; }
+.warmth .zip { width: 2.9rem; height: 7.2rem; margin: 0.1rem auto 0; }
 
 .ways { position: absolute; right: 1.8rem; top: 20rem; width: 24rem; display: grid; gap: 0.7rem; }
 .way { position: relative; display: grid; grid-template-columns: 4rem auto 1fr; column-gap: 0.6rem; align-items: center; padding: 0.4rem 1rem 0.5rem; cursor: pointer; opacity: 0.95; }
@@ -52,40 +53,47 @@ canvas { display: block; }
 .way:not(.chosen) .what { display: none; }
 .way.chosen { opacity: 1; outline: 0.45rem solid var(--colour); box-shadow: 0 0 0 0.7rem #2c211a; }
 
+/* What can be clicked on the land: the three paper flags that are drawn there. */
+.flags { position: absolute; inset: 0; }
+.flag-touch { position: absolute; pointer-events: auto; cursor: pointer; }
+.speed { right: 14.4rem; bottom: 1.6rem; padding: 0.5rem 1rem; font-size: 2rem; line-height: 1; white-space: nowrap; }
+
 .dilemma { position: absolute; right: 1.6rem; bottom: 18rem; width: max-content; display: grid; gap: 1rem; }
 .choice { position: relative; display: flex; gap: 1rem; align-items: center; padding: 0.25rem 1.2rem 0.25rem 0.7rem; cursor: pointer; }
 .choice .number { --colour: #2b56b5; color: #f6eedd; width: 4.4rem; height: 4.4rem; font-size: 3.3rem; }
 .choice .words { font-size: 4.4rem; line-height: 0.9; letter-spacing: 0.01em; }
 
-.button-map { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 13.6rem; height: 13.6rem; border-radius: 50%; box-shadow: 0 0.4rem 1.1rem rgba(44, 33, 26, 0.45); pointer-events: auto; cursor: pointer; }
+.button-map { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 11.8rem; height: 11.8rem; border-radius: 50%; box-shadow: 0 0.4rem 1.1rem rgba(44, 33, 26, 0.45); pointer-events: auto; cursor: pointer; }
 .button-map .face { width: 100%; height: 100%; border-radius: 50%; }
 
-.strip { left: 1.6rem; bottom: 1.6rem; padding: 0.5rem 1rem; display: flex; gap: 1.3rem; letter-spacing: 0.02em; word-spacing: 0; font-size: 2rem; line-height: 1; white-space: nowrap; }
+.strip { left: 1.6rem; bottom: 1.6rem; padding: 0.3rem 0.7rem; display: flex; gap: 1rem; letter-spacing: 0.02em; word-spacing: 0; font-size: 2rem; line-height: 1; white-space: nowrap; }
 .strip .figure { color: #2b56b5; margin-right: 0.45rem; }
 
 .prompt { left: 50%; bottom: 7.2rem; transform: translateX(-50%); display: flex; gap: 1.1rem; align-items: center; padding: 0.9rem 1.8rem; white-space: nowrap; cursor: pointer; }
 .key { display: inline-block; background: #2c211a; color: #f6eedd; border-radius: 0.5rem; padding: 0.35rem 0.9rem; font-size: 2.2rem; line-height: 1.1; min-width: 3.2rem; text-align: center; }
 .prompt .words { font: 400 2.6rem/1 'Young Serif', serif; }
 
-.landmark { position: absolute; left: 0; top: 0; background: #f6eedd; border: 0.2rem solid #2c211a; border-radius: 0.5rem; padding: 0 0.6rem 0.15rem; display: flex; gap: 0.7rem; align-items: baseline; white-space: nowrap; }
+.landmark { position: absolute; left: 0; top: 0; background: #f6eedd; border: 0.2rem solid #2c211a; border-radius: 0.5rem; padding: 0 0.5rem 0.1rem; display: flex; gap: 0.6rem; align-items: baseline; white-space: nowrap; }
+.landmark .name { font-size: 2.1rem; }
 .landmark .away { font-size: 2rem; color: #2b56b5; }
-.landmark::after { content: ''; position: absolute; left: 50%; top: 100%; width: 0.3rem; height: var(--string); background: #2c211a; }
+.landmark.goal { flex-direction: column; align-items: center; gap: 0; line-height: 1; padding-bottom: 0.35rem; }
+.landmark::after { content: ''; position: absolute; left: var(--at, 50%); top: 100%; width: 0.3rem; height: var(--string); background: #2c211a; }
 
 /* The map takes the right-hand side; the country stays in view on the left. */
 #hud.map-open > :not(.map-page) { visibility: hidden; }
 #hud.map-open > .task { visibility: visible; }
-.map-page { position: absolute; right: 0; top: 0; width: 60%; height: 100%; pointer-events: auto; padding: 1.6rem 1.6rem 1.6rem 0; }
+.map-page { position: absolute; right: 0; top: 0; width: 60%; height: 100%; pointer-events: auto; padding: 1.6rem 1.6rem 1.6rem 0; background: linear-gradient(90deg, transparent 1rem, #7a4f30 1rem); }
 .sheet { position: relative; width: 100%; height: 100%; background: #f0e4c8; box-shadow: 0 0 2.6rem rgba(44, 33, 26, 0.55); outline: 0.2rem dashed rgba(44, 33, 26, 0.55); outline-offset: -1rem; overflow: hidden; }
-.sheet .pattern { width: 100%; height: 100%; cursor: pointer; }
+.sheet .pattern { position: absolute; left: 2.2rem; top: 7.8rem; width: calc(100% - 4.4rem); height: calc(100% - 17rem); cursor: pointer; }
 .sheet .title { position: absolute; left: 2.4rem; top: 2rem; right: 2.4rem; font: 800 4.4rem/1 'Bricolage', sans-serif; pointer-events: none; text-align: center; }
-.sheet .times { position: absolute; left: 0; right: 0; bottom: 2.2rem; display: flex; justify-content: center; gap: 0.7rem; pointer-events: none; }
+.sheet .times { position: absolute; left: 0; right: 0; bottom: 2.4rem; display: flex; justify-content: center; gap: 0.9rem; pointer-events: none; }
 .sheet .hint { position: absolute; left: 0; right: 0; bottom: 9.4rem; text-align: center; font-size: 2rem; pointer-events: none; display: none; }
-.tag { display: flex; align-items: center; gap: 0.7rem; background: #f6eedd; border: 0.35rem solid #2c211a; border-radius: 5rem; padding: 0.3rem 1rem 0.3rem 0.4rem; }
-.tag .number { flex: none; width: 4.6rem; height: 4.6rem; border-radius: 50%; display: grid; place-content: center; font-size: 3.6rem; background: #fff7e6; border: 0.3rem solid #2c211a; }
+.tag { display: flex; align-items: center; gap: 0.7rem; background: #f6eedd; border: 0.35rem solid #2c211a; border-radius: 5rem; padding: 0.2rem 0.9rem 0.2rem 0.3rem; }
+.tag .number { flex: none; width: 4.2rem; height: 4.2rem; border-radius: 50%; display: grid; place-content: center; font-size: 3.2rem; background: #fff7e6; border: 0.3rem solid #2c211a; }
 .tag.n2 .number { background: #d42a42; color: #fff7e6; }
 .tag.n3 .number { background: #f5c22e; }
-.tag .time { font-size: 4.2rem; line-height: 1; letter-spacing: 0; }
-.tag .cost { font-size: 2rem; line-height: 1; width: 9rem; letter-spacing: 0.01em; color: #2b56b5; }
+.tag .time { font-size: 4rem; line-height: 1; letter-spacing: 0; }
+.tag .cost { font-size: 2rem; line-height: 1; width: 6.4rem; letter-spacing: 0.01em; color: #2b56b5; }
 
 .page { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 84rem; max-height: 92vh; overflow: auto; padding: 2.8rem 3.2rem; }
 .page .heading { font: 400 4rem/1.1 'Young Serif', serif; margin-bottom: 1.4rem; }
@@ -100,7 +108,8 @@ canvas { display: block; }
 .page .keys { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem 1.8rem; align-items: center; }
 
 #opening { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2rem; text-align: center; background: #f1e8d6; transition: opacity 0.7s; z-index: 5; }
-#opening.ready { background: linear-gradient(rgba(241, 232, 214, 0.86), rgba(241, 232, 214, 0) 62%); place-content: start center; padding-top: 7vh; }
+#opening.ready { background: linear-gradient(rgba(241, 232, 214, 0.5), rgba(241, 232, 214, 0) 30%); place-content: stretch center; grid-template-rows: auto 1fr auto; padding: 4vh 0 6vh; }
+#opening.ready p { background: #f6eedd; border-radius: 0.6rem; padding: 0.7rem 1.6rem; align-self: start; }
 #opening h1 { font: 400 11rem/1 'Young Serif', serif; letter-spacing: 0.02em; }
 #opening p { font-size: 2.6rem; }
 #opening .start { font: 800 2.8rem/1 'Bricolage', sans-serif; color: #f6eedd; background: #2c211a; border: 0; border-radius: 0.6rem; padding: 1.5rem 2.6rem; cursor: pointer; margin: 0 0.8rem; }

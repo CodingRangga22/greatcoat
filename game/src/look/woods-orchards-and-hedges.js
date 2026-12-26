@@ -1,4 +1,4 @@
-// Everything that grows: round woolly trees, dark collar pines, orchard rows, and hedges like great stitches.
+// Everything that grows: round woolly trees, dark collar pines, orchard rows, and hedges with gaps and gates.
 import * as THREE from 'three';
 import { EDGES, metresInsideTheCoat, regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
 import { LANDMARKS } from '../landmarks/24-landmarks.js';
@@ -8,11 +8,16 @@ import { LAKES, closedLandHeight, slopeOfTheLand } from '../coat/land-height-fro
 import { hashOf, valueNoise } from '../coat/the-grain-of-the-cloth.js';
 import { fieldAt, hedgeStitches } from './fields-and-hedges.js';
 import { seededDice } from '../coat/smooth-maths.js';
-import { air } from './haze-between-planes.js';
+import { CloserMeansLeafier, placeOf } from './closer-means-leafier.js';
+import { collarPine, gateInTheHedge, hedgerow, woollyTree } from './crowns-pines-and-hedges.js';
+import { leafMaterial } from './leaves-that-let-light-through.js';
 import { paint } from './palette.js';
-import { mergeParts, tint } from './build-shapes.js';
+import { FINISHES } from './build-shapes.js';
+import { rememberCrown } from '../camera/nothing-in-the-way.js';
 import { addPost } from '../play/solid-things.js';
 
+const WHITE = new THREE.Color(1, 1, 1);
+const HEDGE_LONG = 20;
 const CLEAR = { watch: 62, tower: 70, buckle: 74, mill: 62, town: 105, market: 88, sweet: 60, label: 62, 'moth-lake': 134, sunflowers: 82, thimble: 46, pincushion: 95, harbour: 60, orchard: 40, elbow: 150, falls: 74, chin: 60 };
 
 /** Is this open ground: away from roads, zips, water and landmarks? */
@@ -30,58 +35,6 @@ export function openGround(x, z, margin = 0) {
   return Math.abs(z - 80) > 52 || regionOfTheCoatAt(x, z) !== 'belt';
 }
 
-/** A crown like a ball of wool: lumpy, darker underneath, on a short trunk. */
-function woollyTree() {
-  const crown = new THREE.SphereGeometry(1, 11, 8);
-  const p = crown.attributes.position;
-  const shades = [];
-  for (let i = 0; i < p.count; i += 1) {
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-    const puff = 1 + 0.12 * Math.sin(x * 5.1 + 1) * Math.sin(y * 4.7) + 0.1 * Math.sin(z * 6.3 + y * 3);
-    shades.push((0.6 + 0.42 * Math.min(1, Math.max(0, (y + 0.85) / 1.6))) * (0.45 + 0.55 * puff));
-    p.setXYZ(i, x * puff, y * puff * 0.92 + 1.25, z * puff);
-  }
-  crown.computeVertexNormals();
-  tint(crown, '#ffffff');
-  const c = crown.attributes.color;
-  shades.forEach((shade, i) => c.setXYZ(i, shade, shade, shade));
-  crown.deleteAttribute('uv');
-  const trunk = new THREE.CylinderGeometry(0.11, 0.17, 0.7, 6, 1, true).translate(0, 0.25, 0);
-  trunk.deleteAttribute('uv');
-  return mergeParts([crown, tint(trunk, '#6b4c35')]);
-}
-
-function collarPine() {
-  const parts = [];
-  for (let n = 0; n < 4; n += 1) {
-    const r = 1 - n * 0.22;
-    const cone = new THREE.ConeGeometry(r * 0.72, 1.15, 9, 1, true).translate(0, 0.95 + n * 0.62, 0);
-    cone.deleteAttribute('uv');
-    tint(cone, '#ffffff');
-    const c = cone.attributes.color;
-    const p = cone.attributes.position;
-    for (let i = 0; i < p.count; i += 1) {
-      const tip = (p.getY(i) - (0.375 + n * 0.62)) / 1.15;
-      const shade = 0.55 + 0.55 * tip;
-      c.setXYZ(i, shade, shade, shade);
-    }
-    parts.push(cone);
-  }
-  const trunk = new THREE.CylinderGeometry(0.09, 0.13, 0.7, 6, 1, true).translate(0, 0.25, 0);
-  trunk.deleteAttribute('uv');
-  parts.push(tint(trunk, '#5c4231'));
-  return mergeParts(parts);
-}
-
-function hedgeStitch() {
-  const shape = new THREE.CapsuleGeometry(1.3, 9.4, 4, 9).rotateZ(Math.PI / 2);
-  const p = shape.attributes.position;
-  for (let i = 0; i < p.count; i += 1) p.setY(i, p.getY(i) * (1 + 0.16 * Math.sin(p.getX(i) * 1.9)) + 0.7);
-  shape.computeVertexNormals();
-  shape.deleteAttribute('uv');
-  return tint(shape, '#ffffff');
-}
-
 /** One kind of plant, sorted into square patches so that whole woods can be skipped when out of view. */
 function plant(group, geometry, material, plants, patch = 520) {
   const patches = new Map();
@@ -90,35 +43,17 @@ function plant(group, geometry, material, plants, patch = 520) {
     if (!patches.has(k)) patches.set(k, []);
     patches.get(k).push(t);
   }
-  const spot = new THREE.Object3D();
   for (const list of patches.values()) {
     const mesh = new THREE.InstancedMesh(geometry, material, list.length);
     list.forEach((t, n) => {
-      spot.position.set(t.x, closedLandHeight(t.x, t.z) - 0.25, t.z);
-      spot.rotation.set(0, t.turn, t.tip ?? 0);
-      spot.scale.set(t.size, t.size * (t.tall ?? 1), t.size);
-      spot.updateMatrix();
-      mesh.setMatrixAt(n, spot.matrix);
-      mesh.setColorAt(n, t.colour);
+      mesh.setMatrixAt(n, placeOf(t));
+      mesh.setColorAt(n, t.colour ?? WHITE);
     });
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     group.add(mesh);
   }
-}
-
-function swayingMaterial() {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.5 });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.airTime = air.time;
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float airTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      #ifdef USE_INSTANCING
-        float gust = sin(airTime * 1.1 + instanceMatrix[3].x * 0.05 + instanceMatrix[3].z * 0.04);
-        transformed.x += gust * 0.035 * transformed.y * transformed.y * 0.35;
-      #endif`);
-  };
-  return material;
 }
 
 export function growTheCountry() {
@@ -164,24 +99,48 @@ export function growTheCountry() {
     const snowy = high > 62;
     pines.push({ x, z, size: 4 + dice() * 4.2, turn: dice() * 6.28, colour: (snowy ? paint('#a9bfb6') : paint('pine')).multiplyScalar(0.85 + dice() * 0.35) });
   }
-  const leaf = swayingMaterial();
-  plant(group, woollyTree(), leaf, round);
-  plant(group, collarPine(), leaf, pines);
-  for (const t of [...round, ...pines]) addPost(t.x, t.z, t.size * 0.17, -50, closedLandHeight(t.x, t.z) + t.size * 1.4);
+  const plain = leafMaterial({ plain: true });
+  plant(group, woollyTree(0), plain, round);
+  plant(group, collarPine(0), plain, pines);
+  for (const t of [...round, ...pines]) {
+    const foot = closedLandHeight(t.x, t.z);
+    addPost(t.x, t.z, t.size * 0.17, -50, foot + t.size * 1.4);
+    rememberCrown(t.x, t.z, t.size * 0.85, foot, foot + t.size * 2.2);
+  }
 
-  const hedgeGreen = [paint('#3f6431'), paint('#4a7036'), paint('#58793a')];
-  const stitches = hedgeStitches((x, z) => openGround(x, z, 2) && slopeOfTheLand(x, z) < 0.6).map((s, n) => ({ x: s.x, z: s.z, turn: -s.angle, size: 1, colour: hedgeGreen[n % 3] }));
-  plant(group, hedgeStitch(), leaf, stitches, 700);
-  /** From high up, a quarter of the trees in a far wood look the same as all of them. */
+  const hedgeGreen = ['#4d7236', '#587d3c', '#66853f', '#74803c'].map(paint);
+  const hedges = [];
+  const gates = [];
+  hedgeStitches((x, z) => openGround(x, z, 2) && slopeOfTheLand(x, z) < 0.6).forEach((s, n) => {
+    const [ex, ez] = [Math.cos(s.angle) * HEDGE_LONG * 0.5, Math.sin(s.angle) * HEDGE_LONG * 0.5];
+    const tip = Math.atan((closedLandHeight(s.x + ex, s.z + ez) - closedLandHeight(s.x - ex, s.z - ez)) / HEDGE_LONG);
+    const roll = hashOf(n, 11);
+    const at = { x: s.x, z: s.z, turn: -s.angle, tip, size: 1 };
+    // One length in eight is missing, and half of those have a gate in them.
+    if (roll < 0.06) gates.push(at);
+    else if (roll > 0.13) hedges.push({ ...at, tall: 0.62 + hashOf(n, 23) * 0.62, thick: 0.8 + hashOf(n, 37) * 0.45, colour: hedgeGreen[Math.floor(hashOf(n, 5) * 4)].clone().multiplyScalar(0.88 + hashOf(n, 6) * 0.26) });
+  });
+  plant(group, hedgerow(0), plain, hedges, 700);
+  plant(group, gateInTheHedge(), FINISHES.matt, gates, 9999);
+  const fences = group.children.at(-1);
+  const closer = new CloserMeansLeafier(group, leafMaterial(), [
+    { plants: round, clumps: woollyTree(1), leaves: woollyTree(2) },
+    { plants: pines, clumps: collarPine(1), leaves: collarPine(2) },
+    { plants: hedges, clumps: hedgerow(1), leaves: hedgerow(2) },
+  ]);
+  const leafy = new Set(closer.kinds.flatMap((k) => k.drawn));
+  /** From high up, or through a kilometre of haze, some of the trees in a far wood look the same as all of them. */
   const thin = (eye, high) => {
     for (const mesh of group.children) {
-      if (!mesh.isInstancedMesh) continue;
+      if (mesh === fences) { mesh.visible = !high; continue; }
+      if (!mesh.isInstancedMesh || leafy.has(mesh)) continue;
       mesh.userData.all ??= mesh.count;
-      const far = high && mesh.boundingSphere.center.distanceTo(eye) > 600;
+      const away = mesh.boundingSphere.center.distanceTo(eye);
       // Nor can you tell, from up there, whether each of them has a shadow.
       mesh.castShadow = !high;
-      mesh.count = far ? Math.ceil(mesh.userData.all * 0.25) : mesh.userData.all;
+      const share = high && away > 600 ? 0.18 : away > 1150 ? 0.5 : 1;
+      mesh.count = Math.ceil(mesh.userData.all * share);
     }
   };
-  return { group, thin, trees: round.length + pines.length, hedges: stitches.length };
+  return { group, thin, closer, trees: round.length + pines.length, hedges: hedges.length, gates: gates.length };
 }

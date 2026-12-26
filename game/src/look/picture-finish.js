@@ -75,9 +75,14 @@ export function finishThePicture(renderer) {
       renderer.setRenderTarget(picture);
       await renderer.compileAsync(scene, camera);
     },
-    render(scene, camera) {
+    /** `shown` is how much of the width can be seen from the left: under the open map nothing is drawn. */
+    render(scene, camera, shown = 1) {
+      const whole = shown < 1 && camera.view ? { ...camera.view } : null;
+      if (whole) camera.setViewOffset(whole.fullWidth, whole.fullHeight, whole.offsetX, whole.offsetY, whole.width * shown, whole.height);
+      picture.viewport.set(0, 0, picture.width * (whole ? shown : 1), picture.height);
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
+      if (whole) camera.setViewOffset(whole.fullWidth, whole.fullHeight, whole.offsetX, whole.offsetY, whole.width, whole.height);
       const drawn = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
       pass(bright, glow[0]);
       smear(glow[0], glow[1], 1, 0);

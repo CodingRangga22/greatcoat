@@ -2,7 +2,7 @@
 import { ERRAND_KINDS, whatToDoNow } from '../errands/errand-kinds.js';
 import { clockFace } from '../play/hours-go-by.js';
 import { errandInHand, isLate } from '../errands/doing-an-errand.js';
-import { label, write } from './label-maker.js';
+import { label, show, write } from './label-maker.js';
 
 export class TaskCard {
   constructor(hud) {
@@ -12,7 +12,9 @@ export class TaskCard {
     this.next = label(this.card, 'line');
   }
 
-  update(state) {
+  /** When the goal can be seen with its name and distance on it, the card need not say them too. */
+  update(state, goalNamed) {
+    show(this.next, !goalNamed || Boolean(errandInHand(state)?.step.hidden));
     const now = errandInHand(state);
     const goal = state.goal;
     const away = goal ? `${Math.round(Math.hypot(goal.x - state.mender.x, goal.z - state.mender.z)).toLocaleString('en-GB')}\u00a0m` : '';

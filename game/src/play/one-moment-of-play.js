@@ -12,6 +12,7 @@ import { dawnNews } from '../story/five-days-to-first-frost.js';
 import { letTheHoursGoBy } from './hours-go-by.js';
 import { newReel, rollWithWeight } from '../travel/cart-has-weight-on-slopes.js';
 import { canOpenHandkerchief, glideOnHisBreath, newGlider, openHandkerchief } from '../travel/glide-on-his-breath.js';
+import { waterOver } from '../travel/what-is-underfoot.js';
 import { newWalker, walkWithWeight } from '../travel/on-foot-with-weight.js';
 import { theReelComes, whistleForTheReel } from '../travel/whistle-for-the-reel.js';
 import { DistanceCamera } from '../camera/frames-the-distance.js';
@@ -24,6 +25,7 @@ import { whatIsInReach } from './what-is-in-reach.js';
 import { whereToNext } from './where-to-next.js';
 
 const VISIT = 34;
+const OVER_HER_HEAD = 1.7;
 const SAVE_EVERY = 12;
 const POINTS_FOR = 2.4;
 const WAYS = { way1: 'over', way2: 'through', way3: 'round' };
@@ -193,16 +195,17 @@ export class Game {
     }
   }
 
-  /** Somebody always fishes her out, and puts her back where she was last dry. */
+  /** Out of the sea or out of a lake, somebody always fishes her out, and puts her back where she was last dry. */
   stayOutOfTheSea() {
     const { state, walker } = this;
     const m = state.mender;
     if (m.mode !== 'foot' || !walker.grounded) return;
-    if (metresInsideTheCoat(m.x, m.z) > 3) {
+    const deep = waterOver(state, m.x, m.z, m.y) > OVER_HER_HEAD;
+    if (metresInsideTheCoat(m.x, m.z) > 3 && !deep) {
       this.lastDry = { x: m.x, z: m.z, y: m.y };
       return;
     }
-    if (metresInsideTheCoat(m.x, m.z) > -4 || !this.lastDry) return;
+    if ((metresInsideTheCoat(m.x, m.z) > -4 && !deep) || !this.lastDry) return;
     Object.assign(m, this.lastDry);
     Object.assign(walker, { vx: 0, vz: 0, vy: 0 });
     this.camera.jumpBehind(m.facing);
@@ -215,7 +218,7 @@ export class Game {
     const c = state.cart;
     if (c.speed > 1 && reel.grounded && reel.y) {
       world.dust.kickUp(c.x, reel.y, c.z, c.facing, c.speed, reel.slide, reel.surface, dt, state.seconds);
-      if (reel.surface === 'grass') world.dust.press(state.coat, c.x, c.z, c.facing);
+      if (reel.surface !== 'tape' && reel.surface !== 'lining') world.dust.press(state.coat, c.x, c.z, c.facing);
     }
     if (state.mender.mode === 'foot' && walker.wading > 0.1 && walker.speed > 1 && Math.sin(walker.stride) > 0.9) world.dust.puff(state.mender.x, state.mender.y + 0.3, state.mender.z, 'water', { size: 0.6, vy: 1.6, life: 0.6 });
   }

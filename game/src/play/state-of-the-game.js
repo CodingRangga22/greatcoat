@@ -15,7 +15,7 @@ export function newGame(seed = 1) {
     warmth: 84,
     pins: 0,
     // Somebody has left the bottom of the Long Zip open, so the first morning shows what a zip is.
-    coat: { openMetres: { ...allZipsShut(), long: 110 }, buttons: buttonsOnTheFirstMorning() },
+    coat: { openMetres: { ...allZipsShut(), long: 300 }, buttons: buttonsOnTheFirstMorning() },
     shutRoads: [],
     jammedZips: [],
     mist: false,
@@ -32,9 +32,9 @@ export function newGame(seed = 1) {
     leftOpenOn: 0,
     bodkin: null,
     ending: null,
-    // At the foot of the Long Zip, looking up the whole length of him: the zip, the first button and his face.
-    mender: { x: -40, y: 0, z: 1390, facing: 2.95, mode: 'foot', breath: 1 },
-    cart: { x: -54, z: 1374, facing: 2.95, speed: 0 },
+    // On the loose end of the tape, beside the open foot of the Long Zip, with the whole length of him ahead.
+    mender: { x: -44, y: 0, z: 1343, facing: 3.02, mode: 'foot', breath: 1 },
+    cart: { x: -61, z: 1326, facing: 3.02, speed: 0 },
     metresTravelled: { foot: 0, cart: 0, pull: 0, glide: 0 },
   };
 }

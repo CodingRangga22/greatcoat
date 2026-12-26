@@ -43,6 +43,7 @@ function poseTheMender(game, dt, clock) {
   else if (walker.speed > 0.4) doing = 'stride';
   d.rotation.order = 'YXZ';
   world.animation.update(doing, about, clock, dt);
+  world.scarf.blow(game.speed ?? 0, clock);
 
   world.paper.visible = doing === 'map';
   const h = world.handkerchief;
@@ -80,12 +81,19 @@ export function showTheWorld(game, dt) {
   world.sky.dome.position.copy(eye);
   // From high up the sheep are smaller than a stitch, and so are the shadows of the teeth.
   world.sheep.mesh.visible = high < 220;
-  world.grass.mesh.visible = high < 90;
+  world.villages.group.visible = high < 420;
   world.signs.group.visible = high < 220;
+  world.signs.nearTo(eye);
   world.teeth.cut(eye);
+  for (const pull of world.pulls.group.children) pull.visible = high < 420 || pull.position.distanceTo(eye) < 1500;
   world.woods.thin(eye, high > 220);
+  world.woods.closer.look(camera.lens);
   world.reelModel.cart.visible = high < 220;
   for (const layer of [world.teeth.group, world.ribbons.group]) for (const mesh of layer.children) mesh.castShadow = high < 220;
+  if (world.shadowsOfSmallThings !== high < 420) {
+    world.shadowsOfSmallThings = high < 420;
+    for (const layer of [world.pulls.group, world.straps.group, world.farms.group]) layer.traverse((mesh) => { if (mesh.isMesh) mesh.castShadow = high < 420; });
+  }
 
   // He breathes: the country is the fixed thing here, so it is the sea and his head that rise and fall.
   const rise = landRise(state.breathClock);
@@ -112,9 +120,9 @@ export function showTheWorld(game, dt) {
   world.moths.update(state, look.night, clock, dt || 4);
   world.nightLight.update(state, look.night, dt || 0.4);
   world.dust.update(dt, air.sunColour.value, look.night);
-  world.routes.update(state.chosenWay, camera.lens, dt || 1);
-  world.grass.follow(state.coat, m.x, m.z, moved);
+  world.routes.update(state.chosenWay, camera.lens, dt || 1, Boolean(game.dilemma) || camera.opening > 0.05 || camera.mapOpen > 0.5);
+  world.grass.follow(state.coat, camera.lens, m, { stirred: moved, hidden: high > 90, frozen: !dt });
   game.finish.uniforms.cold.value = settle(game.finish.uniforms.cold.value, look.night * 0.5 + (state.warmth < 60 ? 0.35 : 0), 2, dt || 1);
   game.finish.uniforms.exposure.value = 1.3 + look.night * 0.12;
-  game.drawn = game.finish.render(world.scene, camera.lens);
+  game.drawn = game.finish.render(world.scene, camera.lens, camera.mapOpen > 0.985 ? 0.42 : 1);
 }

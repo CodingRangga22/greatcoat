@@ -5,7 +5,7 @@ import { EDGES, bodyDistance, metresInsideTheCoat, regionOfTheCoatAt } from '../
 import { ROADS } from '../routes/roads-cut-by-open-zips.js';
 import { LAKES, POCKETS, closedLandHeight, slopeOfTheLand } from '../coat/land-height-from-the-coat.js';
 import { rollingNoise, valueNoise } from '../coat/the-grain-of-the-cloth.js';
-import { fieldAt } from './fields-and-hedges.js';
+import { fieldAt, furrowStep } from './fields-and-hedges.js';
 import { between } from '../coat/smooth-maths.js';
 import { PAINT } from './palette.js';
 
@@ -18,14 +18,18 @@ const blend = (into, colour, t) => {
   for (let k = 0; k < 3; k += 1) into[k] += (colour[k] - into[k]) * t;
 };
 
-/** Colour of the ground, and how strongly its furrows show (0 to 1). */
-function groundColour(x, z, out) {
+/** Colour of the ground. Returns how strongly its furrows show, and whether it is cut corn or bare soil. */
+function groundColour(x, z, out, made) {
   const inside = metresInsideTheCoat(x, z);
   const region = regionOfTheCoatAt(x, z);
   const mottle = rollingNoise(x / 46, z / 46, 2);
   const field = fieldAt(x, z, region);
   let furrows = 0;
+  made.fill(0);
   if (field) {
+    made[0] = field.crop === 'stubble' ? 255 : 0;
+    made[1] = field.crop === 'plough' ? 255 : 0;
+    made[2] = furrowStep(field.furrows);
     out.set(rgb[field.crop]);
     for (let k = 0; k < 3; k += 1) out[k] *= field.shade;
     furrows = ['stubble', 'tweed', 'plough', 'russet'].includes(field.crop) ? 1 : 0.62;
@@ -40,7 +44,7 @@ function groundColour(x, z, out) {
     out.set(rgb.paleGrass);
   } else if (region === 'right-sleeve') {
     out.set(rgb.moor);
-    blend(out, rgb.heather, between(0.42, 0.62, rollingNoise(x / 120, z / 120, 2)) * 0.85);
+    blend(out, rgb.heather, between(0.28, 0.5, rollingNoise(x / 120, z / 120, 2)) * 0.95);
   } else {
     out.set(rgb.paleGrass);
     blend(out, rgb.sand, between(0.4, 0.75, mottle) * 0.7);
@@ -50,6 +54,8 @@ function groundColour(x, z, out) {
   if (bodyDistance(x, z) < 0 && waist < 47) {
     out.set(rgb.leather);
     blend(out, rgb.tweed, mottle * 0.5);
+    // Where feet and wheels have gone for years the leather is rubbed pale.
+    blend(out, rgb.stubble, 0.3 * (1 - between(4, 20, waist)) * (0.5 + mottle * 0.5));
     furrows = 0;
     if (waist > 34 && waist < 38 && Math.floor(x / 11) % 2 === 0) out.set(rgb.chalk);
   }
@@ -59,7 +65,9 @@ function groundColour(x, z, out) {
   blend(out, rgb.sand, (1 - between(10, 26, inside)) * (slope < 0.6 ? 1 : 0.35));
   for (const l of LAKES) {
     const away = Math.hypot(x - l.x, z - l.z) - l.radius;
-    if (away < 9) blend(out, away < 0 ? rgb.sea : rgb.sand, 0.85);
+    // Turf runs down to the water, with only a narrow beach: from the air a wide one looks like a bare disc.
+    if (away > 0 && away < l.radius * 0.6) blend(out, region === 'right-sleeve' ? rgb.heather : rgb.paleGrass, 0.75 * (1 - away / (l.radius * 0.6)));
+    if (away < 4) blend(out, away < 0 ? rgb.sea : rgb.sand, 0.85);
   }
   return furrows;
 }
@@ -109,7 +117,7 @@ function sewThePockets(brush) {
   strokeLine(brush, [[486, -760], [570, -520], [620, -250]], 3.4, PAINT.chalk, [15, 9]);
 }
 
-/** Paints the country. Returns the canvas, its texture, and a small mask of furrow strength and direction. */
+/** Paints the country. Returns the canvas, its texture, and a small mask: furrow strength, cut corn, bare soil, and the lie of the rows. */
 export function paintTheCountry() {
   const canvas = document.createElement('canvas');
   canvas.width = PICTURE.width;
@@ -120,6 +128,7 @@ export function paintTheCountry() {
   const maskHeight = Math.floor(PICTURE.height / 2);
   const mask = new Uint8Array(maskWidth * maskHeight * 4);
   const colour = new Float32Array(3);
+  const made = [0, 0, 0];
   const sea = rgb.sand;
   for (let j = 0; j < PICTURE.height; j += 1) {
     const z = EDGES.minZ + (j + 0.5) / pixelsPerMetre;
@@ -128,7 +137,7 @@ export function paintTheCountry() {
       const at = (j * PICTURE.width + i) * 4;
       let furrows = 0;
       if (closedLandHeight(x, z) < -3.2) colour.set(sea);
-      else furrows = groundColour(x, z, colour);
+      else furrows = groundColour(x, z, colour, made);
       image.data[at] = colour[0];
       image.data[at + 1] = colour[1];
       image.data[at + 2] = colour[2];
@@ -136,7 +145,9 @@ export function paintTheCountry() {
       if (!(i & 1) && !(j & 1) && j >> 1 < maskHeight) {
         const m = ((j >> 1) * maskWidth + (i >> 1)) * 4;
         mask[m] = furrows * 255;
-        mask[m + 3] = 255;
+        mask[m + 1] = made[0];
+        mask[m + 2] = made[1];
+        mask[m + 3] = made[2];
       }
     }
   }

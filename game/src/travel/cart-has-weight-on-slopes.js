@@ -119,7 +119,7 @@ export function rollWithWeight(state, reel, wish, dt, aboard = true) {
   const surge = (along - before) / Math.max(dt, 1e-4);
   const spring = (value, speed, target) => speed + ((target - value) * 60 - speed * 8) * dt;
   reel.pitchSpeed = spring(reel.pitch, reel.pitchSpeed, -Math.atan(climb) - clamp(surge * 0.012, -0.12, 0.12));
-  reel.rollSpeed = spring(reel.roll, reel.rollSpeed, Math.atan(tilt) + clamp(turning * along * 0.0135, -0.2, 0.2));
+  reel.rollSpeed = spring(reel.roll, reel.rollSpeed, Math.atan(tilt) + clamp(turning * along * 0.017, -0.2, 0.2));
   reel.pitch += reel.pitchSpeed * dt;
   reel.roll += reel.rollSpeed * dt;
   reel.bump = Math.max(0, reel.bump - dt * 2.6);

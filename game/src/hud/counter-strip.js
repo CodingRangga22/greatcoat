@@ -36,7 +36,7 @@ export class CounterStrip {
     const learning = state.seconds < LEARNING_SECONDS;
     const facts = learning ? [
       [LANDMARKS.length, 'LANDMARKS'], [ZIPS.length, 'ZIPS'], [BUTTONS.length, 'BUTTONS'], [ERRANDS.length, 'ERRANDS'],
-      [THINGS_TO_NOTICE.length, 'TO NOTICE'], [PROVEN_CROSSINGS, 'PROVEN CROSSINGS'],
+      [THINGS_TO_NOTICE.length, 'TO NOTICE'], [PROVEN_CROSSINGS, 'CROSSINGS'],
     ] : progressOf(state);
     this.cells.forEach(({ cell, figure, word }, n) => {
       show(cell, n < facts.length);

@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { nearestZip } from '../zips/12-zips.js';
 import { ROADS, piecesOf, roadSwallowedAt } from '../routes/roads-cut-by-open-zips.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
-import { PAINT } from './palette.js';
+import { NOISE_GLSL } from './haze-between-planes.js';
+import { PAINT, paint } from './palette.js';
 
 const TAPE_REPEAT = 100;
 const STEP = 5;
@@ -106,15 +107,30 @@ export function layTheRoads() {
   const offset = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   const tape = new THREE.MeshStandardMaterial({ map: printTheTape(), roughness: 0.62, ...offset });
   const chalk = new THREE.MeshStandardMaterial({ color: PAINT.chalk, roughness: 0.95, ...offset });
+  // The tape is scuffed along both edges, where everybody pulls over.
+  tape.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGround;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position.xz;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vGround;\n${NOISE_GLSL}`).replace('#include <map_fragment>', `#include <map_fragment>
+      float side = abs(vMapUv.y - 0.5) * 2.0;
+      float ragged = noise2(vGround * 0.6) * 0.55 + noise2(vGround * 2.9) * 0.45;
+      if (side > 0.955 + ragged * 0.08) discard;
+      diffuseColor.rgb *= 0.9 + 0.16 * noise2(vGround * 1.7) - 0.26 * smoothstep(0.5, 1.0, side) * ragged;`);
+  };
   // Lanes wear thin at the edges: a broken chalk line rather than a painted one.
   chalk.onBeforeCompile = (shader) => {
+    shader.uniforms.earth = { value: paint('#b79a6a') };
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLane; varying vec2 vGround; attribute vec2 uv1;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLane = uv1; vGround = position.xz;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLane; varying vec2 vGround;').replace('#include <map_fragment>', `
-      float worn = fract(sin(dot(floor(vGround * 1.7), vec2(12.9898, 78.233))) * 43758.5453);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 earth; varying vec2 vLane; varying vec2 vGround;\n${NOISE_GLSL}`).replace('#include <map_fragment>', `
       float side = abs(vLane.y - 0.5) * 2.0;
-      if (side > 0.8 + worn * 0.2) discard;
-      float rut = smoothstep(0.16, 0.0, abs(side - 0.46));
-      diffuseColor.rgb *= 0.9 + 0.12 * worn - 0.2 * rut;`);
+      float ragged = noise2(vGround * 0.55) * 0.5 + noise2(vGround * 2.3) * 0.32 + noise2(vGround * 7.0) * 0.18;
+      if (side > 0.62 + ragged * 0.5) discard;
+      // Two wheel ruts, a mane of trodden grass between them, pebbles, and earth showing at the edge.
+      float rut = smoothstep(0.2, 0.02, abs(side - 0.44 - 0.08 * (ragged - 0.5)));
+      float mane = smoothstep(0.17, 0.02, side) * smoothstep(0.42, 0.6, noise2(vGround * 1.6));
+      float pebble = smoothstep(0.8, 0.9, noise2(vGround * 6.5));
+      diffuseColor.rgb *= 0.84 + 0.22 * noise2(vGround * 3.1) - 0.17 * rut + 0.14 * pebble;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.42, 0.13), mane * 0.55);
+      diffuseColor.rgb = mix(diffuseColor.rgb, earth, 0.6 * smoothstep(-0.2, 0.02, side - 0.62 - ragged * 0.5));`);
   };
   const crossings = [];
   const lasting = new Map([[tape, []], [chalk, []]]);

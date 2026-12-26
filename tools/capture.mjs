@@ -48,7 +48,7 @@ const inside = (v, low, high) => v >= low && v <= high;
 for (const t of taken) {
   const m = t.measured;
   check(`${t.file} file size`, `${Math.round(statSync(`${folder}/${t.file}.jpg`).size / 1024)} KB at quality ${t.quality}`, statSync(`${folder}/${t.file}.jpg`).size <= LARGEST);
-  if (t.moment !== 'map') check(`${t.file} labels cover`, `${m.covered} %`, m.covered <= 20);
+  if (t.moment !== 'map') check(`${t.file} labels cover`, `${m.covered} %`, m.covered <= (t.moment === 'cover' ? 14 : 20));
   check(`${t.file} smallest words`, `${m.smallest} px`, m.smallest >= 19.9);
   check(`${t.file} words of 40 px and over`, `${m.keyWords}: ${m.key.join(' | ')}`, m.keyWords <= 25);
   check(`${t.file} contrast`, `${m.contrast} (${m.faintest})`, m.contrast >= 3);

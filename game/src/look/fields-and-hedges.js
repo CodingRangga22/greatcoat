@@ -10,6 +10,10 @@ const FARMING = {
   'left-sleeve': { angle: -0.93, long: 150, wide: 82, grows: ['grass', 'deepGrass', 'paleGrass', 'grass'], hedges: 0.6 },
 };
 
+/** The lie of a furrow as the ground's own painting keeps it: a half turn cut into 255 steps. */
+export const furrowStep = (angle) => Math.round((((angle % Math.PI) + Math.PI) % Math.PI) / Math.PI * 255) % 255;
+export const furrowTurn = (angle) => (furrowStep(angle) / 255) * Math.PI;
+
 /** The field a place is in: its crop, the way its furrows run, and metres to the nearest hedge line. */
 export function fieldAt(x, z, region = regionOfTheCoatAt(x, z)) {
   const farm = FARMING[region];
@@ -26,7 +30,7 @@ export function fieldAt(x, z, region = regionOfTheCoatAt(x, z)) {
   return { crop: farm.grows[Math.floor(roll * farm.grows.length)], furrows: roll > 0.5 ? farm.angle : farm.angle + Math.PI / 2, toEdge, shade: 0.93 + 0.14 * hashOf(column, row * 3) };
 }
 
-/** Every hedge stitch in the farmed regions: a dash 14 m long, 6 m from the next. */
+/** Every length of hedge in the farmed regions, 20 m each, laid end to end round the fields. */
 export function hedgeStitches(allowed) {
   const stitches = [];
   for (const [region, farm] of Object.entries(FARMING)) {

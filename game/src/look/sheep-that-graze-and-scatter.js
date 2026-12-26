@@ -7,6 +7,8 @@ import { mergeParts, tint } from './build-shapes.js';
 
 const FLOCKS = [[-150, -300], [240, -420], [-260, 250], [250, 640], [-150, 840], [90, 1180], [-400, 700], [-900, -350], [-1180, 80], [1000, -720], [1320, -260], [-190, -770]];
 const EACH = 9;
+/** Further off than this a sheep is smaller than the stitch in a hedge. */
+const SEEN_FROM = 480;
 
 function sheepShape() {
   const parts = [];
@@ -41,11 +43,12 @@ export class SheepThatGraze {
 
   /** `comer` is whatever is coming through: where it is and how fast. */
   update(dt, clock, comer) {
+    let drawn = 0;
     this.sheep.forEach((s, n) => {
       const dx = s.x - comer.x;
       const dz = s.z - comer.z;
       const away = Math.hypot(dx, dz);
-      if (away > 420 && this.placed) return;
+      if (away > SEEN_FROM) return;
       const alarmed = away < 9 + comer.speed * 0.9 && comer.speed > 2.5;
       if (alarmed) {
         s.facing = turnTowards(s.facing, Math.atan2(dx, dz), 9, dt);
@@ -67,9 +70,10 @@ export class SheepThatGraze {
       this.seat.rotation.set(running ? Math.sin(clock * 11 + n) * 0.16 : s.speed === 0 ? 0.13 : 0, s.facing, 0);
       this.seat.scale.setScalar(s.size);
       this.seat.updateMatrix();
-      this.mesh.setMatrixAt(n, this.seat.matrix);
+      this.mesh.setMatrixAt(drawn, this.seat.matrix);
+      drawn += 1;
     });
-    this.placed = true;
+    this.mesh.count = drawn;
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 }

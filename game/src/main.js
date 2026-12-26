@@ -49,7 +49,7 @@ async function raiseTheCountry() {
   await tellHowFar('Finding three ways');
   await game.plan.ready;
   pages.join(game, game.world.pattern);
-  game.waysChanged = (ways) => game.world.routes.paint(ways, game.state.coat);
+  game.waysChanged = (ways) => game.world.routes.paint(ways, game.state.coat, game.camera.lens);
 }
 
 /** One picture of play: what the player wishes, what the country does about it, and how that looks and sounds. */
@@ -78,8 +78,10 @@ function playOneFrame(now) {
 function beginTheFirstMorning() {
   takeErrand(game.state, FIRST_ERRAND);
   hud.style.visibility = 'hidden';
+  Object.assign(game.camera, { opening: 1, opened: false });
   openTheCover(opening, game, () => {
     playing = true;
+    game.camera.opened = true;
     player.read();
     hud.style.visibility = '';
     sound.wake();
