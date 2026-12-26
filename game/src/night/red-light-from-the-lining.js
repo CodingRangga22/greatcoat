@@ -84,7 +84,7 @@ export class RedLightFromTheLining {
         const p = placeAlongZip(best.zip, Math.min(best.open - 16, Math.max(16, best.s + (n - 1) * 46)));
         lamp.position.set(p.x, closedLandHeight(p.x, p.z) - GORGE.depth + 9, p.z);
       }
-      lamp.intensity = settle(lamp.intensity, lit ? 60 * night + 0.01 : 0, 4, dt);
+      lamp.intensity = settle(lamp.intensity, lit ? 34 * night + 0.01 : 0, 4, dt);
     });
     for (let n = 0; n < MIST; n += 1) {
       if (!best) { this.wispSeat.setXYZW(n, 0, -999, 0, 0); continue; }

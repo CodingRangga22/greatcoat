@@ -7,14 +7,38 @@ import { BOLD } from '../look/painted-signs.js';
 import { nearestZip, placeAlongZip } from '../zips/12-zips.js';
 import { GORGE, groundHeight, howOpen } from '../zips/unzip-the-land-to-get-through.js';
 
-const LANE_APART = 2.5;
+const LANE_APART = 3.5;
 const LONGEST = 1500;
 
+/** Where a way has got to after so many metres. */
+function placeAfter(way, metres) {
+  let left = metres;
+  for (const l of way.legs) {
+    const length = Math.hypot(l.bx - l.ax, l.bz - l.az);
+    if (left <= length) return [l.ax + ((l.bx - l.ax) * left) / (length || 1), l.az + ((l.bz - l.az) * left) / (length || 1)];
+    left -= length;
+  }
+  const last = way.legs.at(-1);
+  return [last.bx, last.bz];
+}
+
+/** Side by side, with THROUGH on whichever side it is going to leave by, so that no two need to cross. */
+function chooseLanes(ways) {
+  const over = ways.find((w) => w.way === 'over');
+  const through = ways.find((w) => w.way === 'through');
+  if (!over || !through) return { over: -0.5, through: 0.5, round: 0.5 };
+  const [x, z] = placeAfter(over, 0);
+  const [ox, oz] = placeAfter(over, 60);
+  const [tx, tz] = placeAfter(through, 60);
+  const side = -(oz - z) * (tx - x) + (ox - x) * (tz - z) >= 0 ? 1 : -1;
+  return { over: -side, round: 0, through: side };
+}
+
 /** The legs of a way as one walk of evenly spaced points, set a little to one side of the others. */
-function walkTheLegs(way, step, coat) {
+function walkTheLegs(way, step, coat, laneNumber) {
   const points = [];
   let gone = 0;
-  const lane = (way.number - 2) * LANE_APART;
+  const lane = laneNumber * LANE_APART;
   /** On the grass beside an open zip the paint keeps to the lip, as any sensible person would. */
   const keepToTheLip = (p) => {
     const near = nearestZip(p.x, p.z);
@@ -39,7 +63,7 @@ function walkTheLegs(way, step, coat) {
     if (gone > LONGEST) break;
   }
   // Round the corners off, twice.
-  for (let pass = 0; pass < 2; pass += 1) {
+  for (let pass = 0; pass < 5; pass += 1) {
     for (let i = 1; i < points.length - 1; i += 1) {
       points[i].x = (points[i - 1].x + points[i].x * 2 + points[i + 1].x) / 4;
       points[i].z = (points[i - 1].z + points[i].z * 2 + points[i + 1].z) / 4;
@@ -75,9 +99,9 @@ function layPaint(points, coat, halfWidth) {
   return geometry;
 }
 
-function wetPaint(colour) {
+function wetPaint(colour, layer) {
   const paintColour = new THREE.Color(colour);
-  const material = new THREE.MeshStandardMaterial({ color: paintColour, emissive: paintColour, emissiveIntensity: 0.34, roughness: 0.7, transparent: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+  const material = new THREE.MeshStandardMaterial({ color: paintColour, emissive: paintColour, emissiveIntensity: 0.34, roughness: 0.7, transparent: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5 - layer * 2, polygonOffsetUnits: -5 - layer * 2 });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 along; varying vec2 vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = along;');
     // Tailor's running stitch: long dashes, with the edge left a little rough.
@@ -127,11 +151,12 @@ export class RoutesPaintedOnTheLand {
 
   /** Repaints all three. */
   paint(ways, coat) {
-    const walks = ways.map((w) => walkTheLegs(w, 6, coat));
+    const lanes = chooseLanes(ways);
+    const walks = ways.map((w) => walkTheLegs(w, 6, coat, lanes[w.way]));
     ways.forEach((way, n) => {
       let one = this.painted.get(way.way);
       if (!one) {
-        one = { mesh: new THREE.Mesh(new THREE.BufferGeometry(), wetPaint(way.colour)), pin: numberedPin(way) };
+        one = { mesh: new THREE.Mesh(new THREE.BufferGeometry(), wetPaint(way.colour, way.number)), pin: numberedPin(way) };
         one.mesh.renderOrder = 3 + way.number * 0.1;
         one.mesh.receiveShadow = true;
         one.mesh.frustumCulled = false;

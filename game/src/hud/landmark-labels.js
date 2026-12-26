@@ -70,7 +70,6 @@ export class LandmarkLabels {
       const goal = state.goal;
       this.chosen = hidden ? [] : this.labels.filter((one) => {
         const d = Math.hypot(one.l.x - eye.x, one.l.z - eye.z);
-        one.metres = Math.hypot(one.l.stop[0] - state.mender.x, one.l.stop[1] - state.mender.z);
         spot.set(one.l.x, one.y, one.l.z).project(camera);
         one.score = d * (goal && Math.hypot(goal.x - one.l.stop[0], goal.z - one.l.stop[1]) < 30 ? 0.05 : 1) * (one.shown ? 0.8 : 1) / one.l.tall;
         return d > TOO_NEAR && d < TOO_FAR && spot.z < 1 && Math.abs(spot.x) < 0.95 && spot.y < 0.9 && spot.y > -0.4 && inSight(eye, one.l.x, one.y, one.l.z);
@@ -85,7 +84,7 @@ export class LandmarkLabels {
       show(one.node, true);
       // Only the place you are bound for says how far off it is.
       const bound = Boolean(state.goal) && Math.hypot(state.goal.x - one.l.stop[0], state.goal.z - one.l.stop[1]) < 30;
-      write(one.away, bound ? `${Math.round(one.metres / 10) * 10} M` : '');
+      write(one.away, bound ? `${Math.round(Math.hypot(state.goal.x - state.mender.x, state.goal.z - state.mender.z)).toLocaleString('en-GB')} m` : '');
       show(one.away, bound);
       if (one.bound !== bound) { one.bound = bound; one.width = one.node.offsetWidth; one.height = one.node.offsetHeight; }
       const x = Math.min(innerWidth - one.width / 2 - 8, Math.max(one.width / 2 + 8, (spot.x * 0.5 + 0.5) * innerWidth));

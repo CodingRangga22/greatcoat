@@ -92,6 +92,7 @@ export function landMaterial(painting, { ribbon = false } = {}) {
         if (vCut > 0.02) {
           ground = mix(ground, cutColour(vCut, vSeam), smoothstep(0.02, 0.07, vCut));
           satin = smoothstep(0.61, 0.64, vCut);
+          ground *= mix(vec3(1.0), vec3(0.42, 0.46, 0.62), nightAmount * (1.0 - satin) * smoothstep(0.1, 0.2, vCut));
         }
         ground *= 1.0 - cloudShade * cloudShadow(vPlace.xz) * (1.0 - nightAmount);
         diffuseColor.rgb = ground;`)

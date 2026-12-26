@@ -71,6 +71,7 @@ const MOMENTS = {
   cover(game) {
     const { state, reel } = game;
     for (const id of FIRST_DAYS_WORK) doErrand(game, id);
+    noticeSomething(game, 'path');
     takeErrand(state, 'comb');
     doTheDeed(game, { deed: 'pick', step: errandInHand(state).step });
     const long = zipById('long');
@@ -137,6 +138,8 @@ const MOMENTS = {
   night(game) {
     const { state } = game;
     for (const id of FIRST_DAYS_WORK) doErrand(game, id);
+    noticeSomething(game, 'path');
+    noticeSomething(game, 'lift');
     rideOpen(game, 'hand', 340);
     const hand = zipById('hand');
     const at = placeAlongZip(hand, 150);

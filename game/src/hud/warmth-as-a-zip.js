@@ -12,7 +12,7 @@ export class WarmthAsAZip {
   constructor(hud) {
     this.card = label(hud, 'paper warmth');
     this.number = label(this.card, 'number');
-    this.word = label(this.card, 'word');
+    write(label(this.card, 'word'), 'WARMTH');
     this.picture = sharpCanvas(this.card, 'zip', WIDTH, HEIGHT);
     this.shown = null;
     this.drawnAt = -1;
@@ -21,7 +21,7 @@ export class WarmthAsAZip {
   update(state, dt) {
     this.shown = this.shown === null ? state.warmth : settle(this.shown, state.warmth, 3, dt || 9);
     write(this.number, Math.round(state.warmth));
-    write(this.word, state.warmth < TURN_OVER_BELOW ? 'TURNING' : state.warmth < SHIVER_BELOW ? 'COLD' : 'WARM');
+    this.card.classList.toggle('shivering', state.warmth < SHIVER_BELOW);
     if (Math.abs(this.shown - this.drawnAt) > 0.15) this.draw(this.shown);
   }
 

@@ -31,9 +31,10 @@ canvas { display: block; }
 .noticed .name { font-size: 2rem; }
 .noticed .kind { font-size: 4.4rem; color: #2c211a; letter-spacing: 0; }
 
-.warmth { right: 1.6rem; top: 1.6rem; width: 7.2rem; height: 18.4rem; padding: 0.8rem 0.5rem; text-align: center; }
+.warmth { right: 1.6rem; top: 1.6rem; width: 8rem; height: 18.4rem; padding: 0.8rem 0.5rem; text-align: center; }
 .warmth .number { font-size: 4rem; line-height: 0.9; }
-.warmth .word { font-size: 2rem; line-height: 1; }
+.warmth .word { font-size: 2rem; line-height: 1; letter-spacing: -0.06em; }
+.warmth.shivering .number { color: #b51f2f; }
 .warmth .zip { width: 4.6rem; height: 11.6rem; margin: 0.3rem auto 0; }
 
 .ways { position: absolute; right: 1.6rem; top: 22.6rem; width: 22.6rem; display: grid; gap: 0.6rem; }
@@ -52,7 +53,7 @@ canvas { display: block; }
 .choice .number { --colour: #2b56b5; color: #f6eedd; width: 4.8rem; height: 4.8rem; font-size: 3.6rem; }
 .choice .words { font-size: 4.4rem; line-height: 1; letter-spacing: -0.035em; }
 
-.button-map { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 14.2rem; height: 14.2rem; border-radius: 50%; box-shadow: 0 0.4rem 1.1rem rgba(44, 33, 26, 0.45); pointer-events: auto; cursor: pointer; }
+.button-map { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 13.6rem; height: 13.6rem; border-radius: 50%; box-shadow: 0 0.4rem 1.1rem rgba(44, 33, 26, 0.45); pointer-events: auto; cursor: pointer; }
 .button-map .face { width: 100%; height: 100%; border-radius: 50%; }
 
 .strip { left: 1.6rem; bottom: 1.6rem; padding: 0.45rem 0.9rem; display: flex; gap: 1rem; letter-spacing: -0.04em; font-size: 2rem; line-height: 1; white-space: nowrap; }
