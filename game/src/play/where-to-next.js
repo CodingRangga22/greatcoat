@@ -4,7 +4,7 @@ import { landmarkById } from '../landmarks/24-landmarks.js';
 import { zipById } from '../zips/12-zips.js';
 import { besideThePull } from '../routes/travel-graph.js';
 import { errandInHand, errandsOnOffer } from '../errands/doing-an-errand.js';
-import { giverOf } from '../errands/people-of-the-country.js';
+import { giverOf } from '../errands/who-gives-each-errand.js';
 
 const ARRIVED = 24;
 

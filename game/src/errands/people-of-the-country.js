@@ -1,8 +1,9 @@
 // The people you meet: Hob Selvedge, Mrs Placket, Old Tuck, Bodkin, and a neighbour at every other stop.
 // They turn to look at you, and wave when they have something that wants doing.
 import * as THREE from 'three';
-import { LANDMARKS, landmarkById } from '../landmarks/24-landmarks.js';
+import { LANDMARKS } from '../landmarks/24-landmarks.js';
 import { ERRANDS } from './36-errands.js';
+import { giverOf } from './who-gives-each-errand.js';
 import { closedLandHeight } from '../coat/land-height-from-the-coat.js';
 import { hashOf } from '../coat/the-grain-of-the-cloth.js';
 import { turnTowards } from '../coat/smooth-maths.js';
@@ -89,14 +90,4 @@ export class PeopleOfTheCountry {
       p.model.userData.arms[0].rotation.x = Math.sin(clock * 1.1 + p.z) * 0.06;
     }
   }
-}
-
-/** Where the person who wants an errand done is to be found. */
-export function giverOf(errand) {
-  const byName = { 'Hob Selvedge': 'toll', 'Mrs Placket': 'market', 'Old Tuck': 'thimble' };
-  return byName[errand.who] ?? errand.at ?? errand.to ?? nearestLandmarkTo(errand);
-}
-
-function nearestLandmarkTo({ x, z }) {
-  return LANDMARKS.reduce((best, l) => (Math.hypot(l.x - x, l.z - z) < Math.hypot(landmarkById(best).x - x, landmarkById(best).z - z) ? l.id : best), 'buckle');
 }

@@ -1,7 +1,7 @@
 // What being joined is worth. A joined town pays more for its errands and has more of them to offer; a town that is
 // cut off has only thanks to give, and says what it thinks about that.
 import { regionOfTheCoatAt } from '../coat/the-country-is-a-coat.js';
-import { giverOf } from '../errands/people-of-the-country.js';
+import { giverOf } from '../errands/who-gives-each-errand.js';
 import { landmarkById } from '../landmarks/24-landmarks.js';
 import { TOWNS } from './8-towns-one-in-each-region.js';
 

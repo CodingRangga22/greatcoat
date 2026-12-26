@@ -60,7 +60,7 @@ for (const name of ['README.md', 'SUBMIT.md']) {
   if (!existsSync(path)) continue;
   const text = readFileSync(path, 'utf8');
   for (const [words, n] of [['landmarks', counts.landmarks], ['zips', counts.zips], ['buttons', counts.buttons], ['errands', counts.errands], ['things to notice', counts.notice], ['proven crossings', counts.crossings], ['towns', counts.towns], ['different coats', counts.coats]]) {
-    for (const [, said] of text.matchAll(new RegExp(`([\\d,]+) ${words}`, 'g'))) expect(Number(said.replaceAll(',', '')) === n, `${name} says ${said} ${words}, the data says ${n}`);
+    for (const [, said] of text.matchAll(new RegExp(`(\\d[\\d,]*) ${words}`, 'g'))) expect(Number(said.replaceAll(',', '')) === n, `${name} says ${said} ${words}, the data says ${n}`);
   }
 }
 for (const p of problems) console.log('FAIL', p);

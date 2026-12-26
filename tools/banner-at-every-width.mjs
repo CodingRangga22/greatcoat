@@ -15,6 +15,8 @@ const LINES = [
   ['', '', 'rule'],
   [`HE TURNED OVER. ${longest} IS SHUT.`, '12 zips are jammed until dawn', 'cold'],
   [`HE SHIVERED. ${longest} IS SHUT.`, 'stones on the road until dawn', 'cold'],
+  ['12 ZIPS SEWN, 8 OF 8 TOWNS JOINED', '', 'wide'],
+  ['HE GETS UP, AND THE COUNTRY WALKS SOUTH', 'ENDING 2 OF 3', 'wide ending'],
 ];
 let failed = 0;
 let tried = 0;
